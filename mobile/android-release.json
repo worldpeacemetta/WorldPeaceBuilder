@@ -1,6 +1,6 @@
 {
-  "version": "1.0.2",
-  "code": 4,
-  "en": "First private cloud release of À Table.",
-  "fr": "Première version privée d’À Table distribuée depuis le cloud."
+  "version": "1.0.5",
+  "code": 7,
+  "en": "Forms keep your entries and show all fields after switching apps. The Journal now previews badges with their current design.",
+  "fr": "Les formulaires conservent vos saisies et réaffichent tous les champs après un changement d’application. Le Journal affiche le nouveau design des badges."
 }

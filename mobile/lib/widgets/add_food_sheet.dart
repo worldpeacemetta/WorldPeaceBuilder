@@ -15,6 +15,7 @@ import 'at_table.dart';
 import 'food_detail/at_table_food_mark.dart';
 import 'barcode_scanner_sheet.dart';
 import 'food_saved_sheet.dart';
+import 'form_keyboard_lifecycle.dart';
 
 void showAddFoodSheet(
   BuildContext context,
@@ -37,14 +38,16 @@ void showAddFoodSheet(
     ),
     builder: (ctx) => ProviderScope(
       parent: container,
-      child: _AddFoodSheet(
-        existing: existing,
-        scannedData: scannedData,
-        startWithRecipe: startWithRecipe,
-        logDate: logDate,
-        onFoodCreated: onFoodCreated,
-        parentContext: context,
-        parentRef: ref,
+      child: FormKeyboardLifecycle(
+        child: _AddFoodSheet(
+          existing: existing,
+          scannedData: scannedData,
+          startWithRecipe: startWithRecipe,
+          logDate: logDate,
+          onFoodCreated: onFoodCreated,
+          parentContext: context,
+          parentRef: ref,
+        ),
       ),
     ),
   );

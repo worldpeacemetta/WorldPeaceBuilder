@@ -12,6 +12,7 @@ import '../../widgets/at_table_commit_button.dart';
 import '../../providers/visual_style_provider.dart';
 import '../../theme.dart';
 import '../../widgets/add_entry_sheet.dart';
+import '../../widgets/form_keyboard_lifecycle.dart';
 import '../../widgets/macro_summary_bar.dart';
 import '../../widgets/mode_pill.dart';
 
@@ -279,7 +280,9 @@ void showEditEntrySheet(
       parent: container,
       child: Theme(
         data: theme,
-        child: _EditEntrySheet(entry: entry, date: date, atTable: atTable),
+        child: FormKeyboardLifecycle(
+          child: _EditEntrySheet(entry: entry, date: date, atTable: atTable),
+        ),
       ),
     ),
   );

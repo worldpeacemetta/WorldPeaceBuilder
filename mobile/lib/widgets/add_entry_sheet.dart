@@ -15,6 +15,7 @@ import '../theme.dart';
 import 'add_food_sheet.dart';
 import 'at_table.dart';
 import 'at_table_commit_button.dart';
+import 'form_keyboard_lifecycle.dart';
 import 'at_table_meal_mark.dart';
 import 'barcode_scanner_sheet.dart';
 import 'food_detail/at_table_food_mark.dart';
@@ -70,13 +71,15 @@ void showAddEntrySheet(
       container: container,
       child: Theme(
         data: theme,
-        child: _AddEntrySheet(
-          date: date,
-          preselectedFood: preselectedFood,
-          preselectedQty: preselectedQty,
-          initialMeal: initialMeal,
-          ideas: ideas,
-          atTable: atTable,
+        child: FormKeyboardLifecycle(
+          child: _AddEntrySheet(
+            date: date,
+            preselectedFood: preselectedFood,
+            preselectedQty: preselectedQty,
+            initialMeal: initialMeal,
+            ideas: ideas,
+            atTable: atTable,
+          ),
         ),
       ),
     ),
