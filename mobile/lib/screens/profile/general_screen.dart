@@ -424,7 +424,23 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
             settings.language == 'fr' ? 'À propos' : 'About',
             atTable: atTable,
           ),
-          _SettingsCard(children: [UpdateTile(french: settings.language == 'fr')]),
+          _SettingsCard(children: [
+            UpdateTile(french: settings.language == 'fr'),
+            const Divider(height: 1, indent: 56),
+            ListTile(
+              leading: const Icon(Icons.new_releases_outlined),
+              title: Text(
+                settings.language == 'fr' ? 'Nouveautés' : 'What’s New',
+              ),
+              subtitle: Text(
+                settings.language == 'fr'
+                    ? 'Consultez les notes de version dans À propos. '
+                        'La section Général apparaît en premier dans vos paramètres.'
+                    : 'Read the release notes in About. '
+                        'General now appears first in Your Settings.',
+              ),
+            ),
+          ]),
         ],
         const SizedBox(height: 32),
       ],
