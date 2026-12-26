@@ -49,9 +49,6 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final hasInsight =
-        ref.watch(smartInsightProvider).valueOrNull?.available ?? false;
-
     void selectTab(int index) {
       if (index == _kDashboardIndex) {
         ref.read(dashboardActivationProvider.notifier).state++;
@@ -68,6 +65,8 @@ class HomeScreen extends ConsumerWidget {
 
     final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
 
+    final hasInsight = !atTable &&
+        (ref.watch(smartInsightProvider).valueOrNull?.available ?? false);
     return Scaffold(
       extendBody: atTable,
       body: shell,
@@ -79,9 +78,6 @@ class HomeScreen extends ConsumerWidget {
                   currentIndex: shell.currentIndex,
                   onTabSelected: selectTab,
                   onAddFood: () => addFood(context),
-                  onInsight: hasInsight
-                      ? () => showSmartInsightSheet(context, ref)
-                      : null,
                 ),
               ),
             )
@@ -101,17 +97,14 @@ class _TableNavBar extends StatelessWidget {
     required this.currentIndex,
     required this.onTabSelected,
     required this.onAddFood,
-    this.onInsight,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
   final VoidCallback onAddFood;
-  final VoidCallback? onInsight;
 
   @override
   Widget build(BuildContext context) {
-    final colors = AppColorScheme.of(context);
     final dark = Theme.of(context).brightness == Brightness.dark;
     const radius = BorderRadius.all(Radius.circular(999));
     final rim = dark ? const Color(0x66FFD9C3) : const Color(0xDCFFFAF0);
@@ -130,16 +123,6 @@ class _TableNavBar extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (onInsight != null)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 5),
-                  child: TextButton.icon(
-                    style: TextButton.styleFrom(backgroundColor: colors.card),
-                    onPressed: onInsight,
-                    icon: const Icon(Icons.auto_awesome_outlined, size: 15),
-                    label: const Text('Smart Insight'),
-                  ),
-                ),
               DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius,

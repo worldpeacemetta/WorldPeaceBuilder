@@ -3,6 +3,9 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/utils.dart';
+import '../providers/smart_insight_provider.dart';
+import '../providers/settings_provider.dart';
 import '../models/entry.dart';
 import '../models/food.dart';
 import '../providers/entries_provider.dart';
@@ -18,13 +21,25 @@ import 'barcode_scanner_sheet.dart';
 import 'food_detail/at_table_food_mark.dart';
 
 /// Returns the most appropriate meal based on current time of day.
-String _suggestMeal() {
-  final now = DateTime.now();
+String suggestedMeal({Map<String, int> typical = const {}, DateTime? at}) {
+  final now = at ?? DateTime.now();
   final minutes = now.hour * 60 + now.minute;
-  if (minutes < 10 * 60) return 'breakfast'; // before 10:00
-  if (minutes < 13 * 60 + 45) return 'lunch'; // before 13:45
-  if (minutes < 17 * 60) return 'snack'; // before 17:00
-  if (minutes < 21 * 60 + 45) return 'dinner'; // before 21:45
+  // Shift the usual windows only when the journal has enough same-day logs.
+  final breakfastEnd = typical['breakfast'] == null
+      ? 600
+      : (typical['breakfast']! + 90).clamp(540, 690);
+  final lunchEnd =
+      typical['lunch'] == null ? 825 : (typical['lunch']! + 75).clamp(780, 930);
+  final dinnerStart = typical['dinner'] == null
+      ? 1020
+      : (typical['dinner']! - 90).clamp(960, 1140);
+  final dinnerEnd = typical['dinner'] == null
+      ? 1305
+      : (typical['dinner']! + 120).clamp(1200, 1380);
+  if (minutes < breakfastEnd) return 'breakfast';
+  if (minutes < lunchEnd) return 'lunch';
+  if (minutes < dinnerStart) return 'snack';
+  if (minutes < dinnerEnd) return 'dinner';
   return 'snack';
 }
 
@@ -35,6 +50,7 @@ void showAddEntrySheet(
   Food? preselectedFood,
   double? preselectedQty,
   String? initialMeal,
+  Map<String, List<MealInsight>>? ideas,
 }) {
   final container = ProviderScope.containerOf(context);
   final atTable = ref.read(visualStyleProvider) == VisualStyle.atTable;
@@ -61,6 +77,7 @@ void showAddEntrySheet(
             preselectedFood: preselectedFood,
             preselectedQty: preselectedQty,
             initialMeal: initialMeal,
+            ideas: ideas,
             atTable: atTable,
           ),
         ),
@@ -76,12 +93,14 @@ class _AddEntrySheet extends ConsumerStatefulWidget {
     this.preselectedFood,
     this.preselectedQty,
     this.initialMeal,
+    this.ideas,
   });
   final String date;
   final bool atTable;
   final Food? preselectedFood;
   final double? preselectedQty;
   final String? initialMeal;
+  final Map<String, List<MealInsight>>? ideas;
 
   @override
   ConsumerState<_AddEntrySheet> createState() => _AddEntrySheetState();
@@ -90,7 +109,25 @@ class _AddEntrySheet extends ConsumerStatefulWidget {
 class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
   late Food? _selectedFood;
   late String _meal;
-  final _draft = <({Food food, double qty})>[];
+  final _draft = <DraftFood>[];
+  int _ideaIndex = 0;
+  bool _customized = false;
+  bool _dismissed = false;
+  int _extraIndex = 0;
+
+  bool get _browsing =>
+      widget.ideas != null && !_customized && _submission == null;
+  void _selectIdea(String meal, int index) {
+    _meal = meal;
+    final options = widget.ideas![meal]!;
+    _ideaIndex = index % options.length;
+    _draft
+      ..clear()
+      ..addAll(
+          options[_ideaIndex].items.map((e) => (food: e.food, qty: e.qty)));
+    _reviewing = true;
+  }
+
   int? _editingIndex;
   bool _reviewing = false;
   List<MealPortion>? _submission;
@@ -105,7 +142,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
   void initState() {
     super.initState();
     _selectedFood = widget.preselectedFood;
-    _meal = widget.initialMeal ?? _suggestMeal();
+    _meal = widget.initialMeal ?? suggestedMeal();
+    if (widget.ideas != null) _selectIdea(_meal, 0);
     final defaultQty = widget.preselectedQty != null
         ? _formatQty(widget.preselectedQty!)
         : (widget.preselectedFood?.unit == 'perServing' ? '1' : '100');
@@ -168,6 +206,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     final index = _editingIndex;
     FocusScope.of(context).unfocus();
     setState(() {
+      _customized = true;
       if (index == null) {
         _draft.add((food: food, qty: qty));
       } else {
@@ -265,6 +304,146 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     );
   }
 
+  Widget _ideaPicker() {
+    final options = widget.ideas![_meal]!;
+    final idea = options[_ideaIndex];
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text(idea.occurrences == 1
+          ? 'Logged once before'
+          : 'Logged ${idea.occurrences} times before'),
+      Wrap(spacing: 6, children: [
+        for (final slot in kSmartInsightMealSlots)
+          if (widget.ideas![slot]?.isNotEmpty == true)
+            ChoiceChip(
+                label: Text(mealLabels[slot]!),
+                selected: slot == _meal,
+                showCheckmark: false,
+                onSelected: (_) => setState(() => _selectIdea(slot, 0))),
+      ]),
+      Row(children: [
+        Expanded(
+            child: Semantics(
+                label: 'Idea ${_ideaIndex + 1} of ${options.length}',
+                child: Row(children: [
+                  for (int i = 0; i < options.length; i++)
+                    Icon(Icons.circle,
+                        size: 12,
+                        color: i == _ideaIndex
+                            ? Theme.of(context).colorScheme.primary
+                            : Theme.of(context).colorScheme.outline)
+                ]))),
+        if (options.length > 1)
+          TextButton(
+              onPressed: () =>
+                  setState(() => _selectIdea(_meal, _ideaIndex + 1)),
+              child: const Text('Another idea →')),
+        PopupMenuButton<String>(
+            tooltip: 'Suggestion feedback',
+            onSelected: (action) {
+              final editor = ref.read(settingsProvider.notifier);
+              if (action == 'hide') {
+                editor.setComboBlocked(_meal, idea.comboKey);
+              } else {
+                editor.setComboReduced(_meal, idea.comboKey);
+              }
+              Navigator.pop(context);
+            },
+            itemBuilder: (_) => const [
+                  PopupMenuItem(
+                      value: 'less', child: Text('Suggest less often')),
+                  PopupMenuItem(
+                      value: 'hide', child: Text("Don’t suggest again")),
+                ]),
+      ]),
+    ]);
+  }
+
+  Widget _projection(MacroValues added) {
+    final entries = ref.watch(entriesProvider(widget.date)).asData?.value;
+    if (entries == null || _saving) return const SizedBox.shrink();
+    final before = MacroValues.sum(entries.map((e) => e.macros));
+    final after = before + added;
+    final goals = ref.watch(settingsProvider).goalsForDate(widget.date);
+    Widget line(
+            String label, double from, double to, double target, String unit) =>
+        Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                spacing: 10,
+                children: [
+                  Text(label),
+                  Text(
+                      '${AtTable.number(from)} → ${AtTable.number(to)} / ${AtTable.number(target)} $unit')
+                ]));
+    return Container(
+        margin: const EdgeInsets.only(top: 12),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            borderRadius: BorderRadius.circular(14)),
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Text('After $_meal', style: AtTable.display(context, 24)),
+          line('Energy', before.kcal, after.kcal, goals.kcal, 'kcal'),
+          line('Protein', before.protein, after.protein, goals.protein, 'g'),
+          line('Carbs', before.carbs, after.carbs, goals.carbs, 'g'),
+          line('Fat', before.fat, after.fat, goals.fat, 'g'),
+        ]));
+  }
+
+  Widget _completion(List<DraftFood> draft) {
+    if (!widget.atTable || _dismissed || widget.date != todayISO()) {
+      return const SizedBox.shrink();
+    }
+    final settings = ref.watch(settingsProvider);
+    if (!settings.mealCompletion) return const SizedBox.shrink();
+    final history =
+        ref.watch(suggestionHistoryProvider(widget.date)).asData?.value;
+    if (history == null || history.isEmpty) return const SizedBox.shrink();
+    final entries = ref.watch(entriesProvider(widget.date)).asData?.value;
+    if (entries == null) return const SizedBox.shrink();
+    final options = completionIdeas(
+        history: history,
+        entries: entries,
+        draft: draft,
+        settings: settings,
+        today: widget.date,
+        meal: _meal);
+    if (options.isEmpty) return const SizedBox.shrink();
+    final item = options[_extraIndex % options.length];
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(
+            child: Text('To round out your meal',
+                style: AtTable.display(context, 24))),
+        IconButton(
+            tooltip: 'Dismiss suggestion',
+            onPressed: () => setState(() => _dismissed = true),
+            icon: const Icon(Icons.close, size: 18)),
+      ]),
+      Text(
+          '${item.food.displayName} · ${_formatQty(item.qty)} ${item.food.unit == "perServing" ? "serv." : "g"}'),
+      Text(
+          '+${AtTable.number(item.macros.kcal)} kcal · ${AtTable.number(item.macros.protein)} g protein'),
+      Wrap(children: [
+        TextButton(
+            onPressed: () {
+              if (_draft.isEmpty) _stageFood(review: true);
+              setState(() {
+                _draft.add((food: item.food, qty: item.qty));
+                _dismissed = true;
+              });
+            },
+            child: const Text('Add to meal')),
+        if (options.length > 1)
+          TextButton(
+              onPressed: () => setState(() => _extraIndex++),
+              child: const Text('Another idea')),
+      ])
+    ]);
+  }
+
   Widget _reviewMeal(BuildContext context, double keyboard) {
     final colors = AppColorScheme.of(context);
     final totals = MacroValues.sum(
@@ -272,102 +451,124 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     );
     final canEdit = _submission == null;
     return Padding(
-      padding: EdgeInsets.only(bottom: keyboard),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(19),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (widget.atTable)
-                AtTableSheetTitle(
-                  title: 'Review meal',
-                  closeLabel: 'Close meal draft',
-                  onClose: () => Navigator.pop(context),
-                )
-              else
-                Row(
-                  children: [
-                    Expanded(
-                        child: Text('Review meal',
-                            style: Theme.of(context).textTheme.titleLarge)),
-                    IconButton(
-                      tooltip: 'Close meal draft',
-                      onPressed: () => Navigator.pop(context),
-                      icon: const Icon(Icons.close),
+        padding: EdgeInsets.only(bottom: keyboard),
+        child: SafeArea(
+          top: false,
+          child: GestureDetector(
+            onHorizontalDragEnd: _browsing
+                ? (details) {
+                    final speed = details.primaryVelocity ?? 0;
+                    if (speed.abs() > 100) {
+                      setState(() => _selectIdea(
+                          _meal, _ideaIndex + (speed < 0 ? 1 : -1)));
+                    }
+                  }
+                : null,
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(19),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (widget.atTable)
+                    AtTableSheetTitle(
+                      title: 'Review meal',
+                      closeLabel: 'Close meal draft',
+                      onClose: () => Navigator.pop(context),
+                    )
+                  else
+                    Row(
+                      children: [
+                        Expanded(
+                            child: Text('Review meal',
+                                style: Theme.of(context).textTheme.titleLarge)),
+                        IconButton(
+                          tooltip: 'Close meal draft',
+                          onPressed: () => Navigator.pop(context),
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
                     ),
+                  const SizedBox(height: 12),
+                  if (_browsing)
+                    _ideaPicker()
+                  else
+                    _mealField(enabled: canEdit),
+                  if (_browsing)
+                    Text(
+                        'From your journal · Tap a food to adjust its portion.',
+                        style: TextStyle(color: colors.textMuted)),
+                  const SizedBox(height: 10),
+                  for (final (index, item) in _draft.indexed) ...[
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(item.food.displayName),
+                      subtitle: Text(
+                        '${_formatQty(item.qty)} ${item.food.unit == 'perServing' ? 'serv.' : 'g'}',
+                      ),
+                      onTap: canEdit ? () => _editPortion(index) : null,
+                      trailing: canEdit
+                          ? IconButton(
+                              tooltip: 'Remove ${item.food.name}',
+                              icon: const Icon(Icons.remove_circle_outline),
+                              onPressed: () => setState(() {
+                                _customized = true;
+                                _draft.removeAt(index);
+                                if (_draft.isEmpty) _reviewing = false;
+                              }),
+                            )
+                          : null,
+                    ),
+                    const Divider(height: 1),
                   ],
-                ),
-              const SizedBox(height: 12),
-              _mealField(enabled: canEdit),
-              const SizedBox(height: 10),
-              for (final (index, item) in _draft.indexed) ...[
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(item.food.displayName),
-                  subtitle: Text(
-                    '${_formatQty(item.qty)} ${item.food.unit == 'perServing' ? 'serv.' : 'g'}',
+                  const SizedBox(height: 12),
+                  Text(
+                    '${AtTable.number(totals.kcal)} kcal · ${AtTable.number(totals.protein)} g protein',
+                    style: TextStyle(
+                        color: colors.kcalColor, fontWeight: FontWeight.w700),
                   ),
-                  onTap: canEdit ? () => _editPortion(index) : null,
-                  trailing: canEdit
-                      ? IconButton(
-                          tooltip: 'Remove ${item.food.name}',
-                          icon: const Icon(Icons.remove_circle_outline),
-                          onPressed: () => setState(() {
-                            _draft.removeAt(index);
-                            if (_draft.isEmpty) _reviewing = false;
-                          }),
-                        )
-                      : null,
-                ),
-                const Divider(height: 1),
-              ],
-              const SizedBox(height: 12),
-              Text(
-                '${AtTable.number(totals.kcal)} kcal · ${AtTable.number(totals.protein)} g protein',
-                style: TextStyle(
-                    color: colors.kcalColor, fontWeight: FontWeight.w700),
+                  if (widget.ideas != null) _projection(totals),
+                  if (canEdit && widget.ideas == null) _completion(_draft),
+                  if (canEdit)
+                    TextButton.icon(
+                      onPressed: () => setState(() => _reviewing = false),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add another food'),
+                    ),
+                  if (_saveFailed)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 10),
+                      child: Text(
+                          'Could not confirm the save. Retry to finish logging this meal.'),
+                    ),
+                  const SizedBox(height: 8),
+                  if (widget.atTable)
+                    AtTableCommitButton(
+                      label: _saveFailed
+                          ? 'Retry save'
+                          : widget.ideas != null
+                              ? 'Log $_meal · ${AtTable.number(totals.kcal)} kcal'
+                              : 'Log ${_draft.length} ${_draft.length == 1 ? 'food' : 'foods'}',
+                      onPressed: _saveMeal,
+                      saving: _saving,
+                      confirmed: _confirmed,
+                      logging: true,
+                      confirmationLabel:
+                          _draft.length == 1 ? 'Food logged' : 'Meal logged',
+                    )
+                  else
+                    FilledButton(
+                      onPressed: _saving ? null : _saveMeal,
+                      child: Text(_saving
+                          ? 'Logging…'
+                          : _saveFailed
+                              ? 'Retry save'
+                              : 'Log ${_draft.length} ${_draft.length == 1 ? 'food' : 'foods'}'),
+                    ),
+                ],
               ),
-              if (canEdit)
-                TextButton.icon(
-                  onPressed: () => setState(() => _reviewing = false),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add another food'),
-                ),
-              if (_saveFailed)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 10),
-                  child: Text(
-                      'Could not confirm the save. Retry to finish logging this meal.'),
-                ),
-              const SizedBox(height: 8),
-              if (widget.atTable)
-                AtTableCommitButton(
-                  label: _saveFailed
-                      ? 'Retry save'
-                      : 'Log ${_draft.length} ${_draft.length == 1 ? 'food' : 'foods'}',
-                  onPressed: _saveMeal,
-                  saving: _saving,
-                  confirmed: _confirmed,
-                  logging: true,
-                  confirmationLabel:
-                      _draft.length == 1 ? 'Food logged' : 'Meal logged',
-                )
-              else
-              FilledButton(
-                onPressed: _saving ? null : _saveMeal,
-                child: Text(_saving
-                    ? 'Logging…'
-                    : _saveFailed
-                        ? 'Retry save'
-                        : 'Log ${_draft.length} ${_draft.length == 1 ? 'food' : 'foods'}'),
-              ),
-            ],
+            ),
           ),
-        ),
-      ),
-    );
+        ));
   }
 
   Widget _reviewButton() => TextButton(
@@ -614,33 +815,38 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (_draft.isEmpty && _validQuantity != null && !_saving)
+                  _completion([(food: _selectedFood!, qty: _validQuantity!)]),
                 if (widget.atTable && _draft.isEmpty)
                   AtTableCommitButton(
-                    label: _selectedFood!.isRecipe ? 'Log recipe' : 'Log this food',
+                    label: _selectedFood!.isRecipe
+                        ? 'Log recipe'
+                        : 'Log this food',
                     onPressed: _validQuantity == null ? null : _save,
                     saving: _saving,
                     confirmed: _confirmed,
                     logging: true,
-                    confirmationLabel:
-                        _selectedFood!.isRecipe ? 'Recipe logged' : 'Food logged',
+                    confirmationLabel: _selectedFood!.isRecipe
+                        ? 'Recipe logged'
+                        : 'Food logged',
                   )
                 else
                   ElevatedButton(
-                  onPressed: _saving || _validQuantity == null
-                      ? null
-                      : _draft.isEmpty
-                          ? _save
-                          : () => _stageFood(review: true),
-                  child: Text(
-                    _saving
-                        ? 'Logging…'
-                        : _editingIndex != null
-                            ? 'Update portion'
-                            : _draft.isEmpty
-                                ? 'Add to Log'
-                                : 'Add to meal',
+                    onPressed: _saving || _validQuantity == null
+                        ? null
+                        : _draft.isEmpty
+                            ? _save
+                            : () => _stageFood(review: true),
+                    child: Text(
+                      _saving
+                          ? 'Logging…'
+                          : _editingIndex != null
+                              ? 'Update portion'
+                              : _draft.isEmpty
+                                  ? 'Add to Log'
+                                  : 'Add to meal',
+                    ),
                   ),
-                ),
                 if (_editingIndex == null)
                   TextButton.icon(
                     onPressed: _saving || _validQuantity == null
@@ -803,7 +1009,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                             const EdgeInsets.symmetric(horizontal: 3),
                         minVerticalPadding: 8,
                         horizontalTitleGap: 10,
-                        leading: AtTableFoodMark(category: food.category, size: 40),
+                        leading:
+                            AtTableFoodMark(category: food.category, size: 40),
                         title: Text(
                           food.name,
                           style: const TextStyle(fontWeight: FontWeight.w600),

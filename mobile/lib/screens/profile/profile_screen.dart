@@ -546,6 +546,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 title: 'Body Stats',
                 subtitle: 'Measurements & activity',
                 onTap: () => context.push('/profile/stats'),
+              ),
+              row(
+                icon: Icons.restaurant_menu,
+                ink: colors.fatColor,
+                title: 'Suggestions',
+                subtitle: 'Meal ideas & meal completion',
+                onTap: () => showModalBottomSheet<void>(
+                  context: context,
+                  backgroundColor: colors.card,
+                  isScrollControlled: true,
+                  useSafeArea: true,
+                  builder: (_) => Theme(data: Theme.of(context), child: const _Suggestions()),
+                ),
                 isLast: true,
               ),
             ],
@@ -1027,6 +1040,80 @@ class _CategoryRow extends StatelessWidget {
         ),
         if (!isLast) const Divider(height: 1, indent: 72),
       ],
+    );
+  }
+}
+
+class _Suggestions extends ConsumerWidget {
+  const _Suggestions();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsProvider);
+    final editor = ref.read(settingsProvider.notifier);
+    final hidden = {...settings.blockedCombos, ...settings.reducedCombos};
+    final names = hidden.isEmpty
+        ? <String, String>{}
+        : {
+            for (final food in ref.watch(foodListProvider))
+              food.id: food.displayName,
+          };
+    return SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(20),
+        children: [
+          AtTableSheetTitle(
+            title: 'Suggestions',
+            closeLabel: 'Close suggestions',
+            onClose: () => Navigator.pop(context),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Personalized meal ideas'),
+            subtitle: const Text(
+              'Use your journal and daily goals on Today. Turn off to see daily meal inspiration.',
+            ),
+            value: settings.mealIdeas,
+            onChanged: (v) => editor.setSuggestions(ideas: v),
+          ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Meal completion'),
+            subtitle: const Text(
+              'Suggest a food to round out a meal while you log it.',
+            ),
+            value: settings.mealCompletion,
+            onChanged: (v) => editor.setSuggestions(completion: v),
+          ),
+          const Text(
+            'Suggestions use 14 or more logged days in the past 90 days. Preferences are saved on this device.',
+          ),
+          if (hidden.isNotEmpty) ...[
+            const Divider(height: 32),
+            Text('Your feedback', style: AtTable.display(context, 26)),
+            for (final key in hidden)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(
+                  key
+                      .split('::')
+                      .last
+                      .split('|')
+                      .map((id) => names[id] ?? 'Unavailable food')
+                      .join(', '),
+                ),
+                subtitle: Text(
+                  '${key.split("::").first} · ${settings.blockedCombos.contains(key) ? "Hidden" : "Less often"}',
+                ),
+                trailing: TextButton(
+                  onPressed: () => editor.restoreCombo(key),
+                  child: const Text('Restore'),
+                ),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }
