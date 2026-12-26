@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../providers/settings_provider.dart';
 import '../../theme.dart';
+import '../../updates/update_ui.dart';
 import 'profile_appearance.dart';
 
 class GeneralScreen extends ConsumerStatefulWidget {
@@ -417,6 +418,14 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
         const SizedBox(height: 24),
         ProfileSectionLabel('Language', atTable: atTable),
         language,
+        if (supportsAppUpdates) ...[
+          const SizedBox(height: 24),
+          ProfileSectionLabel(
+            settings.language == 'fr' ? 'À propos' : 'About',
+            atTable: atTable,
+          ),
+          _SettingsCard(children: [UpdateTile(french: settings.language == 'fr')]),
+        ],
         const SizedBox(height: 32),
       ],
     );
