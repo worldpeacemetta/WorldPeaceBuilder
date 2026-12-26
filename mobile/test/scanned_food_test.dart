@@ -82,9 +82,30 @@ void main() {
     await tester.pumpAndSettle();
     expect(value('Calories (kcal)'), '87.88');
     expect(value('Protein (g)'), '4.38');
+
+    // Android overview can leave the app inactive while retaining its IME inset.
+    final formList = find.byType(ListView);
+    final fullBottom = tester.getBottomLeft(formList).dy;
+    tester.view.viewInsets = FakeViewPadding(
+      bottom: 300 * tester.view.devicePixelRatio,
+    );
+    addTearDown(tester.view.resetViewInsets);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(formList).dy, lessThan(fullBottom));
+
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(formList).dy, closeTo(fullBottom, 1));
+    expect(value('Serving size (g)'), '35,5');
+
+    await tester.ensureVisible(field('Serving size (g)'));
     await tester.enterText(field('Serving size (g)'), '50');
     await tester.pumpAndSettle();
     expect(value('Calories (kcal)'), '123.77');
+    expect(tester.getBottomLeft(formList).dy, lessThan(fullBottom));
+    tester.view.resetViewInsets();
+    await tester.pumpAndSettle();
     await tap('Per 100 g');
     expect(value('Calories (kcal)'), '247.55');
     await tap('Per serving');

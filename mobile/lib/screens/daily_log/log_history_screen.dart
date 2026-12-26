@@ -13,6 +13,7 @@ import '../../providers/visual_style_provider.dart';
 import '../../theme.dart';
 import '../../widgets/add_entry_sheet.dart';
 import '../../widgets/at_table.dart';
+import '../../widgets/at_table_badge.dart';
 import '../../widgets/at_table_meal_mark.dart';
 import '../../widgets/at_table_meal_totals.dart';
 import '../../widgets/badge_widget.dart';
@@ -586,7 +587,9 @@ class _BadgesCell extends ConsumerWidget {
                       .map((b) => Padding(
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 2),
-                            child: BadgeWidget(def: b, size: size),
+                            child: atTable
+                                ? AtTableBadge(def: b, size: size)
+                                : BadgeWidget(def: b, size: size),
                           ))
                       .toList(),
                 ),
