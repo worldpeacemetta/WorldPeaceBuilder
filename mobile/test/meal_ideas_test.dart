@@ -156,13 +156,18 @@ void main() {
     await tester.tap(find.textContaining('From your journal'));
     await tester.pumpAndSettle();
     await tap('Dinner');
-    final original =
-        tester.widget<Text>(find.textContaining('Side ').first).data;
+    // Today may show the same dinner behind the modal, depending on local time.
+    final side = find.descendant(
+      of: find.byType(BottomSheet),
+      matching: find.textContaining('Side '),
+    );
+    String selectedSide() => tester.widget<Text>(side).data!;
+    final original = selectedSide();
     await tap('Another idea →');
-    expect(find.text(original!), findsNothing);
+    expect(selectedSide(), isNot(original));
     await tester.fling(find.text('Rice'), const Offset(220, 0), 900);
     await tester.pumpAndSettle();
-    expect(find.text(original), findsOneWidget);
+    expect(selectedSide(), original);
     await tap('Rice');
     await tester.enterText(find.byType(TextField).last, '200');
     await tester.pumpAndSettle();
