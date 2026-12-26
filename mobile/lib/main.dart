@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'core/app_brand.dart';
 import 'router.dart';
 import 'theme.dart';
+import 'updates/update_ui.dart';
 import 'providers/badges_provider.dart';
 import 'providers/settings_provider.dart';
 import 'providers/visual_style_provider.dart';
@@ -36,6 +37,22 @@ class _MacroTrackerAppState extends ConsumerState<MacroTrackerApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _scheduleUpdateCheck();
+  }
+
+  void _scheduleUpdateCheck() {
+    if (!supportsAppUpdates) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final router = ref.read(routerProvider);
+      final ctx = router.routerDelegate.navigatorKey.currentContext;
+      if (ctx != null && ctx.mounted) {
+        checkForUpdates(
+          ctx,
+          isFrench: () => mounted && ref.read(settingsProvider).language == 'fr',
+        );
+      }
+    });
   }
 
   @override
@@ -51,6 +68,7 @@ class _MacroTrackerAppState extends ConsumerState<MacroTrackerApp>
   void didChangeAppLifecycleState(AppLifecycleState lifecycleState) {
     if (lifecycleState == AppLifecycleState.resumed) {
       ref.read(settingsProvider.notifier).syncFromSupabase();
+      _scheduleUpdateCheck();
     }
   }
 
