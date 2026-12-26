@@ -527,6 +527,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _CategoryCard(
             rows: [
               row(
+                icon: Icons.settings_outlined,
+                ink: colors.carbsColor,
+                title: 'General',
+                subtitle: 'Account, appearance & language',
+                onTap: () => context.push('/profile/general'),
+              ),
+              row(
                 icon: Icons.track_changes_outlined,
                 ink: colors.kcalColor,
                 title: 'Daily Goals',
@@ -539,13 +546,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 title: 'Body Stats',
                 subtitle: 'Measurements & activity',
                 onTap: () => context.push('/profile/stats'),
-              ),
-              row(
-                icon: Icons.settings_outlined,
-                ink: colors.carbsColor,
-                title: 'General',
-                subtitle: 'Account, appearance & language',
-                onTap: () => context.push('/profile/general'),
                 isLast: true,
               ),
             ],
