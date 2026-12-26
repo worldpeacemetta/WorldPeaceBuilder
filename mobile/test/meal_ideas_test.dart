@@ -153,7 +153,7 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.tap(find.textContaining('From your journal'));
+    await tester.tap(find.text('Based on your journal and daily goals'));
     await tester.pumpAndSettle();
     await tap('Dinner');
     // Today may show the same dinner behind the modal, depending on local time.

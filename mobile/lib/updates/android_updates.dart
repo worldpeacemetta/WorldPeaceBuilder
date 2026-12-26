@@ -44,9 +44,20 @@ class AndroidUpdates {
     return (version: info!['version'] as String, code: info['code'] as int);
   }
 
-  static Future<Release> _fetch() async {
+  Future<Release> installedReleaseNotes() async {
+    final local = await installed();
+    final release = await _fetchRelease('release-notes/${local.code}.json');
+    if (release.code != local.code || release.version != local.version) {
+      throw const FormatException('Release notes do not match installed build');
+    }
+    return release;
+  }
+
+  static Future<Release> _fetch() => _fetchRelease('android-release.json');
+
+  static Future<Release> _fetchRelease(String path) async {
     final uri = Uri.https('raw.githubusercontent.com',
-        '/worldpeacemetta/WorldPeaceBuilder/main/mobile/android-release.json');
+        '/worldpeacemetta/WorldPeaceBuilder/main/mobile/$path');
     final response = await http.get(uri).timeout(const Duration(seconds: 10));
     if (response.statusCode != 200) throw const FormatException('Unavailable');
     return Release.parse(

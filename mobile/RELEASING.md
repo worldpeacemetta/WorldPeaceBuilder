@@ -28,3 +28,12 @@ On other machines use Flutter 3.41.9 at commit 00b0c91f06209d9e4a41f71b7a512d6eb
 6. Confirm version, session, journal and badges after the update. The first updater-enabled build needs one manual browser installation. Test the next higher release from within the app.
 
 PersonalDashboard is separate. Do not change its signing or releases as part of À Table work.
+
+## Installed release notes
+
+Before building a new release, add its English and French in-app notes to
+`mobile/release-notes/CODE.json` on WorldPeaceBuilder main. Use the same
+`version`, `code`, `en` and `fr` schema as the update announcement. About
+loads this file using the installed build code. Keep prior files available so
+older installations can still read their own notes. Publish the separate
+`android-release.json` announcement only after verifying the private APK.
