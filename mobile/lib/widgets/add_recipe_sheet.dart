@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/recipe_utils.dart';
 import '../models/food.dart';
 import '../providers/foods_provider.dart';
+import '../providers/visual_style_provider.dart';
 import '../theme.dart';
+import 'at_table_commit_button.dart';
+import 'at_table.dart';
 
 // ---------------------------------------------------------------------------
 // Public entry point
@@ -47,6 +50,7 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
   final _instructionsCtrl = TextEditingController();
   String _unit            = 'perServing';
   bool   _saving          = false;
+  bool _confirmed = false;
   final  _rows            = <_IngRow>[_IngRow()];      // at least one row
 
   bool get _isEdit => widget.existing != null;
@@ -125,6 +129,7 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
 
   // ── Save ────────────────────────────────────────────────────────────────────
   Future<void> _save() async {
+    if (_saving) return;
     final err = _validationError;
     if (err != null) {
       ScaffoldMessenger.of(context)
@@ -132,6 +137,8 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
       return;
     }
     setState(() => _saving = true);
+    final atTable = ref.read(visualStyleProvider) == VisualStyle.atTable;
+    if (atTable) FocusScope.of(context).unfocus();
 
     final macros = _preview;
     final components = _rows
@@ -155,33 +162,37 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
       if (instructions.isNotEmpty) 'instructions': instructions,
     };
 
+    final foods = ref.read(foodsProvider.notifier);
+    final Food? saved;
     if (_isEdit) {
-      final ok = await ref.read(foodsProvider.notifier).updateFood(
-          widget.existing!.id, data);
-      if (!mounted) return;
-      setState(() => _saving = false);
-      if (!ok) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to save recipe')),
-        );
-        return;
-      }
-      final updated = ref.read(foodListProvider)
-          .where((f) => f.id == widget.existing!.id)
-          .firstOrNull;
-      if (updated != null) widget.onSaved(updated);
+      final id = widget.existing!.id;
+      final ok = await foods.updateFood(id, data);
+      if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+      saved = ok
+          ? ref.read(foodListProvider).where((food) => food.id == id).firstOrNull
+          : null;
     } else {
-      final newFood = await ref.read(foodsProvider.notifier).addFood(data);
-      if (!mounted) return;
-      setState(() => _saving = false);
-      if (newFood == null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Failed to save recipe')),
-        );
-      } else {
-        widget.onSaved(newFood);
-      }
+      saved = await foods.addFood(data);
+      if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
     }
+
+    if (saved == null) {
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to save recipe')),
+      );
+      return;
+    }
+    if (atTable) {
+      setState(() => _confirmed = true);
+      await Future<void>.delayed(atTableConfirmationDuration);
+      if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
+    }
+    setState(() {
+      _saving = false;
+      _confirmed = false;
+    });
+    widget.onSaved(saved);
   }
 
   // ── Ingredient food picker ──────────────────────────────────────────────────
@@ -214,6 +225,7 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     final preview = _preview;
+    final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -255,13 +267,19 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
         // Ingredients header
         Row(
           children: [
-            Text('INGREDIENTS',
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: cs.textMuted,
-                    letterSpacing: 0.8)),
-            const Spacer(),
+            Expanded(
+              child: Text(
+                atTable ? 'Ingredients' : 'INGREDIENTS',
+                style: atTable
+                    ? AtTable.display(context, 29)
+                    : TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: cs.textMuted,
+                        letterSpacing: 0.8,
+                      ),
+              ),
+            ),
             TextButton.icon(
               icon: const Icon(Icons.add, size: 16),
               label: const Text('Add', style: TextStyle(fontSize: 13)),
@@ -343,12 +361,17 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
         const SizedBox(height: 20),
 
         // Instructions (optional)
-        Text('INSTRUCTIONS (OPTIONAL)',
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: cs.textMuted,
-                letterSpacing: 0.8)),
+        Text(
+          atTable ? 'Instructions (optional)' : 'INSTRUCTIONS (OPTIONAL)',
+          style: atTable
+              ? AtTable.display(context, 27)
+              : TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w700,
+                  color: cs.textMuted,
+                  letterSpacing: 0.8,
+                ),
+        ),
         const SizedBox(height: 8),
         TextField(
           controller: _instructionsCtrl,
@@ -372,14 +395,24 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
         // Save
         SizedBox(
           width: double.infinity,
-          child: ElevatedButton(
-            onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox(
-                    height: 20, width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : Text(_isEdit ? 'Save Changes' : 'Save Recipe'),
-          ),
+          child: atTable
+              ? AtTableCommitButton(
+                  label: _isEdit ? 'Save Changes' : 'Save Recipe',
+                  confirmationLabel: _isEdit ? 'Changes saved' : 'Recipe saved',
+                  onPressed: _save,
+                  saving: _saving,
+                  confirmed: _confirmed,
+                )
+              : ElevatedButton(
+                  onPressed: _saving ? null : _save,
+                  child: _saving
+                      ? const SizedBox(
+                          height: 20,
+                          width: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : Text(_isEdit ? 'Save Changes' : 'Save Recipe'),
+                ),
         ),
         const SizedBox(height: 24),
       ],
@@ -411,11 +444,11 @@ class _MacroPreview extends StatelessWidget {
         Row(children: [
           _M('Kcal', macros.kcal, 'kcal', AppColorScheme.of(context).kcalColor),
           const SizedBox(width: 10),
-          _M('Protein', macros.protein, 'g', AppColors.protein),
+          _M('Protein', macros.protein, 'g', cs.proteinColor),
           const SizedBox(width: 10),
-          _M('Carbs', macros.carbs, 'g', AppColors.carbs),
+          _M('Carbs', macros.carbs, 'g', cs.carbsColor),
           const SizedBox(width: 10),
-          _M('Fat', macros.fat, 'g', AppColors.fat),
+          _M('Fat', macros.fat, 'g', cs.fatColor),
         ]),
       ],
     );
@@ -544,14 +577,14 @@ class _FoodPickerSheetState extends ConsumerState<_FoodPickerSheet> {
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: AppColors.carbs
+                                    color: cs.carbsColor
                                         .withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text('Recipe',
                                       style: TextStyle(
                                           fontSize: 9,
-                                          color: AppColors.carbs)),
+                                          color: cs.carbsColor)),
                                 )
                               : null,
                           onTap: () => Navigator.of(context).pop(f),

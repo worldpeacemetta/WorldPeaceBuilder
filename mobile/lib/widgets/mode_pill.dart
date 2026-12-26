@@ -1,28 +1,32 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/constants.dart';
 import '../core/utils.dart';
 import '../providers/settings_provider.dart';
+import '../providers/visual_style_provider.dart';
 import '../theme.dart';
+import 'at_table.dart';
+import 'at_table_commit_button.dart';
 
 // ---------------------------------------------------------------------------
 // Colour + icon for each mode label
 // ---------------------------------------------------------------------------
 Color modeColor(String label, BuildContext ctx) => switch (label) {
-  'Train Day'   => AppColors.protein,
-  'Rest Day'    => AppColorScheme.of(ctx).kcalColor,
-  'Bulking'     => const Color(0xFFFBBF24),
-  'Cutting'     => AppColors.fat,
-  _             => AppColors.textMuted,
-};
+      'Train Day' => AppColorScheme.of(ctx).proteinColor,
+      'Rest Day' => AppColorScheme.of(ctx).kcalColor,
+      'Bulking' => const Color(0xFFFBBF24),
+      'Cutting' => AppColorScheme.of(ctx).fatColor,
+      _ => AppColors.textMuted,
+    };
 
 IconData modeIcon(String label) => switch (label) {
-  'Train Day'   => Icons.fitness_center,
-  'Rest Day'    => Icons.hotel,
-  'Bulking'     => Icons.local_fire_department,
-  'Cutting'     => Icons.eco,
-  _             => Icons.balance,
-};
+      'Train Day' => Icons.fitness_center,
+      'Rest Day' => Icons.hotel,
+      'Bulking' => Icons.local_fire_department,
+      'Cutting' => Icons.eco,
+      _ => Icons.balance,
+    };
 
 // ---------------------------------------------------------------------------
 // The tappable pill shown in AppBar titles
@@ -38,7 +42,7 @@ class ModePill extends ConsumerWidget {
     final color = modeColor(label, context);
 
     return GestureDetector(
-      onTap: () => _showModeSheet(context, ref, date, settings),
+      onTap: () => _showModeSheet(context, ref, date),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
@@ -69,16 +73,19 @@ class ModePill extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 // Bottom sheet to change / clear the mode for a specific date
 // ---------------------------------------------------------------------------
-void _showModeSheet(
-    BuildContext context, WidgetRef ref, String date, AppSettings settings) {
+void _showModeSheet(BuildContext context, WidgetRef ref, String date) {
   final container = ProviderScope.containerOf(context);
-  final cardColor = Theme.of(context).extension<AppColorScheme>()!.card;
+  final atTable = ref.read(visualStyleProvider) == VisualStyle.atTable;
+  final cardColor = AppColorScheme.of(context).card;
   showModalBottomSheet(
     context: context,
+    useRootNavigator: atTable,
+    useSafeArea: atTable,
     isScrollControlled: true,
     backgroundColor: cardColor,
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+    shape: RoundedRectangleBorder(
+      borderRadius:
+          BorderRadius.vertical(top: Radius.circular(atTable ? 30 : 20)),
     ),
     builder: (ctx) => ProviderScope(
       parent: container,
@@ -98,24 +105,54 @@ class _ModeSheet extends ConsumerStatefulWidget {
 class _ModeSheetState extends ConsumerState<_ModeSheet> {
   late String _setup;
   late String _profile;
+  bool _saving = false;
+  bool _removing = false;
+  bool _confirmed = false;
+  String? _saveError;
 
   @override
   void initState() {
     super.initState();
     final entry = ref.read(settingsProvider).modeEntryForDate(widget.date);
-    _setup   = entry['setup']   ?? 'maintenance';
+    _setup = entry['setup'] ?? 'maintenance';
     _profile = entry['profile'] ?? 'train';
   }
 
-  Future<void> _save() async {
-    await ref.read(settingsProvider.notifier)
-        .setDateOverride(widget.date, _setup, _profile);
-    if (mounted) Navigator.pop(context);
-  }
+  Future<void> _save() => _commit(removing: false);
 
-  Future<void> _clear() async {
-    await ref.read(settingsProvider.notifier).clearDateOverride(widget.date);
-    if (mounted) Navigator.pop(context);
+  Future<void> _clear() => _commit(removing: true);
+
+  Future<void> _commit({required bool removing}) async {
+    if (_saving) return;
+    final atTable = ref.read(visualStyleProvider) == VisualStyle.atTable;
+    setState(() {
+      _saving = true;
+      _removing = removing;
+      _saveError = null;
+    });
+    final notifier = ref.read(settingsProvider.notifier);
+    final result = removing
+        ? await notifier.clearDateOverride(widget.date)
+        : await notifier.setDateOverride(widget.date, _setup, _profile);
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (atTable) {
+      if (result != SettingsSaveResult.saved) {
+        setState(() {
+          _saving = false;
+          _saveError = result == SettingsSaveResult.savedLocally
+              ? 'Applied on this device. Could not sync. Try again.'
+              : removing
+                  ? 'Could not remove the scheduled change. Try again.'
+                  : 'Could not save your goal mode. Try again.';
+        });
+        return;
+      }
+      setState(() => _confirmed = true);
+      await Future<void>.delayed(atTableConfirmationDuration);
+    }
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -124,6 +161,9 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
     final settings = ref.watch(settingsProvider);
     final hasOverride = settings.hasDateOverride(widget.date);
     final isToday = widget.date == todayISO();
+    if (ref.watch(visualStyleProvider) == VisualStyle.atTable) {
+      return _buildAtTable(context, hasOverride);
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
@@ -135,7 +175,8 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
           Center(
             child: Container(
               margin: const EdgeInsets.only(bottom: 16),
-              width: 40, height: 4,
+              width: 40,
+              height: 4,
               decoration: BoxDecoration(
                 color: cs.border,
                 borderRadius: BorderRadius.circular(2),
@@ -163,11 +204,10 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
               borderRadius: BorderRadius.circular(10),
               child: Container(
                 margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
                 decoration: BoxDecoration(
-                  color: _setup == mode
-                      ? color.withValues(alpha: 0.12)
-                      : cs.bg,
+                  color: _setup == mode ? color.withValues(alpha: 0.12) : cs.bg,
                   borderRadius: BorderRadius.circular(10),
                   border: Border.all(
                     color: _setup == mode ? color : cs.border,
@@ -176,14 +216,17 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
                 ),
                 child: Row(
                   children: [
-                    Icon(modeIcon(label), size: 16, color: _setup == mode ? color : cs.textMuted),
+                    Icon(modeIcon(label),
+                        size: 16, color: _setup == mode ? color : cs.textMuted),
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        _titleFor(mode),
+                        setupModeLabels[mode] ?? mode,
                         style: TextStyle(
                           fontSize: 14,
-                          fontWeight: _setup == mode ? FontWeight.w600 : FontWeight.w400,
+                          fontWeight: _setup == mode
+                              ? FontWeight.w600
+                              : FontWeight.w400,
                           color: _setup == mode ? color : cs.textPrimary,
                         ),
                       ),
@@ -202,7 +245,7 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
             SegmentedButton<String>(
               segments: const [
                 ButtonSegment(value: 'train', label: Text('Train Day')),
-                ButtonSegment(value: 'rest',  label: Text('Rest Day')),
+                ButtonSegment(value: 'rest', label: Text('Rest Day')),
               ],
               selected: {_profile},
               onSelectionChanged: (v) => setState(() => _profile = v.first),
@@ -233,19 +276,232 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
     );
   }
 
-  String _titleFor(String mode) => switch (mode) {
-    'dual'        => 'Train / Rest Days',
-    'bulking'     => 'Bulking',
-    'cutting'     => 'Cutting',
-    _             => 'Maintenance',
-  };
+  Widget _buildAtTable(BuildContext context, bool hasOverride) {
+    final colors = AppColorScheme.of(context);
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(19, 9, 19, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                height: 4,
+                width: 35,
+                decoration: BoxDecoration(
+                  color: colors.border,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.only(top: 15, bottom: 11),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('Goal mode',
+                                  style: AtTable.display(context, 44)),
+                              const SizedBox(height: 7),
+                              Text(
+                                formatDateFull(widget.date),
+                                style: TextStyle(
+                                    color: colors.kcalColor,
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Close goal mode',
+                          onPressed: () => Navigator.pop(context),
+                          style:
+                              IconButton.styleFrom(backgroundColor: colors.bg),
+                          icon: const Icon(Icons.close, size: 19),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                        'Applies from this date until the next scheduled change.',
+                        style: TextStyle(color: colors.textMuted)),
+                    const SizedBox(height: 15),
+                    AbsorbPointer(
+                      absorbing: _saving,
+                      child: AtTableGoalModeOptions(
+                        selected: _setup,
+                        dualProfile: _profile,
+                        onSelected: (mode) {
+                          if (!_saving) setState(() => _setup = mode);
+                        },
+                      ),
+                    ),
+                    if (_setup == 'dual') ...[
+                      const SizedBox(height: 13),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<String>(
+                          segments: const [
+                            ButtonSegment(
+                                value: 'train', label: Text('Train Day')),
+                            ButtonSegment(
+                                value: 'rest', label: Text('Rest Day')),
+                          ],
+                          selected: {_profile},
+                          onSelectionChanged: _saving
+                              ? null
+                              : (value) =>
+                                  setState(() => _profile = value.first),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            if (_saveError != null)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Text(
+                  _saveError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ),
+            AtTableCommitButton(
+              label: 'Save goal mode',
+              confirmationLabel: 'Goal mode saved',
+              oliveConfirmation: true,
+              saving: _saving && !_removing,
+              confirmed: _confirmed && !_removing,
+              onPressed: _saving ? null : _save,
+            ),
+            if (hasOverride || _removing)
+              AtTableCommitButton(
+                label: 'Remove scheduled change',
+                progressLabel: 'Removing…',
+                confirmationLabel: 'Scheduled change removed',
+                secondary: true,
+                oliveConfirmation: true,
+                saving: _saving && _removing,
+                confirmed: _confirmed && _removing,
+                onPressed: _saving ? null : _clear,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
-  String _labelFor(String mode, String? profile) {
-    if (mode == 'dual') return profile == 'rest' ? 'Rest Day' : 'Train Day';
-    return switch (mode) {
-      'bulking'  => 'Bulking',
-      'cutting'  => 'Cutting',
-      _          => 'Maintenance',
-    };
+String _labelFor(String mode, String? profile) {
+  if (mode == 'dual') return profile == 'rest' ? 'Rest Day' : 'Train Day';
+  return switch (mode) {
+    'bulking' => 'Bulking',
+    'cutting' => 'Cutting',
+    _ => 'Maintenance',
+  };
+}
+
+class AtTableGoalModeOptions extends StatelessWidget {
+  const AtTableGoalModeOptions({
+    super.key,
+    required this.selected,
+    required this.dualProfile,
+    required this.onSelected,
+  });
+
+  final String selected;
+  final String dualProfile;
+  final ValueChanged<String> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColorScheme.of(context);
+    return Material(
+      color: colors.bg,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(17),
+        side: BorderSide(color: colors.border),
+      ),
+      child: Column(
+        children: [
+          for (final mode in const [
+            'maintenance',
+            'dual',
+            'bulking',
+            'cutting'
+          ]) ...[
+            if (mode != 'maintenance')
+              const Divider(height: 1, indent: 52, endIndent: 12),
+            _radioRow(context, mode),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _radioRow(BuildContext context, String mode) {
+    final colors = AppColorScheme.of(context);
+    final isSelected = selected == mode;
+    final label = _labelFor(mode, mode == 'dual' ? dualProfile : null);
+    final ink = isSelected ? colors.kcalColor : colors.textMuted;
+
+    return Semantics(
+      selected: isSelected,
+      inMutuallyExclusiveGroup: true,
+      child: Ink(
+        color: isSelected
+            ? Color.alphaBlend(
+                colors.kcalColor.withValues(alpha: 0.075), colors.bg)
+            : null,
+        child: InkWell(
+          onTap: () => onSelected(mode),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 31,
+                  height: 31,
+                  decoration: BoxDecoration(
+                    color: isSelected ? colors.card : Colors.transparent,
+                    borderRadius: BorderRadius.circular(9),
+                  ),
+                  child: Icon(modeIcon(label), size: 18, color: ink),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    setupModeLabels[mode] ?? mode,
+                    style: TextStyle(
+                      color: isSelected ? colors.kcalColor : colors.textPrimary,
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+                Icon(
+                  isSelected
+                      ? Icons.check_circle_rounded
+                      : Icons.radio_button_unchecked_rounded,
+                  color: isSelected ? colors.kcalColor : colors.textMuted,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

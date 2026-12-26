@@ -6,10 +6,14 @@ import 'package:go_router/go_router.dart';
 import 'package:lottie/lottie.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/app_brand.dart';
 import '../../core/default_foods.dart';
 import '../../providers/foods_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/visual_style_provider.dart';
 import '../../theme.dart';
+import '../../widgets/at_table.dart';
+import 'at_table_onboarding_art.dart';
 
 // ---------------------------------------------------------------------------
 // Formula helpers (ported from web OnboardingQuestionnaire.tsx)
@@ -102,14 +106,19 @@ const _kLottie = <String?>[
 // ---------------------------------------------------------------------------
 
 class OnboardingScreen extends ConsumerStatefulWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key}) : isPreview = false;
+
+  const OnboardingScreen.preview({super.key}) : isPreview = true;
+
+  final bool isPreview;
 
   @override
   ConsumerState<OnboardingScreen> createState() => _OnboardingScreenState();
 }
 
 class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
-  static const _totalSteps = 7; // 0=welcome, 1=name, 2=about, 3=measurements, 4=activity, 5=goal, 6=macros
+  static const _totalSteps =
+      7; // 0=welcome, 1=name, 2=about, 3=measurements, 4=activity, 5=goal, 6=macros
   int _step = 0;
   bool _saving = false;
 
@@ -122,41 +131,44 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   // Step 2 — Height / Weight / Body fat
   String _unit = 'metric';
-  final _heightCmCtrl  = TextEditingController();
-  final _heightFtCtrl  = TextEditingController();
-  final _heightInCtrl  = TextEditingController();
-  final _weightKgCtrl  = TextEditingController();
-  final _weightLbCtrl  = TextEditingController();
-  final _bodyFatCtrl   = TextEditingController();
+  final _heightCmCtrl = TextEditingController();
+  final _heightFtCtrl = TextEditingController();
+  final _heightInCtrl = TextEditingController();
+  final _weightKgCtrl = TextEditingController();
+  final _weightLbCtrl = TextEditingController();
+  final _bodyFatCtrl = TextEditingController();
 
   // Step 3 — Activity
   String _activity = 'moderate';
 
   // Step 4 — Goal mode
-  String _goalMode       = 'maintenance';
+  String _goalMode = 'maintenance';
   String _aggressiveness = 'moderate';
+  bool _showRestTargets = false;
 
   // Step 5 — Macros (editable)
   // single mode
-  final _kcalCtrl   = TextEditingController();
+  final _kcalCtrl = TextEditingController();
   final _proteinCtrl = TextEditingController();
-  final _carbsCtrl  = TextEditingController();
-  final _fatCtrl    = TextEditingController();
+  final _carbsCtrl = TextEditingController();
+  final _fatCtrl = TextEditingController();
   // dual mode
-  final _tKcalCtrl    = TextEditingController();
+  final _tKcalCtrl = TextEditingController();
   final _tProteinCtrl = TextEditingController();
-  final _tCarbsCtrl   = TextEditingController();
-  final _tFatCtrl     = TextEditingController();
-  final _rKcalCtrl    = TextEditingController();
+  final _tCarbsCtrl = TextEditingController();
+  final _tFatCtrl = TextEditingController();
+  final _rKcalCtrl = TextEditingController();
   final _rProteinCtrl = TextEditingController();
-  final _rCarbsCtrl   = TextEditingController();
-  final _rFatCtrl     = TextEditingController();
+  final _rCarbsCtrl = TextEditingController();
+  final _rFatCtrl = TextEditingController();
   int? _tdee;
 
   @override
   void initState() {
     super.initState();
-    final email = Supabase.instance.client.auth.currentUser?.email ?? '';
+    final email = widget.isPreview
+        ? ''
+        : Supabase.instance.client.auth.currentUser?.email ?? '';
     final prefix = email.split('@').first;
     _nameCtrl = TextEditingController(text: prefix);
   }
@@ -164,11 +176,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   @override
   void dispose() {
     for (final c in [
-      _nameCtrl, _ageCtrl, _heightCmCtrl, _heightFtCtrl, _heightInCtrl,
-      _weightKgCtrl, _weightLbCtrl, _bodyFatCtrl,
-      _kcalCtrl, _proteinCtrl, _carbsCtrl, _fatCtrl,
-      _tKcalCtrl, _tProteinCtrl, _tCarbsCtrl, _tFatCtrl,
-      _rKcalCtrl, _rProteinCtrl, _rCarbsCtrl, _rFatCtrl,
+      _nameCtrl,
+      _ageCtrl,
+      _heightCmCtrl,
+      _heightFtCtrl,
+      _heightInCtrl,
+      _weightKgCtrl,
+      _weightLbCtrl,
+      _bodyFatCtrl,
+      _kcalCtrl,
+      _proteinCtrl,
+      _carbsCtrl,
+      _fatCtrl,
+      _tKcalCtrl,
+      _tProteinCtrl,
+      _tCarbsCtrl,
+      _tFatCtrl,
+      _rKcalCtrl,
+      _rProteinCtrl,
+      _rCarbsCtrl,
+      _rFatCtrl,
     ]) {
       c.dispose();
     }
@@ -178,7 +205,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // ── Navigation ─────────────────────────────────────────────────────────────
 
   void _next() {
-    if (_step == 5) _computeAndFillMacros();
+    FocusScope.of(context).unfocus();
+    if (_step == 5) {
+      _computeAndFillMacros();
+      _showRestTargets = false;
+    }
     setState(() => _step = (_step + 1).clamp(0, _totalSteps - 1));
   }
 
@@ -276,6 +307,22 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // ── Save ────────────────────────────────────────────────────────────────────
 
   Future<void> _handleComplete() async {
+    if (widget.isPreview) {
+      await showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Preview complete'),
+          content: const Text('These answers are only used in this preview.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Done'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
     setState(() => _saving = true);
     try {
       final user = Supabase.instance.client.auth.currentUser!;
@@ -294,59 +341,63 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       final heightCm = _unit == 'metric'
           ? double.tryParse(_heightCmCtrl.text) ?? 0
           : _ftInToCm(double.tryParse(_heightFtCtrl.text) ?? 0,
-                      double.tryParse(_heightInCtrl.text) ?? 0);
+              double.tryParse(_heightInCtrl.text) ?? 0);
       final weightKg = _unit == 'metric'
           ? double.tryParse(_weightKgCtrl.text) ?? 0
           : _lbToKg(double.tryParse(_weightLbCtrl.text) ?? 0);
       final bodyStats = BodyStats(
-        age:        _ageCtrl.text.isNotEmpty ? int.tryParse(_ageCtrl.text) : null,
-        sex:        _sex.isNotEmpty ? _sex : 'other',
-        heightCm:   heightCm > 0 ? heightCm : null,
-        weightKg:   weightKg > 0 ? weightKg : null,
+        age: _ageCtrl.text.isNotEmpty ? int.tryParse(_ageCtrl.text) : null,
+        sex: _sex.isNotEmpty ? _sex : 'other',
+        heightCm: heightCm > 0 ? heightCm : null,
+        weightKg: weightKg > 0 ? weightKg : null,
         bodyFatPct: _bodyFatCtrl.text.isNotEmpty
             ? double.tryParse(_bodyFatCtrl.text)
             : null,
-        activity:   _activity,
+        activity: _activity,
       );
       // Seed an initial weight-history entry if the user supplied their weight.
       final weightHistory = weightKg > 0
-          ? [WeightEntry(date: DateTime.now().toIso8601String().substring(0, 10), weight: weightKg)]
+          ? [
+              WeightEntry(
+                  date: DateTime.now().toIso8601String().substring(0, 10),
+                  weight: weightKg)
+            ]
           : <WeightEntry>[];
 
       final AppSettings updated;
       if (_goalMode == 'dual') {
         updated = ref.read(settingsProvider).copyWith(
-          setupMode: 'dual',
-          dualTrainGoals: MacroGoals(
-            kcal:    double.tryParse(_tKcalCtrl.text)    ?? 2200,
-            protein: double.tryParse(_tProteinCtrl.text) ?? 160,
-            carbs:   double.tryParse(_tCarbsCtrl.text)   ?? 250,
-            fat:     double.tryParse(_tFatCtrl.text)     ?? 60,
-          ),
-          dualRestGoals: MacroGoals(
-            kcal:    double.tryParse(_rKcalCtrl.text)    ?? 1800,
-            protein: double.tryParse(_rProteinCtrl.text) ?? 160,
-            carbs:   double.tryParse(_rCarbsCtrl.text)   ?? 140,
-            fat:     double.tryParse(_rFatCtrl.text)     ?? 67,
-          ),
-          bodyStats: bodyStats,
-          weightHistory: weightHistory.isNotEmpty ? weightHistory : null,
-        );
+              setupMode: 'dual',
+              dualTrainGoals: MacroGoals(
+                kcal: double.tryParse(_tKcalCtrl.text) ?? 2200,
+                protein: double.tryParse(_tProteinCtrl.text) ?? 160,
+                carbs: double.tryParse(_tCarbsCtrl.text) ?? 250,
+                fat: double.tryParse(_tFatCtrl.text) ?? 60,
+              ),
+              dualRestGoals: MacroGoals(
+                kcal: double.tryParse(_rKcalCtrl.text) ?? 1800,
+                protein: double.tryParse(_rProteinCtrl.text) ?? 160,
+                carbs: double.tryParse(_rCarbsCtrl.text) ?? 140,
+                fat: double.tryParse(_rFatCtrl.text) ?? 67,
+              ),
+              bodyStats: bodyStats,
+              weightHistory: weightHistory.isNotEmpty ? weightHistory : null,
+            );
       } else {
         final goals = MacroGoals(
-          kcal:    double.tryParse(_kcalCtrl.text)    ?? 2000,
+          kcal: double.tryParse(_kcalCtrl.text) ?? 2000,
           protein: double.tryParse(_proteinCtrl.text) ?? 150,
-          carbs:   double.tryParse(_carbsCtrl.text)   ?? 200,
-          fat:     double.tryParse(_fatCtrl.text)     ?? 65,
+          carbs: double.tryParse(_carbsCtrl.text) ?? 200,
+          fat: double.tryParse(_fatCtrl.text) ?? 65,
         );
         updated = ref.read(settingsProvider).copyWith(
-          setupMode: _goalMode,
-          maintenanceGoals: _goalMode == 'maintenance' ? goals : null,
-          bulkingGoals:     _goalMode == 'bulking'     ? goals : null,
-          cuttingGoals:     _goalMode == 'cutting'     ? goals : null,
-          bodyStats: bodyStats,
-          weightHistory: weightHistory.isNotEmpty ? weightHistory : null,
-        );
+              setupMode: _goalMode,
+              maintenanceGoals: _goalMode == 'maintenance' ? goals : null,
+              bulkingGoals: _goalMode == 'bulking' ? goals : null,
+              cuttingGoals: _goalMode == 'cutting' ? goals : null,
+              bodyStats: bodyStats,
+              weightHistory: weightHistory.isNotEmpty ? weightHistory : null,
+            );
       }
       // update() persists everything (goals + body stats) to user_profile via
       // _saveToSupabase, which uses the correct table and column names.
@@ -376,6 +427,178 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final visualStyle = ref.watch(visualStyleProvider);
+    if (visualStyle == VisualStyle.classic) return _buildClassic(context);
+    return Theme(
+      data: AtTable.theme(Theme.of(context)),
+      child: Builder(builder: _buildAtTable),
+    );
+  }
+
+  Widget _buildAtTable(BuildContext context) {
+    final colors = AppColorScheme.of(context);
+    final welcome = _step == 0;
+    final step = welcome ? null : _buildStep(context, atTable: true);
+    final title = switch (_step) {
+      0 => 'Make it yours.',
+      1 => 'What should we call you?',
+      2 => 'A little about you.',
+      3 => 'Your measurements.',
+      4 => 'How do you move?',
+      5 => 'What’s your goal?',
+      _ => 'Your starting targets.',
+    };
+    final subtitle = switch (_step) {
+      0 => 'Build your food library, log what you eat and set targets that fit your life.',
+      1 => 'Pick a name for your journal.',
+      2 => 'Age and biological sex help us estimate your starting targets. You can skip this.',
+      3 => 'Use the units you know. You can update these details later.',
+      4 => 'Think of an ordinary week.',
+      5 => 'Choose how you want to set your daily targets.',
+      _ => step!.subtitle ?? '',
+    };
+
+    return Scaffold(
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(19, 3, 12, 0),
+              child: Row(
+                children: [
+                  if (!welcome)
+                    IconButton(
+                      tooltip: 'Previous step',
+                      onPressed: _saving ? null : _back,
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                  if (!welcome) ...[
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 120),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(appName, style: AtTable.display(context, 28)),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                  ],
+                  Expanded(
+                    child: Semantics(
+                      label: 'Setup step ${_step + 1} of $_totalSteps',
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: BoxConstraints(
+                            maxWidth: welcome ? 90 : double.infinity,
+                          ),
+                          child: Row(
+                            children: [
+                              for (var index = 0; index < _totalSteps; index++) ...[
+                                if (index > 0) const SizedBox(width: 4),
+                                Expanded(
+                                  child: AnimatedContainer(
+                                    duration: MediaQuery.disableAnimationsOf(context)
+                                        ? Duration.zero
+                                        : const Duration(milliseconds: 180),
+                                    height: 3,
+                                    decoration: BoxDecoration(
+                                      color: index <= _step
+                                          ? colors.kcalColor
+                                          : colors.border,
+                                      borderRadius: BorderRadius.circular(4),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) => SingleChildScrollView(
+                  key: ValueKey(_step),
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: welcome
+                      ? const EdgeInsets.fromLTRB(22, 0, 22, 12)
+                      : const EdgeInsets.fromLTRB(22, 16, 22, 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (welcome)
+                        AtTableOnboardingCover(availableHeight: constraints.maxHeight)
+                      else
+                        AtTableOnboardingArt(step: _step),
+                      const SizedBox(height: 12),
+                      Semantics(
+                        header: true,
+                        child: Text(title,
+                            style: AtTable.display(
+                              context,
+                              welcome ? (constraints.maxHeight < 500 ? 42 : 52) : 48,
+                            )),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                            color: colors.textMuted, height: 1.45, fontSize: 14),
+                      ),
+                      if (step != null) ...[
+                        const SizedBox(height: 19),
+                        step.child,
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.bg,
+                border: Border(top: BorderSide(color: colors.border)),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 10, 22, 12),
+                child: Row(
+                  children: [
+                    if (step?.onSkip != null)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 12),
+                        child: TextButton(
+                            onPressed: step!.onSkip, child: const Text('Skip')),
+                      ),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: step?.nextDisabled == true
+                            ? null
+                            : step?.onNext ?? _next,
+                        style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(48)),
+                        child: Text(
+                          _step == _totalSteps - 1 && !_saving
+                              ? 'Finish setup'
+                              : step?.nextLabel ??
+                                  (welcome ? 'Get started' : 'Continue'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildClassic(BuildContext context) {
     if (_step == 0) return _buildWelcomeScreen();
 
     final cs = AppColorScheme.of(context);
@@ -402,21 +625,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(child: _ProgressBar(step: _step - 1, total: 6)),
-                  const SizedBox(width: 40),
                 ],
               ),
               const SizedBox(height: 12),
               if (lottie != null)
                 SizedBox(
                   height: 270,
-                  child: Lottie.asset(lottie, fit: BoxFit.contain, key: ValueKey(_step)),
+                  child: Lottie.asset(lottie,
+                      fit: BoxFit.contain, key: ValueKey(_step)),
                 )
               else
                 const SizedBox(height: 8),
               const SizedBox(height: 8),
               Expanded(
                 child: SingleChildScrollView(
-                  child: _buildStep(),
+                  child: _buildStep(context),
                 ),
               ),
             ],
@@ -431,7 +654,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     return Scaffold(
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(28, 32, 28, 40),
+          padding: const EdgeInsets.fromLTRB(28, 20, 28, 32),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -449,14 +672,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     _AnimatedWords(
                       key: const ValueKey('welcome_title'),
                       text: 'Your nutrition, your way.',
-                      style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800, height: 1.2),
+                      style: const TextStyle(
+                          fontSize: 30,
+                          fontWeight: FontWeight.w800,
+                          height: 1.2),
                     ),
                     const SizedBox(height: 12),
                     _AnimatedWords(
                       key: const ValueKey('welcome_body'),
                       delayMs: 350,
-                      text: 'MacroTracker puts you in full control. Build a food library from your own grocery supplies, scan barcodes, create recipes from scratch, and set goals that actually fit your lifestyle — not a generic template.',
-                      style: TextStyle(fontSize: 15, height: 1.55, color: cs.textMuted),
+                      text:
+                          '$appName puts you in full control. Build a food library from your own grocery supplies, scan barcodes, create recipes from scratch, and set goals that actually fit your lifestyle — not a generic template.',
+                      style: TextStyle(
+                          fontSize: 15, height: 1.55, color: cs.textMuted),
                     ),
                     const Spacer(),
                     FilledButton(
@@ -465,9 +693,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         backgroundColor: AppColors.protein,
                         foregroundColor: Colors.black87,
                         minimumSize: const Size(double.infinity, 52),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14)),
                       ),
-                      child: const Text('Get started', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700)),
+                      child: const Text('Get started',
+                          style: TextStyle(
+                              fontSize: 17, fontWeight: FontWeight.w700)),
                     ),
                   ],
                 ),
@@ -479,44 +710,48 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Widget _buildStep() {
+  _StepWrapper _buildStep(BuildContext context, {bool atTable = false}) {
     return switch (_step) {
-      1 => _buildName(),
-      2 => _buildAgeSex(),
+      1 => _buildName(atTable),
+      2 => _buildAgeSex(atTable),
       3 => _buildMeasurements(),
-      4 => _buildActivity(),
-      5 => _buildGoal(),
-      6 => _buildMacroReview(),
-      _ => const SizedBox.shrink(),
+      4 => _buildActivity(atTable),
+      5 => _buildGoal(context, atTable),
+      6 => _buildMacroReview(context, atTable),
+      _ => throw StateError('Unknown onboarding step: $_step'),
     };
   }
 
-  Widget _buildName() {
+  _StepWrapper _buildName(bool atTable) {
     return _StepWrapper(
       title: 'First things first — what\'s your name?',
-      subtitle: 'This is how you\'ll appear in the app. You can always change it later.',
+      subtitle:
+          'This is how you\'ll appear in the app. You can always change it later.',
       nextDisabled: _nameCtrl.text.trim().isEmpty,
       onNext: _next,
       child: TextField(
         controller: _nameCtrl,
-        autofocus: true,
+        autofocus: !atTable,
         textCapitalization: TextCapitalization.words,
-        decoration: const InputDecoration(
-          labelText: 'Display name',
-          hintText: 'e.g. David',
+        decoration: InputDecoration(
+          labelText: atTable ? 'Your name' : 'Display name',
+          hintText: atTable ? 'e.g. Camille' : 'e.g. David',
         ),
         onChanged: (_) => setState(() {}),
-        onSubmitted: (_) { if (_nameCtrl.text.trim().isNotEmpty) _next(); },
+        onSubmitted: (_) {
+          if (_nameCtrl.text.trim().isNotEmpty) _next();
+        },
       ),
     );
   }
 
   // ── Step 1: Age & Sex ───────────────────────────────────────────────────────
 
-  Widget _buildAgeSex() {
+  _StepWrapper _buildAgeSex(bool atTable) {
     return _StepWrapper(
       title: 'Tell us a bit about yourself.',
-      subtitle: 'Your age and biological sex help us calculate the right starting point for your macros.',
+      subtitle:
+          'Your age and biological sex help us calculate the right starting point for your macros.',
       onNext: _next,
       onSkip: _skip,
       child: Column(
@@ -534,10 +769,13 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           Row(
             children: [
               for (final opt in [
-                ('male', 'Male'), ('female', 'Female'), ('other', 'Other')
+                ('male', 'Male'),
+                ('female', 'Female'),
+                ('other', 'Other')
               ]) ...[
                 Expanded(
                   child: _ChoiceChip(
+                    atTable: atTable,
                     label: opt.$2,
                     selected: _sex == opt.$1,
                     onTap: () => setState(() => _sex = opt.$1),
@@ -554,10 +792,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   // ── Step 2: Height / Weight / Body fat ─────────────────────────────────────
 
-  Widget _buildMeasurements() {
+  _StepWrapper _buildMeasurements() {
     return _StepWrapper(
       title: 'Now let\'s get the numbers right.',
-      subtitle: 'Height and weight help us estimate how much fuel your body actually needs each day.',
+      subtitle:
+          'Height and weight help us estimate how much fuel your body actually needs each day.',
       onNext: _next,
       onSkip: _skip,
       child: Column(
@@ -580,22 +819,42 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           const SizedBox(height: 16),
           if (_unit == 'metric') ...[
             Row(children: [
-              Expanded(child: TextField(controller: _heightCmCtrl, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Height (cm)', hintText: '175'))),
+              Expanded(
+                  child: TextField(
+                      controller: _heightCmCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                          labelText: 'Height (cm)', hintText: '175'))),
               const SizedBox(width: 12),
-              Expanded(child: TextField(controller: _weightKgCtrl, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Weight (kg)', hintText: '75'))),
+              Expanded(
+                  child: TextField(
+                      controller: _weightKgCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                          labelText: 'Weight (kg)', hintText: '75'))),
             ]),
           ] else ...[
             Row(children: [
-              Expanded(child: TextField(controller: _heightFtCtrl, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Height (ft)', hintText: '5'))),
+              Expanded(
+                  child: TextField(
+                      controller: _heightFtCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                          labelText: 'Height (ft)', hintText: '5'))),
               const SizedBox(width: 8),
-              Expanded(child: TextField(controller: _heightInCtrl, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'in', hintText: '9'))),
+              Expanded(
+                  child: TextField(
+                      controller: _heightInCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                          labelText: 'in', hintText: '9'))),
               const SizedBox(width: 12),
-              Expanded(child: TextField(controller: _weightLbCtrl, keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Weight (lb)', hintText: '165'))),
+              Expanded(
+                  child: TextField(
+                      controller: _weightLbCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                          labelText: 'Weight (lb)', hintText: '165'))),
             ]),
           ],
           const SizedBox(height: 12),
@@ -636,72 +895,111 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   // ── Step 3: Activity ────────────────────────────────────────────────────────
 
-  Widget _buildActivity() {
+  _StepWrapper _buildActivity(bool atTable) {
     const options = [
-      ('sedentary', 'Sedentary',    'Little or no exercise'),
-      ('light',     'Lightly active','1–3 days/week'),
-      ('moderate',  'Moderately active', '3–5 days/week'),
-      ('active',    'Very active',  '6–7 days/week'),
-      ('athlete',   'Athlete',      '2× per day or physical job'),
+      ('sedentary', 'Sedentary', 'Little or no exercise'),
+      ('light', 'Lightly active', '1–3 days/week'),
+      ('moderate', 'Moderately active', '3–5 days/week'),
+      ('active', 'Very active', '6–7 days/week'),
+      ('athlete', 'Athlete', '2× per day or physical job'),
     ];
     return _StepWrapper(
       title: 'How does a typical week look for you?',
-      subtitle: 'Be honest — there are no wrong answers. This shapes your daily calorie target.',
+      subtitle:
+          'Be honest — there are no wrong answers. This shapes your daily calorie target.',
       onNext: _next,
       onSkip: _skip,
       child: Column(
-        children: options.map((o) => Padding(
-          padding: const EdgeInsets.only(bottom: 8),
-          child: _SelectCard(
-            label: o.$2,
-            description: o.$3,
-            selected: _activity == o.$1,
-            onTap: () => setState(() => _activity = o.$1),
-          ),
-        )).toList(),
+        children: options
+            .map((o) => Padding(
+                  padding: EdgeInsets.only(bottom: atTable ? 6 : 8),
+                  child: _SelectCard(
+                    atTable: atTable,
+                    label: o.$2,
+                    description: o.$3,
+                    selected: _activity == o.$1,
+                    onTap: () => setState(() => _activity = o.$1),
+                  ),
+                ))
+            .toList(),
       ),
     );
   }
 
   // ── Step 4: Goal ────────────────────────────────────────────────────────────
 
-  Widget _buildGoal() {
+  _StepWrapper _buildGoal(BuildContext context, bool atTable) {
     const goals = [
-      ('maintenance', '⚖️', 'Maintain weight',  'Keep your current weight stable'),
-      ('cutting',     '🔥', 'Lose weight',       'Caloric deficit to shed fat'),
-      ('bulking',     '💪', 'Gain muscle',       'Caloric surplus for muscle growth'),
-      ('dual',        '📆', 'Train / Rest days', 'Different goals for training vs rest'),
+      (
+        'maintenance',
+        '⚖️',
+        Icons.balance_rounded,
+        'Maintain weight',
+        'Keep your current weight stable'
+      ),
+      (
+        'cutting',
+        '🔥',
+        Icons.eco_outlined,
+        'Lose weight',
+        'Caloric deficit to shed fat'
+      ),
+      (
+        'bulking',
+        '💪',
+        Icons.local_fire_department_outlined,
+        'Gain muscle',
+        'Caloric surplus for muscle growth'
+      ),
+      (
+        'dual',
+        '📆',
+        Icons.fitness_center_rounded,
+        'Train / Rest days',
+        'Different goals for training vs rest'
+      ),
     ];
     return _StepWrapper(
       title: 'What are you working towards?',
-      subtitle: 'We\'ll use your answer to dial in your calorie and macro targets.',
+      subtitle:
+          'We\'ll use your answer to dial in your calorie and macro targets.',
       onNext: _next,
       onSkip: _skip,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           ...goals.map((g) => Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: _GoalCard(
-              icon: g.$2, label: g.$3, description: g.$4,
-              selected: _goalMode == g.$1,
-              onTap: () => setState(() => _goalMode = g.$1),
-            ),
-          )),
+                padding: EdgeInsets.only(bottom: atTable ? 6 : 8),
+                child: _GoalCard(
+                  atTable: atTable,
+                  icon: atTable
+                      ? Icon(g.$3,
+                          color: AppColorScheme.of(context).kcalColor, size: 21)
+                      : Text(g.$2, style: const TextStyle(fontSize: 20)),
+                  label: g.$4,
+                  description: g.$5,
+                  selected: _goalMode == g.$1,
+                  onTap: () => setState(() => _goalMode = g.$1),
+                ),
+              )),
           if (_goalMode == 'cutting' || _goalMode == 'bulking') ...[
             const SizedBox(height: 8),
             const Text('How aggressive?',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Row(children: [
-              Expanded(child: _ChoiceChip(
+              Expanded(
+                  child: _ChoiceChip(
+                atTable: atTable,
                 label: _goalMode == 'cutting' ? '−350 kcal' : '+250 kcal',
                 sublabel: 'Moderate',
                 selected: _aggressiveness == 'moderate',
                 onTap: () => setState(() => _aggressiveness = 'moderate'),
               )),
               const SizedBox(width: 8),
-              Expanded(child: _ChoiceChip(
+              Expanded(
+                  child: _ChoiceChip(
+                atTable: atTable,
                 label: _goalMode == 'cutting' ? '−600 kcal' : '+450 kcal',
                 sublabel: 'Aggressive',
                 selected: _aggressiveness == 'aggressive',
@@ -716,43 +1014,135 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   // ── Step 5: Macro review ────────────────────────────────────────────────────
 
-  Widget _buildMacroReview() {
+  _StepWrapper _buildMacroReview(BuildContext context, bool atTable) {
+    final colors = AppColorScheme.of(context);
     final tdeeText = _tdee != null
         ? 'Your estimated TDEE is $_tdee kcal/day. Adjust anything — you\'re in full control.'
         : 'Calculated from everything you just told us. Adjust anything — you\'re in full control.';
 
+    final dailyTargets = [
+      ('Calories', _kcalCtrl, 'kcal', colors.kcalColor),
+      ('Protein', _proteinCtrl, 'g', atTable ? colors.proteinColor : AppColors.protein),
+      ('Carbs', _carbsCtrl, 'g', atTable ? colors.carbsColor : AppColors.carbs),
+      ('Fat', _fatCtrl, 'g', atTable ? colors.fatColor : AppColors.fat),
+    ];
+    final trainingTargets = [
+      ('Calories', _tKcalCtrl, 'kcal', colors.kcalColor),
+      ('Protein', _tProteinCtrl, 'g', atTable ? colors.proteinColor : AppColors.protein),
+      ('Carbs', _tCarbsCtrl, 'g', atTable ? colors.carbsColor : AppColors.carbs),
+      ('Fat', _tFatCtrl, 'g', atTable ? colors.fatColor : AppColors.fat),
+    ];
+    final restTargets = [
+      ('Calories', _rKcalCtrl, 'kcal', colors.kcalColor),
+      ('Protein', _rProteinCtrl, 'g', atTable ? colors.proteinColor : AppColors.protein),
+      ('Carbs', _rCarbsCtrl, 'g', atTable ? colors.carbsColor : AppColors.carbs),
+      ('Fat', _rFatCtrl, 'g', atTable ? colors.fatColor : AppColors.fat),
+    ];
     return _StepWrapper(
       title: 'Here\'s your starting point.',
       subtitle: tdeeText,
       nextLabel: _saving ? 'Saving…' : 'Get started',
       nextDisabled: _saving,
       onNext: _handleComplete,
-      child: _goalMode == 'dual'
-          ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              _sectionLabel('Training days'),
-              const SizedBox(height: 8),
-              _macroGrid([
-                ('Calories', _tKcalCtrl, 'kcal', AppColorScheme.of(context).kcalColor),
-                ('Protein',  _tProteinCtrl, 'g', AppColors.protein),
-                ('Carbs',    _tCarbsCtrl, 'g',   AppColors.carbs),
-                ('Fat',      _tFatCtrl, 'g',     AppColors.fat),
-              ]),
-              const SizedBox(height: 16),
-              _sectionLabel('Rest days'),
-              const SizedBox(height: 8),
-              _macroGrid([
-                ('Calories', _rKcalCtrl, 'kcal', AppColorScheme.of(context).kcalColor),
-                ('Protein',  _rProteinCtrl, 'g', AppColors.protein),
-                ('Carbs',    _rCarbsCtrl, 'g',   AppColors.carbs),
-                ('Fat',      _rFatCtrl, 'g',     AppColors.fat),
-              ]),
-            ])
-          : _macroGrid([
-              ('Calories', _kcalCtrl, 'kcal', AppColorScheme.of(context).kcalColor),
-              ('Protein',  _proteinCtrl, 'g', AppColors.protein),
-              ('Carbs',    _carbsCtrl, 'g',   AppColors.carbs),
-              ('Fat',      _fatCtrl, 'g',     AppColors.fat),
-            ]),
+      child: atTable
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_goalMode == 'dual') ...[
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final (rest, label) in [
+                        (false, 'Training days'),
+                        (true, 'Rest days'),
+                      ])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: _showRestTargets == rest,
+                          onSelected: (_) {
+                            FocusScope.of(context).unfocus();
+                            setState(() => _showRestTargets = rest);
+                          },
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                _atTableTargetCard(
+                  _goalMode != 'dual'
+                      ? dailyTargets
+                      : (_showRestTargets ? restTargets : trainingTargets),
+                ),
+              ],
+            )
+          : _goalMode == 'dual'
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _sectionLabel('Training days'),
+                    const SizedBox(height: 8),
+                    _macroGrid(trainingTargets),
+                    const SizedBox(height: 16),
+                    _sectionLabel('Rest days'),
+                    const SizedBox(height: 8),
+                    _macroGrid(restTargets),
+                  ],
+                )
+              : _macroGrid(dailyTargets),
+    );
+  }
+
+  Widget _atTableTargetCard(
+    List<(String, TextEditingController, String, Color)> targets,
+  ) {
+    final colors = AppColorScheme.of(context);
+    Widget field(int index) {
+      final (label, controller, unit, color) = targets[index];
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('$label · $unit',
+              style: TextStyle(
+                  color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+          const SizedBox(height: 4),
+          TextField(
+            controller: controller,
+            keyboardType: TextInputType.number,
+            style: index == 0
+                ? AtTable.display(context, 31).copyWith(color: color)
+                : const TextStyle(fontWeight: FontWeight.w600),
+            decoration: const InputDecoration(
+              isDense: true,
+              contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 9),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Container(
+      padding: const EdgeInsets.all(11),
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          field(0),
+          const SizedBox(height: 9),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var index = 1; index < targets.length; index++) ...[
+                if (index > 1) const SizedBox(width: 6),
+                Expanded(child: field(index)),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -760,7 +1150,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       style: const TextStyle(
           fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 0.8));
 
-  Widget _macroGrid(List<(String, TextEditingController, String, Color)> items) {
+  Widget _macroGrid(
+      List<(String, TextEditingController, String, Color)> items) {
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
@@ -768,9 +1159,14 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       mainAxisSpacing: 8,
       crossAxisSpacing: 8,
       childAspectRatio: 1.6,
-      children: items.map((it) => _MacroBox(
-        label: it.$1, ctrl: it.$2, unit: it.$3, color: it.$4,
-      )).toList(),
+      children: items
+          .map((it) => _MacroBox(
+                label: it.$1,
+                ctrl: it.$2,
+                unit: it.$3,
+                color: it.$4,
+              ))
+          .toList(),
     );
   }
 }
@@ -951,42 +1347,50 @@ class _ChoiceChip extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
+    required this.atTable,
     this.sublabel,
   });
   final String label;
   final String? sublabel;
   final bool selected;
+  final bool atTable;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.protein.withValues(alpha: 0.15) : cs.card,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: selected ? AppColors.protein : cs.border,
-            width: selected ? 1.5 : 1,
+    final accent = atTable ? cs.kcalColor : AppColors.protein;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.15) : cs.card,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: selected ? accent : cs.border,
+              width: selected ? 1.5 : 1,
+            ),
           ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(label,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? AppColors.protein : cs.textPrimary)),
-            if (sublabel != null)
-              Text(sublabel!,
-                  style: TextStyle(fontSize: 11, color: cs.textMuted)),
-          ],
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? accent : cs.textPrimary)),
+              if (sublabel != null)
+                Text(sublabel!,
+                    style: TextStyle(fontSize: 11, color: cs.textMuted)),
+            ],
+          ),
         ),
       ),
     );
@@ -999,53 +1403,66 @@ class _SelectCard extends StatelessWidget {
     required this.description,
     required this.selected,
     required this.onTap,
+    required this.atTable,
   });
   final String label, description;
   final bool selected;
+  final bool atTable;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.protein.withValues(alpha: 0.1) : cs.card,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? AppColors.protein : cs.border,
-            width: selected ? 1.5 : 1,
+    final accent = atTable ? cs.kcalColor : AppColors.protein;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: EdgeInsets.symmetric(
+            horizontal: atTable ? 10 : 14,
+            vertical: atTable ? 7 : 12,
           ),
-        ),
-        child: Row(children: [
-          Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? AppColors.protein : cs.textPrimary)),
-              Text(description,
-                  style: TextStyle(fontSize: 12, color: cs.textMuted)),
-            ],
-          )),
-          Container(
-            width: 18, height: 18,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: selected ? AppColors.protein : Colors.transparent,
-              border: Border.all(
-                  color: selected ? AppColors.protein : cs.border, width: 2),
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.1) : cs.card,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? accent : cs.border,
+              width: selected ? 1.5 : 1,
             ),
-            child: selected
-                ? const Icon(Icons.check, size: 12, color: Colors.white)
-                : null,
           ),
-        ]),
+          child: Row(children: [
+            Expanded(
+                child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? accent : cs.textPrimary)),
+                Text(description,
+                    style: TextStyle(fontSize: 12, color: cs.textMuted)),
+              ],
+            )),
+            Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: selected ? accent : Colors.transparent,
+                border:
+                    Border.all(color: selected ? accent : cs.border, width: 2),
+              ),
+              child: selected
+                  ? const Icon(Icons.check, size: 12, color: Colors.white)
+                  : null,
+            ),
+          ]),
+        ),
       ),
     );
   }
@@ -1058,55 +1475,68 @@ class _GoalCard extends StatelessWidget {
     required this.description,
     required this.selected,
     required this.onTap,
+    required this.atTable,
   });
-  final String icon, label, description;
+  final Widget icon;
+  final String label, description;
   final bool selected;
+  final bool atTable;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 150),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.protein.withValues(alpha: 0.1) : cs.card,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: selected ? AppColors.protein : cs.border,
-            width: selected ? 1.5 : 1,
-          ),
-        ),
-        child: Row(children: [
-          Text(icon, style: const TextStyle(fontSize: 20)),
-          const SizedBox(width: 12),
-          Expanded(child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label,
-                  style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: selected ? AppColors.protein : cs.textPrimary)),
-              Text(description,
-                  style: TextStyle(fontSize: 12, color: cs.textMuted)),
-            ],
-          )),
-          Container(
-            width: 18, height: 18,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: selected ? AppColors.protein : Colors.transparent,
-              border: Border.all(
-                  color: selected ? AppColors.protein : cs.border, width: 2),
+    final accent = atTable ? cs.kcalColor : AppColors.protein;
+    return Semantics(
+      selected: selected,
+      button: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 150),
+          padding: EdgeInsets.all(atTable ? 9 : 14),
+          decoration: BoxDecoration(
+            color: selected ? accent.withValues(alpha: 0.1) : cs.card,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: selected ? accent : cs.border,
+              width: selected ? 1.5 : 1,
             ),
-            child: selected
-                ? const Icon(Icons.check, size: 12, color: Colors.white)
-                : null,
           ),
-        ]),
+          child: Row(children: [
+            if (!atTable) ...[
+              icon,
+              const SizedBox(width: 12),
+            ],
+            Expanded(
+                child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label,
+                    style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: selected ? accent : cs.textPrimary)),
+                Text(description,
+                    style: TextStyle(fontSize: 12, color: cs.textMuted)),
+              ],
+            )),
+            Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: selected ? accent : Colors.transparent,
+                border:
+                    Border.all(color: selected ? accent : cs.border, width: 2),
+              ),
+              child: selected
+                  ? const Icon(Icons.check, size: 12, color: Colors.white)
+                  : null,
+            ),
+          ]),
+        ),
       ),
     );
   }

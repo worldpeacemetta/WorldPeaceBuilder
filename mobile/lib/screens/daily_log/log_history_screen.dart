@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/app_brand.dart';
 import '../../core/utils.dart';
 import '../../models/entry.dart';
 import '../../models/food.dart';
@@ -8,7 +9,12 @@ import '../../providers/badges_provider.dart';
 import '../../providers/entries_provider.dart';
 import '../../providers/log_history_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/visual_style_provider.dart';
 import '../../theme.dart';
+import '../../widgets/add_entry_sheet.dart';
+import '../../widgets/at_table.dart';
+import '../../widgets/at_table_meal_mark.dart';
+import '../../widgets/at_table_meal_totals.dart';
 import '../../widgets/badge_widget.dart';
 import '../../widgets/mode_pill.dart';
 
@@ -95,6 +101,21 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
     final today = todayISO();
     final todayNorm = DateTime.now();
 
+    if (ref.watch(visualStyleProvider) == VisualStyle.atTable) {
+      return Theme(
+        data: AtTable.theme(Theme.of(context)),
+        child: Builder(
+          builder: (context) => _buildAtTable(
+            context,
+            loggedDatesAsync,
+            loggedDates,
+            today,
+            todayNorm,
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
@@ -153,13 +174,267 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
       ),
     );
   }
+
+  Widget _buildAtTable(
+    BuildContext context,
+    AsyncValue<List<String>> history,
+    List<String> loggedDates,
+    String today,
+    DateTime now,
+  ) {
+    final colors = AppColorScheme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(appName, style: AtTable.display(context, 28)),
+        titleSpacing: 20,
+      ),
+      body: CustomScrollView(
+        key: const PageStorageKey('at-table-journal'),
+        slivers: [
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 10, 20, 15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(formatDateFull(today),
+                      style: TextStyle(color: colors.textMuted)),
+                  const SizedBox(height: 7),
+                  Text('My journal.', style: AtTable.display(context, 54)),
+                  const SizedBox(height: 17),
+                  _TodayJournal(date: today),
+                  const SizedBox(height: 22),
+                  Text('This week', style: AtTable.display(context, 35)),
+                  const SizedBox(height: 8),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: _WeekStrip(
+                      weekStart: _weekStart,
+                      weekLabel: _weekLabel(),
+                      loggedDates: loggedDates,
+                      today: today,
+                      todayNorm: now,
+                      isoFor: _isoFromDT,
+                      onPrev: () => setState(() {
+                        _weekStart =
+                            _weekStart.subtract(const Duration(days: 7));
+                      }),
+                      onNext: () => setState(() {
+                        _weekStart = _weekStart.add(const Duration(days: 7));
+                      }),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: _StatsPanel(dates: loggedDates, atTable: true),
+                  ),
+                  const SizedBox(height: 22),
+                  Text('Log history', style: AtTable.display(context, 35)),
+                ],
+              ),
+            ),
+          ),
+          history.when(
+            loading: () => const SliverToBoxAdapter(
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (_, __) => SliverToBoxAdapter(
+              child: TextButton(
+                onPressed: () => ref.invalidate(loggedDatesProvider),
+                child: const Text('Could not load history. Retry'),
+              ),
+            ),
+            data: (dates) {
+              final past = dates.where((date) => date != today).toList();
+              if (past.isEmpty) {
+                return SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 3, 20, 24),
+                    child: Text(
+                      'Earlier days will appear here once you log them.',
+                      style: TextStyle(color: colors.textMuted),
+                    ),
+                  ),
+                );
+              }
+              return SliverPadding(
+                padding: const EdgeInsets.fromLTRB(14, 0, 20, 24),
+                sliver: SliverList.builder(
+                  itemCount: past.length,
+                  itemBuilder: (_, index) => _TimelineDayCard(
+                    date: past[index],
+                    isLast: index == past.length - 1,
+                    atTable: true,
+                  ),
+                ),
+              );
+            },
+          ),
+          SliverToBoxAdapter(
+            child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TodayJournal extends ConsumerWidget {
+  const _TodayJournal({required this.date});
+
+  final String date;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final entries = ref.watch(entriesProvider(date));
+    final colors = AppColorScheme.of(context);
+
+    return Material(
+      color: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(17),
+        side: BorderSide(color: colors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                    child: Text('Today', style: AtTable.display(context, 34))),
+                ModePill(date: date),
+              ],
+            ),
+            const SizedBox(height: 5),
+            entries.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.symmetric(vertical: 14),
+                child: LinearProgressIndicator(),
+              ),
+              error: (_, __) => TextButton(
+                onPressed: () =>
+                    ref.read(entriesProvider(date).notifier).fetch(),
+                child: const Text('Could not load meals. Retry'),
+              ),
+              data: (list) {
+                if (list.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 9),
+                    child: Text('Nothing logged yet.',
+                        style: TextStyle(color: colors.textMuted)),
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final meal in mealOrder)
+                      if (list.any((entry) => entry.meal == meal))
+                        _JournalMealRow(
+                          meal: meal,
+                          entries: list
+                              .where((entry) => entry.meal == meal)
+                              .toList(),
+                          onOpen: () => context.push('/log/$date'),
+                        ),
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: 7),
+            Wrap(
+              spacing: 5,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                FilledButton.icon(
+                  onPressed: () => showAddEntrySheet(context, ref, date),
+                  icon: const Icon(Icons.add, size: 19),
+                  label: const Text('Log food'),
+                ),
+                TextButton(
+                  onPressed: () => context.push('/log/$date'),
+                  child: const Text('View full day'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _JournalMealRow extends StatelessWidget {
+  const _JournalMealRow({
+    required this.meal,
+    required this.entries,
+    required this.onOpen,
+  });
+
+  final String meal;
+  final List<Entry> entries;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColorScheme.of(context);
+    final totals = MacroValues.sum(entries.map((entry) => entry.macros));
+    final names =
+        entries.map((entry) => entry.food?.displayName ?? 'Food entry');
+    return Column(
+      children: [
+        const Divider(),
+        ListTile(
+          contentPadding: EdgeInsets.zero,
+          leading: AtTableMealMark(meal: meal, surfaceSize: 40),
+          titleAlignment: ListTileTitleAlignment.top,
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  mealLabels[meal] ?? meal,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                '${AtTable.number(totals.kcal)} kcal',
+                style: TextStyle(
+                  color: colors.kcalColor,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                names.join(', '),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: colors.textMuted),
+              ),
+              const SizedBox(height: 3),
+              AtTableMealTotals(macros: totals),
+            ],
+          ),
+          onTap: onOpen,
+        ),
+      ],
+    );
+  }
 }
 
 // ── Stats panel ───────────────────────────────────────────────────────────────
 
 class _StatsPanel extends StatelessWidget {
-  const _StatsPanel({required this.dates});
+  const _StatsPanel({required this.dates, this.atTable = false});
   final List<String> dates;
+  final bool atTable;
 
   @override
   Widget build(BuildContext context) {
@@ -176,7 +451,7 @@ class _StatsPanel extends StatelessWidget {
           // Days logged
           Expanded(
             child: _StatCell(
-              label: 'DAYS LOGGED',
+              label: atTable ? 'Days logged' : 'DAYS LOGGED',
               value: '${dates.length}',
             ),
           ),
@@ -184,7 +459,7 @@ class _StatsPanel extends StatelessWidget {
           // Current streak
           Expanded(
             child: _StatCell(
-              label: 'STREAK',
+              label: atTable ? 'Streak' : 'STREAK',
               value: streak == 0 ? '—' : '$streak',
               unit: streak > 0 ? (streak == 1 ? 'day' : 'days') : null,
             ),
@@ -193,7 +468,7 @@ class _StatsPanel extends StatelessWidget {
           // This week
           Expanded(
             child: _StatCell(
-              label: 'THIS WEEK',
+              label: atTable ? 'This week' : 'THIS WEEK',
               value: '$weekCount/$daysThisWeekSoFar',
               unit: 'days',
             ),
@@ -201,7 +476,7 @@ class _StatsPanel extends StatelessWidget {
           _Divider(),
           // Badges placeholder (tappable later)
           Expanded(
-            child: _BadgesCell(),
+            child: _BadgesCell(atTable: atTable),
           ),
         ],
       ),
@@ -259,11 +534,16 @@ class _StatCell extends StatelessWidget {
 }
 
 class _BadgesCell extends ConsumerWidget {
+  const _BadgesCell({required this.atTable});
+  final bool atTable;
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = AppColorScheme.of(context);
     final recent = ref.watch(recentBadgesProvider);
     final count  = ref.watch(earnedBadgeCountProvider);
+    final label = atTable ? 'Badges' : 'BADGES';
+    final size = atTable ? 18.0 : 22.0;
 
     return GestureDetector(
       onTap: () => context.push('/badges'),
@@ -271,7 +551,7 @@ class _BadgesCell extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            count > 0 ? 'BADGES · $count' : 'BADGES',
+            count > 0 ? '$label · $count' : label,
             style: TextStyle(
               fontSize: 9,
               fontWeight: FontWeight.w600,
@@ -281,15 +561,15 @@ class _BadgesCell extends ConsumerWidget {
           ),
           const SizedBox(height: 6),
           recent.isEmpty
-              ? Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              ? Wrap(
+                  alignment: WrapAlignment.center,
                   children: List.generate(
                     3,
                     (i) => Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 2),
                       child: Container(
-                        width: 22,
-                        height: 22,
+                        width: size,
+                        height: size,
                         decoration: BoxDecoration(
                           color: cs.border,
                           borderRadius: BorderRadius.circular(5),
@@ -300,13 +580,13 @@ class _BadgesCell extends ConsumerWidget {
                     ),
                   ),
                 )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+              : Wrap(
+                  alignment: WrapAlignment.center,
                   children: recent
                       .map((b) => Padding(
                             padding:
                                 const EdgeInsets.symmetric(horizontal: 2),
-                            child: BadgeWidget(def: b, size: 22),
+                            child: BadgeWidget(def: b, size: size),
                           ))
                       .toList(),
                 ),
@@ -476,9 +756,14 @@ class _WeekStrip extends ConsumerWidget {
 // ── Timeline wrapper ──────────────────────────────────────────────────────────
 
 class _TimelineDayCard extends ConsumerWidget {
-  const _TimelineDayCard({required this.date, required this.isLast});
+  const _TimelineDayCard({
+    required this.date,
+    required this.isLast,
+    this.atTable = false,
+  });
   final String date;
   final bool isLast;
+  final bool atTable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -517,7 +802,7 @@ class _TimelineDayCard extends ConsumerWidget {
           const SizedBox(width: 8),
           // Card
           Expanded(
-            child: _DayCard(date: date),
+            child: _DayCard(date: date, atTable: atTable),
           ),
         ],
       ),
@@ -528,8 +813,9 @@ class _TimelineDayCard extends ConsumerWidget {
 // ── Day card ──────────────────────────────────────────────────────────────────
 
 class _DayCard extends ConsumerWidget {
-  const _DayCard({required this.date});
+  const _DayCard({required this.date, required this.atTable});
   final String date;
+  final bool atTable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -547,6 +833,74 @@ class _DayCard extends ConsumerWidget {
     final carbsOk = goals.carbs > 0 && totals.carbs >= goals.carbs * 0.95 && totals.carbs <= goals.carbs * 1.05;
     final fatOk = goals.fat > 0 && totals.fat >= goals.fat * 0.95 && totals.fat <= goals.fat * 1.05;
     final perfectDay = proteinHit && kcalOk && carbsOk && fatOk;
+
+    if (atTable) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 10),
+        child: Material(
+          color: cs.card,
+          borderRadius: BorderRadius.circular(13),
+          child: InkWell(
+            onTap: () => context.push('/log/$date'),
+            borderRadius: BorderRadius.circular(13),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                          child: Text(
+                        formatDateDisplay(date),
+                        style: AtTable.display(context, 30),
+                      )),
+                      if (perfectDay)
+                        const Text('🔥', semanticsLabel: 'All macro goals met'),
+                      const SizedBox(width: 4),
+                      ModePill(date: date),
+                      Icon(Icons.chevron_right, color: cs.textMuted),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 15,
+                    runSpacing: 7,
+                    children: [
+                      _MacroStat(
+                          label: 'KCAL',
+                          value: AtTable.number(totals.kcal),
+                          color: cs.kcalColor,
+                          hit: kcalOk),
+                      _MacroStat(
+                          label: 'PROTEIN',
+                          value: '${totals.protein.round()}g',
+                          color: cs.proteinColor,
+                          hit: proteinHit),
+                      _MacroStat(
+                          label: 'CARBS',
+                          value: '${totals.carbs.round()}g',
+                          color: cs.carbsColor,
+                          hit: carbsOk),
+                      _MacroStat(
+                          label: 'FAT',
+                          value: '${totals.fat.round()}g',
+                          color: cs.fatColor,
+                          hit: fatOk),
+                    ],
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    '$mealCount meal${mealCount == 1 ? '' : 's'}',
+                    style: TextStyle(color: cs.textMuted, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
 
     return GestureDetector(
       onTap: () => context.push('/log/$date'),
@@ -659,6 +1013,7 @@ class _MacroStat extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               label,

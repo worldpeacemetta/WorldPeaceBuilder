@@ -72,7 +72,13 @@ class FoodsNotifier extends StateNotifier<AsyncValue<List<Food>>> {
 
   Future<bool> deleteFood(String id) async {
     try {
-      await _supabase.from('foods').delete().eq('id', id);
+      final deleted = await _supabase
+          .from('foods')
+          .delete()
+          .eq('id', id)
+          .select('id')
+          .maybeSingle();
+      if (deleted == null) return false;
       state = state.whenData((list) => list.where((f) => f.id != id).toList());
       return true;
     } catch (_) {

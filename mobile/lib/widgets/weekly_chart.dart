@@ -118,7 +118,7 @@ class WeeklyChartCard extends ConsumerWidget {
                         if (s.barIndex == 0 && goal > 0) return null;
                         return LineTooltipItem(
                           '${s.y.round()} kcal',
-                          const TextStyle(
+                          TextStyle(
                             color: cs.textPrimary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

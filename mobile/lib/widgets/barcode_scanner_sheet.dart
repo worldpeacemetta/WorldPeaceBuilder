@@ -5,6 +5,15 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 import '../core/open_food_facts.dart';
 import '../theme.dart';
 
+Future<Map<String, dynamic>?> showBarcodeScannerSheet(BuildContext context) {
+  return showModalBottomSheet<Map<String, dynamic>>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (_) => const BarcodeScannerSheet(),
+  );
+}
+
 enum _ScanState { scanning, loading, found, error }
 
 /// Bottom sheet that activates the camera to scan a barcode,

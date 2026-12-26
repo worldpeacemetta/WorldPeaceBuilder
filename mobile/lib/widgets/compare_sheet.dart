@@ -10,11 +10,11 @@ import '../theme.dart';
 // ── Public colour palette — one per comparison slot ───────────────────────────
 // Imported by food_detail_sheet.dart to colour the "Add to compare" indicator.
 
-const compareColors = [
-  AppColors.protein, // slot 0 — teal mist
-  AppColors.carbs,   // slot 1 — rose
-  AppColors.fat,     // slot 2 — peach
-];
+Color compareColor(AppColorScheme colors, int slot) => switch (slot) {
+  0 => colors.proteinColor,
+  1 => colors.carbsColor,
+  _ => colors.fatColor,
+};
 
 // ── Floating bar shown at the bottom of food_db_screen ───────────────────────
 
@@ -51,7 +51,7 @@ class CompareBar extends ConsumerWidget {
                   spacing: 6,
                   runSpacing: 4,
                   children: foods.asMap().entries.map((entry) {
-                    final color = compareColors[entry.key];
+                    final color = compareColor(cs, entry.key);
                     final food = entry.value;
                     return _FoodChip(
                       food: food,
@@ -238,7 +238,7 @@ class _CompareSheet extends StatelessWidget {
                     label: 'Protein',
                     unit: 'g',
                     values: foods.map((f) => f.protein).toList(),
-                    color: AppColors.protein,
+                    color: cs.proteinColor,
                     cs: cs,
                   ),
                   const SizedBox(height: 20),
@@ -246,7 +246,7 @@ class _CompareSheet extends StatelessWidget {
                     label: 'Carbs',
                     unit: 'g',
                     values: foods.map((f) => f.carbs).toList(),
-                    color: AppColors.carbs,
+                    color: cs.carbsColor,
                     cs: cs,
                   ),
                   const SizedBox(height: 20),
@@ -254,7 +254,7 @@ class _CompareSheet extends StatelessWidget {
                     label: 'Fat',
                     unit: 'g',
                     values: foods.map((f) => f.fat).toList(),
-                    color: AppColors.fat,
+                    color: cs.fatColor,
                     cs: cs,
                   ),
                 ],
@@ -281,7 +281,7 @@ class _FoodHeaderRow extends StatelessWidget {
       children: [
         const SizedBox(width: 72), // label column spacer
         ...foods.asMap().entries.map((entry) {
-          final color = compareColors[entry.key];
+          final color = compareColor(cs, entry.key);
           final food = entry.value;
           return Expanded(
             child: Padding(
@@ -372,7 +372,7 @@ class _MacroSection extends StatelessWidget {
             // Left spacer (aligns with header column spacer)
             const SizedBox(width: 72),
             ...values.asMap().entries.map((entry) {
-              final slotColor = compareColors[entry.key];
+              final slotColor = compareColor(cs, entry.key);
               final val = entry.value;
               final pct = maxVal > 0 ? (val / maxVal).clamp(0.0, 1.0) : 0.0;
               return Expanded(

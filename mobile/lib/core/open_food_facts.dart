@@ -8,34 +8,39 @@ Future<Map<String, dynamic>?> fetchFoodByBarcode(String barcode) async {
     final uri = Uri.parse(
       'https://world.openfoodfacts.org/api/v0/product/$barcode.json',
     );
-    final response = await http.get(uri, headers: {
-      'User-Agent': 'MacroTracker-Mobile/1.0',
-    }).timeout(const Duration(seconds: 10));
+    final response = await http
+        .get(uri, headers: {'User-Agent': 'MacroTracker-Mobile/1.0'})
+        .timeout(const Duration(seconds: 10));
 
     if (response.statusCode != 200) return null;
     final data = jsonDecode(response.body) as Map<String, dynamic>;
     if (data['status'] != 1) return null;
 
-    final product   = data['product'] as Map<String, dynamic>? ?? {};
+    final product = data['product'] as Map<String, dynamic>? ?? {};
     final nutriments = product['nutriments'] as Map<String, dynamic>? ?? {};
 
-    double _n(String key) =>
-        (nutriments[key] as num?)?.toDouble() ??
-        (nutriments['${key}_100g'] as num?)?.toDouble() ??
-        0.0;
+    double? per100g(String key) {
+      final normalized = nutriments['${key}_100g'];
+      final raw = product['nutrition_data_per'] == '100g'
+          ? nutriments[key]
+          : null;
+      final value = normalized ?? raw;
+      if (value is num) return value.toDouble();
+      return value is String ? double.tryParse(value) : null;
+    }
 
-    final name  = (product['product_name'] as String?)?.trim() ?? '';
+    final name = (product['product_name'] as String?)?.trim() ?? '';
     final brand = (product['brands'] as String?)?.trim() ?? '';
     if (name.isEmpty) return null;
 
     return {
-      'name'   : name,
-      'brand'  : brand.isEmpty ? null : brand,
-      'unit'   : 'per100g',
-      'kcal'   : _n('energy-kcal'),
-      'protein': _n('proteins'),
-      'carbs'  : _n('carbohydrates'),
-      'fat'    : _n('fat'),
+      'name': name,
+      'brand': brand.isEmpty ? null : brand,
+      'unit': 'per100g',
+      'kcal': per100g('energy-kcal'),
+      'protein': per100g('proteins'),
+      'carbs': per100g('carbohydrates'),
+      'fat': per100g('fat'),
       'category': null,
     };
   } catch (_) {

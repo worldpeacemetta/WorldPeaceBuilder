@@ -1,18 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../core/constants.dart';
 import '../models/food.dart';
 import '../providers/compare_provider.dart';
 import '../providers/entries_provider.dart';
 import '../providers/foods_provider.dart';
 import '../providers/settings_provider.dart';
+import '../providers/visual_style_provider.dart';
 import '../theme.dart';
 import 'add_entry_sheet.dart';
-import 'compare_sheet.dart' show compareColors;
+import 'add_food_sheet.dart';
+import 'at_table.dart';
+import 'compare_sheet.dart' show compareColor;
+import 'food_detail/at_table_food_mark.dart';
 import 'food_detail/composition_card.dart';
 import 'food_detail/section_card.dart';
 import 'food_detail/usage_card.dart';
 
+String _foodMacro(num value) =>
+    NumberFormat.decimalPatternDigits(decimalDigits: 2).format(value);
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 
@@ -30,7 +37,19 @@ void showFoodDetailSheet(
     backgroundColor: Colors.transparent,
     builder: (ctx) => ProviderScope(
       parent: container,
-      child: _FoodDetailSheet(food: food, logDate: logDate),
+      child: _FoodDetailSheet(
+        food: food,
+        logDate: logDate,
+        onLog: (quantity) {
+          if (!context.mounted) return;
+          showAddEntrySheet(context, ref, logDate,
+              preselectedFood: food, preselectedQty: quantity);
+        },
+        onEdit: () {
+          if (!context.mounted) return;
+          showAddFoodSheet(context, ref, existing: food);
+        },
+      ),
     ),
   );
 }
@@ -38,9 +57,16 @@ void showFoodDetailSheet(
 // ── Main sheet ────────────────────────────────────────────────────────────────
 
 class _FoodDetailSheet extends ConsumerStatefulWidget {
-  const _FoodDetailSheet({required this.food, required this.logDate});
+  const _FoodDetailSheet({
+    required this.food,
+    required this.logDate,
+    required this.onLog,
+    required this.onEdit,
+  });
   final Food food;
   final String logDate;
+  final ValueChanged<double> onLog;
+  final VoidCallback onEdit;
 
   @override
   ConsumerState<_FoodDetailSheet> createState() => _FoodDetailSheetState();
@@ -62,6 +88,42 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
     final scaled = food.scaledMacros(_qty);
     final goals = ref.watch(settingsProvider).goalsForDate(widget.logDate);
     final historyAsync = ref.watch(foodEntriesProvider(food.id));
+
+    final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
+
+    void logFood() {
+      Navigator.pop(context);
+      widget.onLog(_qty);
+    }
+
+    final portion = _GoalContributionCard(
+      food: food,
+      scaled: scaled,
+      qty: _qty,
+      goals: goals,
+      atTable: atTable,
+      onQtyChanged: (value) => setState(() => _qty = value),
+    );
+    final composition = CompositionCard(food: food, atTable: atTable);
+    final recipe = <Widget>[
+      if (food.isRecipe) ...[
+        const SizedBox(height: 12),
+        _IngredientsCard(food: food, atTable: atTable),
+        if (food.instructions?.isNotEmpty ?? false) ...[
+          const SizedBox(height: 12),
+          _InstructionsCard(instructions: food.instructions!, atTable: atTable),
+        ],
+      ],
+    ];
+    final history = historyAsync.when(
+      loading: () => const SizedBox(
+        height: 80,
+        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+      ),
+      error: (_, __) => const SizedBox.shrink(),
+      data: (entries) =>
+          UsageCard(entries: entries, food: food, atTable: atTable),
+    );
 
     return DraggableScrollableSheet(
       initialChildSize: 0.88,
@@ -92,60 +154,76 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
                 controller: scrollController,
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                 children: [
-                  _buildHeader(context, cs, food),
-                  const SizedBox(height: 16),
-                  CompositionCard(food: food),
-                  if (food.isRecipe) ...[
+                  if (atTable) ...[
+                    _AtTableFoodHeader(
+                      food: food,
+                      onClose: () => Navigator.pop(context),
+                      onEdit: () {
+                        Navigator.pop(context);
+                        widget.onEdit();
+                      },
+                    ),
                     const SizedBox(height: 12),
-                    _IngredientsCard(food: food),
-                    if (food.instructions != null &&
-                        food.instructions!.isNotEmpty) ...[
-                      const SizedBox(height: 12),
-                      _InstructionsCard(instructions: food.instructions!),
-                    ],
+                    portion,
+                    ...recipe,
+                    const SizedBox(height: 12),
+                    composition,
+                  ] else ...[
+                    _buildHeader(context, cs, food),
+                    const SizedBox(height: 16),
+                    composition,
+                    ...recipe,
+                    const SizedBox(height: 12),
+                    portion,
                   ],
                   const SizedBox(height: 12),
-                  _GoalContributionCard(
-                    food: food,
-                    scaled: scaled,
-                    qty: _qty,
-                    goals: goals,
-                    onQtyChanged: (v) => setState(() => _qty = v),
-                  ),
-                  const SizedBox(height: 12),
-                  historyAsync.when(
-                    loading: () => const SizedBox(
-                      height: 80,
-                      child: Center(
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
+                  history,
+                  if (!atTable) ...[
+                    const SizedBox(height: 20),
+                    _CompareButton(food: food),
+                    const SizedBox(height: 8),
+                    ElevatedButton(
+                      onPressed: logFood,
+                      child: const Text('Log this food'),
                     ),
-                    error: (_, __) => const SizedBox.shrink(),
-                    data: (entries) => entries.isEmpty
-                        ? UsageCard(entries: const [], food: food)
-                        : UsageCard(entries: entries, food: food),
-                  ),
-                  const SizedBox(height: 20),
-                  // ── Compare button ──────────────────────────────────────
-                  _CompareButton(food: food),
-                  const SizedBox(height: 8),
-                  ElevatedButton(
-                    onPressed: () {
-                      final qty = _qty;
-                      Navigator.pop(context);
-                      showAddEntrySheet(
-                        context,
-                        ref,
-                        widget.logDate,
-                        preselectedFood: food,
-                        preselectedQty: qty,
-                      );
-                    },
-                    child: const Text('Log this food'),
-                  ),
+                  ],
                 ],
               ),
             ),
+            if (atTable)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: cs.card,
+                  border: Border(top: BorderSide(color: cs.border)),
+                ),
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  child: LayoutBuilder(builder: (context, constraints) {
+                    final logButton = FilledButton.icon(
+                      onPressed: logFood,
+                      icon: const Icon(Icons.add, size: 19),
+                      label:
+                          Text(food.isRecipe ? 'Log recipe' : 'Log this food'),
+                    );
+                    if (constraints.maxWidth < 340 ||
+                        MediaQuery.textScalerOf(context).scale(14) > 17) {
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [_CompareButton(food: food), logButton],
+                      );
+                    }
+                    return Row(
+                      children: [
+                        Expanded(child: _CompareButton(food: food)),
+                        const SizedBox(width: 8),
+                        Expanded(child: logButton),
+                      ],
+                    );
+                  }),
+                ),
+              ),
           ],
         ),
       ),
@@ -203,7 +281,7 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
                 ),
               const SizedBox(height: 2),
               Text(
-                '${food.kcal.round()} kcal · $unitLabel',
+                '${_foodMacro(food.kcal)} kcal · $unitLabel',
                 style: TextStyle(fontSize: 13, color: cs.textMuted),
               ),
             ],
@@ -214,11 +292,83 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
   }
 }
 
+class _AtTableFoodHeader extends StatelessWidget {
+  const _AtTableFoodHeader({
+    required this.food,
+    required this.onClose,
+    required this.onEdit,
+  });
+
+  final Food food;
+  final VoidCallback onClose;
+  final VoidCallback onEdit;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColorScheme.of(context);
+    final category =
+        food.isRecipe ? 'Recipe' : categoryLabels[food.category] ?? 'Food';
+    final unit = food.unit == 'per100g' ? 'per 100 g' : 'per serving';
+    final brand = food.brand?.trim();
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: colors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(15, 8, 12, 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                AtTableFoodMark(category: food.category, size: 43),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    category,
+                    style: TextStyle(
+                        color: colors.kcalColor, fontWeight: FontWeight.w700),
+                  ),
+                ),
+                IconButton(
+                  onPressed: onEdit,
+                  tooltip: food.isRecipe ? 'Edit recipe' : 'Edit food',
+                  icon: const Icon(Icons.edit_outlined, size: 20),
+                ),
+                IconButton(
+                  onPressed: onClose,
+                  tooltip: 'Close details',
+                  icon: const Icon(Icons.close, size: 20),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(food.name, style: AtTable.display(context, 44)),
+            if (brand != null && brand.isNotEmpty) ...[
+              const SizedBox(height: 5),
+              Text(brand, style: TextStyle(color: colors.textMuted)),
+            ],
+            const SizedBox(height: 9),
+            Text(
+              '${_foodMacro(food.kcal)} kcal $unit',
+              style: TextStyle(
+                  color: colors.kcalColor, fontWeight: FontWeight.w700),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // ── Recipe: Ingredients ───────────────────────────────────────────────────────
 
 class _IngredientsCard extends ConsumerWidget {
-  const _IngredientsCard({required this.food});
+  const _IngredientsCard({required this.food, required this.atTable});
   final Food food;
+  final bool atTable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -236,6 +386,7 @@ class _IngredientsCard extends ConsumerWidget {
 
     return SectionCard(
       title: 'Ingredients (${rows.length})',
+      atTable: atTable,
       child: Column(
         children: rows.asMap().entries.map((e) {
           final isLast = e.key == rows.length - 1;
@@ -282,14 +433,16 @@ class _IngredientsCard extends ConsumerWidget {
 // ── Recipe: Instructions ──────────────────────────────────────────────────────
 
 class _InstructionsCard extends StatelessWidget {
-  const _InstructionsCard({required this.instructions});
+  const _InstructionsCard({required this.instructions, required this.atTable});
   final String instructions;
+  final bool atTable;
 
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     return SectionCard(
       title: 'Instructions',
+      atTable: atTable,
       child: Text(
         instructions,
         style: TextStyle(fontSize: 13, height: 1.55, color: cs.textPrimary),
@@ -306,12 +459,14 @@ class _GoalContributionCard extends StatelessWidget {
     required this.scaled,
     required this.qty,
     required this.goals,
+    required this.atTable,
     required this.onQtyChanged,
   });
   final Food food;
   final MacroValues scaled;
   final double qty;
   final MacroGoals goals;
+  final bool atTable;
   final ValueChanged<double> onQtyChanged;
 
   @override
@@ -327,12 +482,14 @@ class _GoalContributionCard extends StatelessWidget {
         : '${qty % 1 == 0 ? qty.round() : qty.toStringAsFixed(2)} srv';
 
     return SectionCard(
-      title: 'Goal contribution',
+      title: atTable ? 'Portion & goals' : 'Goal contribution',
+      atTable: atTable,
       child: Column(
         children: [
           Row(
             children: [
-              Text('Qty', style: TextStyle(fontSize: 12, color: cs.textMuted)),
+              Text(atTable ? 'Portion' : 'Qty',
+                  style: TextStyle(fontSize: 12, color: cs.textMuted)),
               Expanded(
                 child: Slider(
                   value: qty,
@@ -367,21 +524,21 @@ class _GoalContributionCard extends StatelessWidget {
               label: 'Protein',
               actual: scaled.protein,
               goal: goals.protein,
-              color: AppColors.protein,
+              color: cs.proteinColor,
               unit: 'g'),
           const SizedBox(height: 12),
           _GoalBar(
               label: 'Carbs',
               actual: scaled.carbs,
               goal: goals.carbs,
-              color: AppColors.carbs,
+              color: cs.carbsColor,
               unit: 'g'),
           const SizedBox(height: 12),
           _GoalBar(
               label: 'Fat',
               actual: scaled.fat,
               goal: goals.fat,
-              color: AppColors.fat,
+              color: cs.fatColor,
               unit: 'g'),
         ],
       ),
@@ -420,19 +577,28 @@ class _GoalBar extends StatelessWidget {
                   BoxDecoration(color: barColor, shape: BoxShape.circle),
             ),
             const SizedBox(width: 6),
-            Text(label,
-                style: TextStyle(fontSize: 12, color: cs.textMuted)),
-            const Spacer(),
-            Text(
-              '${actual.round()} $unit',
-              style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: barColor),
-            ),
-            Text(
-              '  ·  $pctStr of goal',
-              style: TextStyle(fontSize: 11, color: cs.textMuted),
+            Text(label, style: TextStyle(fontSize: 12, color: cs.textMuted)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 5,
+                runSpacing: 3,
+                children: [
+                  Text(
+                    '${_foodMacro(actual)} $unit',
+                    style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: barColor),
+                  ),
+                  Text(
+                    '· $pctStr of goal',
+                    style: TextStyle(fontSize: 11, color: cs.textMuted),
+                  ),
+                ],
+              ),
             ),
           ],
         ),
@@ -475,13 +641,12 @@ class _CompareButton extends ConsumerWidget {
     final idx = foods.indexWhere((f) => f.id == food.id);
     final inCompare = idx >= 0;
     final isFull = foods.length >= CompareNotifier.maxFoods && !inCompare;
-    final slotColor = inCompare ? compareColors[idx] : null;
+    final slotColor =
+        inCompare ? compareColor(AppColorScheme.of(context), idx) : null;
 
     return OutlinedButton.icon(
       icon: Icon(
-        inCompare
-            ? Icons.check_circle_outline
-            : Icons.compare_arrows_rounded,
+        inCompare ? Icons.check_circle_outline : Icons.compare_arrows_rounded,
         size: 18,
         color: slotColor,
       ),
@@ -493,9 +658,8 @@ class _CompareButton extends ConsumerWidget {
                 : 'Add to compare',
         style: TextStyle(color: slotColor),
       ),
-      onPressed: isFull
-          ? null
-          : () => ref.read(compareProvider.notifier).toggle(food),
+      onPressed:
+          isFull ? null : () => ref.read(compareProvider.notifier).toggle(food),
       style: slotColor != null
           ? OutlinedButton.styleFrom(
               side: BorderSide(color: slotColor.withValues(alpha: 0.6)),

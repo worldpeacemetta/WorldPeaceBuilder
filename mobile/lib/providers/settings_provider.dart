@@ -294,6 +294,8 @@ class AppSettings {
 // ---------------------------------------------------------------------------
 // SettingsNotifier
 // ---------------------------------------------------------------------------
+enum SettingsSaveResult { saved, savedLocally, failed }
+
 class SettingsNotifier extends StateNotifier<AppSettings> {
   SettingsNotifier() : super(const AppSettings()) {
     _load();
@@ -390,14 +392,14 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     await prefs.setString(_kSettings, jsonEncode(state.toJson()));
   }
 
-  Future<void> _save() async {
+  Future<bool> _save() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_kSettings, jsonEncode(state.toJson()));
+    return prefs.setString(_kSettings, jsonEncode(state.toJson()));
   }
 
-  Future<void> _saveToSupabase() async {
+  Future<bool?> _saveToSupabase() async {
     final user = Supabase.instance.client.auth.currentUser;
-    if (user == null) return;
+    if (user == null) return null;
     // Wait for the initial Supabase load so we never overwrite data we haven't read.
     await _initialLoadDone.future;
     try {
@@ -415,13 +417,25 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
         'profile_history':  history,
         'updated_at':       DateTime.now().toIso8601String(),
       });
-    } catch (_) {}
+      return true;
+    } catch (_) {
+      return false;
+    }
   }
 
-  Future<void> update(AppSettings updated) async {
+  Future<SettingsSaveResult> update(AppSettings updated) async {
     state = updated;
-    await _save();
-    await _saveToSupabase();
+    var cached = false;
+    try {
+      cached = await _save();
+    } catch (_) {
+      // The server can still persist the change if the local cache fails.
+    }
+    final synced = await _saveToSupabase();
+    if (synced == true || (synced == null && cached)) {
+      return SettingsSaveResult.saved;
+    }
+    return cached ? SettingsSaveResult.savedLocally : SettingsSaveResult.failed;
   }
 
   /// Mark a meal+combo as "suggest less often" (score × 0.15). Clears any block.
@@ -445,17 +459,23 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
   }
 
   /// Set (or replace) the goal-mode override for a specific date.
-  Future<void> setDateOverride(String isoDate, String setup, String profile) async {
+  Future<SettingsSaveResult> setDateOverride(
+    String isoDate,
+    String setup,
+    String profile,
+  ) async {
+    await _initialLoadDone.future;
     final updated = Map<String, Map<String, String>>.from(state.goalSchedule)
       ..[isoDate] = {'setup': setup, 'profile': profile};
-    await update(state.copyWith(goalSchedule: updated));
+    return update(state.copyWith(goalSchedule: updated));
   }
 
-  /// Remove the per-date override so the date falls back to the default mode.
-  Future<void> clearDateOverride(String isoDate) async {
+  /// Remove this change so the previous scheduled mode or default applies.
+  Future<SettingsSaveResult> clearDateOverride(String isoDate) async {
+    await _initialLoadDone.future;
     final updated = Map<String, Map<String, String>>.from(state.goalSchedule)
       ..remove(isoDate);
-    await update(state.copyWith(goalSchedule: updated));
+    return update(state.copyWith(goalSchedule: updated));
   }
 
   // -------------------------------------------------------------------------

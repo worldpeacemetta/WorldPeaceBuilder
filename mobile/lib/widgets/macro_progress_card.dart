@@ -5,9 +5,18 @@ import 'package:flutter/material.dart';
 import '../models/food.dart';
 import '../providers/settings_provider.dart';
 import '../theme.dart';
+import 'at_table.dart';
 
 class MacroProgressCard extends StatefulWidget {
-  const MacroProgressCard({super.key, required this.totals, required this.goals});
+  const MacroProgressCard({
+    super.key,
+    required this.totals,
+    required this.goals,
+    this.atTable = false,
+    this.dateLabel,
+  });
+  final bool atTable;
+  final String? dateLabel;
   final MacroValues totals;
   final MacroGoals goals;
 
@@ -24,27 +33,39 @@ class _MacroProgressCardState extends State<MacroProgressCard>
   late final AnimationController _ctrl;
 
   static const _labels = ['Calories', 'Protein', 'Carbs', 'Fat'];
-  static const _units  = ['kcal', 'g', 'g', 'g'];
-  // Not const — kcalColor is theme-dependent.
-  List<Color> _colorsFor(BuildContext ctx) => [
-    AppColorScheme.of(ctx).kcalColor, AppColors.protein, AppColors.carbs, AppColors.fat,
+  static const _units = ['kcal', 'g', 'g', 'g'];
+  List<Color> _colorsFor(BuildContext context) => [
+    for (final key in ['kcal', 'protein', 'carbs', 'fat'])
+      AppColorScheme.of(context).macroColor(key),
   ];
 
   double _actual(int i) {
     final t = widget.totals;
-    return switch (i) { 1 => t.protein, 2 => t.carbs, 3 => t.fat, _ => t.kcal };
+    return switch (i) {
+      1 => t.protein,
+      2 => t.carbs,
+      3 => t.fat,
+      _ => t.kcal,
+    };
   }
 
   double _goal(int i) {
     final g = widget.goals;
-    return switch (i) { 1 => g.protein, 2 => g.carbs, 3 => g.fat, _ => g.kcal };
+    return switch (i) {
+      1 => g.protein,
+      2 => g.carbs,
+      3 => g.fat,
+      _ => g.kcal,
+    };
   }
 
   @override
   void initState() {
     super.initState();
     _ctrl = AnimationController(
-        vsync: this, duration: const Duration(milliseconds: 840));
+      vsync: this,
+      duration: const Duration(milliseconds: 840),
+    );
     _ctrl.forward();
   }
 
@@ -64,112 +85,403 @@ class _MacroProgressCardState extends State<MacroProgressCard>
     _ctrl.forward(from: 0);
   }
 
+  Widget _animatedRing({
+    required double size,
+    required double progress,
+    required List<Color> colors,
+    required Color track,
+    bool isOver = false,
+    double strokeWidth = 14,
+  }) {
+    return AnimatedBuilder(
+      animation: _ctrl,
+      builder: (context, _) {
+        final t = MediaQuery.disableAnimationsOf(context) ? 1.0 : _ctrl.value;
+        final leaving = t < 0.5;
+        return CustomPaint(
+          size: Size.square(size),
+          painter: _DonutPainter(
+            progress: leaving
+                ? _prevPct * (1 - t / 0.5)
+                : progress * ((t - 0.5) / 0.5),
+            color: colors[leaving ? _prev : _featured],
+            isOver: t >= 1.0 && isOver,
+            borderColor: track,
+            strokeWidth: strokeWidth,
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildAtTable(BuildContext context, List<Color> colors) {
+    final cs = AppColorScheme.of(context);
+    final actual = _actual(_featured);
+    final goal = _goal(_featured);
+    final unit = _units[_featured];
+    final accent = colors[_featured];
+    final ratio = goal > 0 ? actual / goal : 0.0;
+    final remaining = goal - actual;
+    final balance = AtTable.number(remaining.abs());
+    final status = remaining == 0
+        ? 'Goal reached'
+        : '$balance $unit ${remaining < 0 ? 'over goal' : 'left'}';
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 14),
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      child: ListView(
+        primary: false,
+        padding: const EdgeInsets.fromLTRB(14, 11, 14, 8),
+        children: [
+          Text('Macro Breakdown', style: AtTable.display(context, 32)),
+          if (widget.dateLabel case final dateLabel?) ...[
+            const SizedBox(height: 3),
+            Text(
+              dateLabel,
+              style: TextStyle(color: cs.textMuted, fontSize: 11),
+            ),
+          ],
+          const SizedBox(height: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: cs.bg,
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final ringSize = constraints.maxWidth < 230 ? 90.0 : 104.0;
+                return Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: ringSize,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          _animatedRing(
+                            size: ringSize,
+                            progress: ratio.clamp(0.0, 1.0),
+                            colors: colors,
+                            track: cs.border,
+                            strokeWidth: 9,
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    goal > 0
+                                        ? '${(ratio * 100).round()}%'
+                                        : '—',
+                                    style: AtTable.display(
+                                      context,
+                                      34,
+                                    ).copyWith(color: accent),
+                                  ),
+                                  if (goal > 0)
+                                    Text(
+                                      'of goal',
+                                      style: TextStyle(
+                                        fontSize: 10,
+                                        color: cs.textMuted,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 11),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            _labels[_featured],
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          Text.rich(
+                            TextSpan(
+                              text: AtTable.number(actual),
+                              children: [
+                                TextSpan(
+                                  text: ' $unit',
+                                  style: const TextStyle(fontSize: 19),
+                                ),
+                              ],
+                            ),
+                            style: AtTable.display(
+                              context,
+                              36,
+                            ).copyWith(color: accent),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            goal > 0
+                                ? 'Goal ${AtTable.number(goal)} $unit'
+                                : 'No goal set',
+                            style: TextStyle(color: cs.textMuted, fontSize: 11),
+                          ),
+                          if (goal > 0) ...[
+                            const SizedBox(height: 5),
+                            Text(
+                              status,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: accent,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+          const SizedBox(height: 5),
+          for (var index = 0; index < _labels.length; index++)
+            _AtTableMacroRow(
+              label: _labels[index],
+              actual: _actual(index),
+              goal: _goal(index),
+              unit: _units[index],
+              initial: const ['E', 'P', 'C', 'F'][index],
+              color: colors[index],
+              selected: index == _featured,
+              onTap: () => _selectFeatured(index),
+            ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final currRaw = _goal(_featured) > 0
         ? _actual(_featured) / _goal(_featured)
         : 0.0;
     final currPct = currRaw.clamp(0.0, 1.0);
-    final isOver = _featured != 1 &&
+    final isOver =
+        _featured != 1 &&
         _goal(_featured) > 0 &&
         _actual(_featured) > _goal(_featured) * 1.05;
     final pillIndices = [0, 1, 2, 3].where((i) => i != _featured).toList();
 
     final cs = AppColorScheme.of(context);
     final colors = _colorsFor(context);
+    if (widget.atTable) return _buildAtTable(context, colors);
+
     return Container(
       color: cs.card,
       padding: const EdgeInsets.all(16),
       child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Macro Breakdown',
-                style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
-            const SizedBox(height: 3),
-            Text('Tap a pill to switch the active macro',
-                style: TextStyle(
-                    fontSize: 10,
-                    color: cs.textMuted,
-                    fontStyle: FontStyle.italic)),
-            const SizedBox(height: 16),
-            Center(
-              child: SizedBox(
-                width: 148,
-                height: 148,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    AnimatedBuilder(
-                      animation: _ctrl,
-                      builder: (_, __) {
-                        final t = _ctrl.value;
-                        final double displayPct;
-                        final Color displayColor;
-                        if (t < 0.5) {
-                          displayPct = _prevPct * (1 - t / 0.5);
-                          displayColor = colors[_prev];
-                        } else {
-                          displayPct = currPct * ((t - 0.5) / 0.5);
-                          displayColor = colors[_featured];
-                        }
-                        final cs = AppColorScheme.of(context);
-                        return CustomPaint(
-                          size: const Size(148, 148),
-                          painter: _DonutPainter(
-                            progress: displayPct,
-                            color: displayColor,
-                            isOver: t >= 1.0 && isOver,
-                            borderColor: cs.border,
-                          ),
-                        );
-                      },
-                    ),
-                    AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 260),
-                      transitionBuilder: (child, anim) => FadeTransition(
-                        opacity: anim,
-                        child: ScaleTransition(
-                          scale: Tween<double>(begin: 0.75, end: 1.0).animate(
-                              CurvedAnimation(parent: anim, curve: Curves.easeOut)),
-                          child: child,
-                        ),
-                      ),
-                      child: _DonutCenter(
-                        key: ValueKey(_featured),
-                        actual: _actual(_featured),
-                        goal: _goal(_featured),
-                        pct: currRaw,
-                        label: _labels[_featured],
-                        unit: _units[_featured],
-                        color: colors[_featured],
-                        isOver: isOver,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Macro Breakdown',
+            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            'Tap a pill to switch the active macro',
+            style: TextStyle(
+              fontSize: 10,
+              color: cs.textMuted,
+              fontStyle: FontStyle.italic,
             ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                for (int k = 0; k < pillIndices.length; k++) ...[
-                  if (k > 0) const SizedBox(width: 8),
-                  Expanded(
-                    child: _TappablePill(
-                      label: _labels[pillIndices[k]],
-                      actual: _actual(pillIndices[k]),
-                      goal: _goal(pillIndices[k]),
-                      unit: _units[pillIndices[k]],
-                      color: colors[pillIndices[k]],
-                      onTap: () => _selectFeatured(pillIndices[k]),
-                      isProtein: pillIndices[k] == 1,
+          ),
+          const SizedBox(height: 16),
+          Center(
+            child: SizedBox(
+              width: 148,
+              height: 148,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  _animatedRing(
+                    size: 148,
+                    progress: currPct,
+                    colors: colors,
+                    track: cs.border,
+                    isOver: isOver,
+                  ),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 260),
+                    transitionBuilder: (child, anim) => FadeTransition(
+                      opacity: anim,
+                      child: ScaleTransition(
+                        scale: Tween<double>(begin: 0.75, end: 1.0).animate(
+                          CurvedAnimation(parent: anim, curve: Curves.easeOut),
+                        ),
+                        child: child,
+                      ),
+                    ),
+                    child: _DonutCenter(
+                      key: ValueKey(_featured),
+                      actual: _actual(_featured),
+                      goal: _goal(_featured),
+                      pct: currRaw,
+                      label: _labels[_featured],
+                      unit: _units[_featured],
+                      color: colors[_featured],
+                      isOver: isOver,
                     ),
                   ),
                 ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              for (int k = 0; k < pillIndices.length; k++) ...[
+                if (k > 0) const SizedBox(width: 8),
+                Expanded(
+                  child: _TappablePill(
+                    label: _labels[pillIndices[k]],
+                    actual: _actual(pillIndices[k]),
+                    goal: _goal(pillIndices[k]),
+                    unit: _units[pillIndices[k]],
+                    color: colors[pillIndices[k]],
+                    onTap: () => _selectFeatured(pillIndices[k]),
+                    isProtein: pillIndices[k] == 1,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AtTableMacroRow extends StatelessWidget {
+  const _AtTableMacroRow({
+    required this.label,
+    required this.initial,
+    required this.actual,
+    required this.goal,
+    required this.unit,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label, initial, unit;
+  final double actual, goal;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    final radius = BorderRadius.circular(11);
+    final actualLabel = AtTable.number(actual);
+    final goalLabel = goal > 0 ? AtTable.number(goal) : '—';
+    return Semantics(
+      button: true,
+      selected: selected,
+      label:
+          '$label, $actualLabel $unit${goal > 0 ? ' of $goalLabel $unit' : ''}',
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: Ink(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 5),
+            decoration: BoxDecoration(
+              color: selected ? color.withValues(alpha: 0.08) : null,
+              borderRadius: radius,
+              border: Border.all(
+                color: selected
+                    ? color.withValues(alpha: 0.20)
+                    : Colors.transparent,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 23,
+                  height: 23,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(7),
+                    color: color.withValues(alpha: 0.13),
+                  ),
+                  child: Text(
+                    initial,
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  flex: 3,
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+                Flexible(
+                  flex: 2,
+                  child: LinearProgressIndicator(
+                    value: goal > 0 ? (actual / goal).clamp(0.0, 1.0) : 0,
+                    minHeight: 4,
+                    borderRadius: BorderRadius.circular(4),
+                    backgroundColor: cs.border,
+                    color: color,
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Expanded(
+                  flex: 4,
+                  child: Text.rich(
+                    TextSpan(
+                      text: actualLabel,
+                      style: TextStyle(
+                        color: cs.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      children: [
+                        TextSpan(
+                          text: ' / $goalLabel',
+                          style: TextStyle(
+                            color: cs.textMuted,
+                            fontWeight: FontWeight.w400,
+                          ),
+                        ),
+                      ],
+                    ),
+                    textAlign: TextAlign.right,
+                    style: const TextStyle(fontSize: 11),
+                  ),
+                ),
               ],
             ),
-          ],
+          ),
         ),
+      ),
     );
   }
 }
@@ -177,8 +489,12 @@ class _MacroProgressCardState extends State<MacroProgressCard>
 class _DonutCenter extends StatelessWidget {
   const _DonutCenter({
     super.key,
-    required this.actual, required this.goal, required this.pct,
-    required this.label,  required this.unit,  required this.color,
+    required this.actual,
+    required this.goal,
+    required this.pct,
+    required this.label,
+    required this.unit,
+    required this.color,
     required this.isOver,
   });
   final double actual, goal, pct;
@@ -193,19 +509,32 @@ class _DonutCenter extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(actual.round().toString(),
-            style: TextStyle(
-                fontSize: 28, fontWeight: FontWeight.w700,
-                color: isOver ? AppColors.danger : cs.textPrimary)),
-        Text('/ ${goal.round()} $unit',
-            style: TextStyle(fontSize: 11, color: cs.textMuted)),
+        Text(
+          actual.round().toString(),
+          style: TextStyle(
+            fontSize: 28,
+            fontWeight: FontWeight.w700,
+            color: isOver ? AppColors.danger : cs.textPrimary,
+          ),
+        ),
+        Text(
+          '/ ${goal.round()} $unit',
+          style: TextStyle(fontSize: 11, color: cs.textMuted),
+        ),
         const SizedBox(height: 2),
-        Text('${(pct * 100).round()}%',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c)),
+        Text(
+          '${(pct * 100).round()}%',
+          style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c),
+        ),
         const SizedBox(height: 1),
-        Text(label,
-            style: TextStyle(
-                fontSize: 9, color: c.withValues(alpha: 0.8), letterSpacing: 0.3)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 9,
+            color: c.withValues(alpha: 0.8),
+            letterSpacing: 0.3,
+          ),
+        ),
       ],
     );
   }
@@ -213,8 +542,12 @@ class _DonutCenter extends StatelessWidget {
 
 class _TappablePill extends StatelessWidget {
   const _TappablePill({
-    required this.label, required this.actual, required this.goal,
-    required this.unit,  required this.color,  required this.onTap,
+    required this.label,
+    required this.actual,
+    required this.goal,
+    required this.unit,
+    required this.color,
+    required this.onTap,
     this.isProtein = false,
   });
   final String label, unit;
@@ -244,19 +577,35 @@ class _TappablePill extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text(label,
-                      style: TextStyle(
-                          fontSize: 10, color: c, fontWeight: FontWeight.w600)),
+                  child: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: c,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
-                Icon(Icons.keyboard_arrow_up_rounded,
-                    size: 12, color: c.withValues(alpha: 0.5)),
+                Icon(
+                  Icons.keyboard_arrow_up_rounded,
+                  size: 12,
+                  color: c.withValues(alpha: 0.5),
+                ),
               ],
             ),
             const SizedBox(height: 4),
-            Text('${actual.round()}$unit',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: c)),
-            Text('/ ${goal.round()}$unit',
-                style: TextStyle(fontSize: 10, color: cs.textMuted)),
+            Text(
+              '${actual.round()}$unit',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: c,
+              ),
+            ),
+            Text(
+              '/ ${goal.round()}$unit',
+              style: TextStyle(fontSize: 10, color: cs.textMuted),
+            ),
             const SizedBox(height: 6),
             ClipRRect(
               borderRadius: BorderRadius.circular(2),
@@ -276,38 +625,45 @@ class _TappablePill extends StatelessWidget {
 
 class _DonutPainter extends CustomPainter {
   const _DonutPainter({
-    required this.progress, required this.color,
-    required this.isOver,   required this.borderColor,
+    required this.progress,
+    required this.color,
+    required this.isOver,
+    required this.borderColor,
+    this.strokeWidth = 14,
   });
   final double progress;
   final Color color;
   final bool isOver;
   final Color borderColor;
+  final double strokeWidth;
 
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
-    final radius = size.width / 2 - 14;
-    const sw = 14.0;
+    final radius = size.width / 2 - strokeWidth;
 
     canvas.drawArc(
       Rect.fromCircle(center: center, radius: radius),
-      -pi / 2, 2 * pi, false,
+      -pi / 2,
+      2 * pi,
+      false,
       Paint()
         ..color = borderColor
         ..style = PaintingStyle.stroke
-        ..strokeWidth = sw
+        ..strokeWidth = strokeWidth
         ..strokeCap = StrokeCap.round,
     );
 
     if (progress > 0) {
       canvas.drawArc(
         Rect.fromCircle(center: center, radius: radius),
-        -pi / 2, 2 * pi * progress, false,
+        -pi / 2,
+        2 * pi * progress,
+        false,
         Paint()
           ..color = isOver ? AppColors.danger : color
           ..style = PaintingStyle.stroke
-          ..strokeWidth = sw
+          ..strokeWidth = strokeWidth
           ..strokeCap = StrokeCap.round,
       );
     }
@@ -315,6 +671,8 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DonutPainter old) =>
-      old.progress != progress || old.color != color ||
-      old.isOver != isOver || old.borderColor != borderColor;
+      old.progress != progress ||
+      old.color != color ||
+      old.isOver != isOver ||
+      old.borderColor != borderColor;
 }

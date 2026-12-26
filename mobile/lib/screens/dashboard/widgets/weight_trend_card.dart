@@ -8,8 +8,6 @@ import '../../../core/utils.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../theme.dart';
 
-const _kBFColor = AppColors.fat;
-
 class WeightTrendCard extends ConsumerStatefulWidget {
   const WeightTrendCard({super.key});
 
@@ -245,7 +243,7 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                       width: 20,
                       height: 10,
                       child: CustomPaint(
-                          painter: _DashLinePainter(color: _kBFColor)),
+                          painter: _DashLinePainter(color: cs.fatColor)),
                     ),
                     const SizedBox(width: 4),
                     Text('Body Fat',
@@ -331,8 +329,8 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                               padding: const EdgeInsets.only(left: 4),
                               child: Text(
                                 '${bf.toStringAsFixed(1)}%',
-                                style: const TextStyle(
-                                    fontSize: 9, color: _kBFColor),
+                                style: TextStyle(
+                                    fontSize: 9, color: cs.fatColor),
                               ),
                             );
                           },
@@ -391,7 +389,7 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                         LineChartBarData(
                           spots: bfSpots,
                           isCurved: true,
-                          color: _kBFColor,
+                          color: cs.fatColor,
                           barWidth: 2,
                           dashArray: [4, 2],
                           dotData: FlDotData(
@@ -399,7 +397,7 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                             getDotPainter: (_, __, ___, ____) =>
                                 FlDotCirclePainter(
                                     radius: 3,
-                                    color: _kBFColor,
+                                    color: cs.fatColor,
                                     strokeWidth: 0),
                           ),
                           belowBarData: BarAreaData(show: false),
@@ -426,8 +424,8 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                                 bfMin: bfMin, bfMax: bfMax);
                             return LineTooltipItem(
                               '${bf.toStringAsFixed(1)}%',
-                              const TextStyle(
-                                color: _kBFColor,
+                              TextStyle(
+                                color: cs.fatColor,
                                 fontWeight: FontWeight.w600,
                                 fontSize: 12,
                               ),

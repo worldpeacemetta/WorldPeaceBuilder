@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../../theme.dart';
+import '../at_table.dart';
 
 class SectionCard extends StatelessWidget {
-  const SectionCard({super.key, required this.title, required this.child});
+  const SectionCard({
+    super.key,
+    required this.title,
+    required this.child,
+    this.atTable = false,
+  });
   final String title;
   final Widget child;
+  final bool atTable;
 
   @override
   Widget build(BuildContext context) {
@@ -22,13 +29,15 @@ class SectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            title.toUpperCase(),
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: cs.textMuted,
-              letterSpacing: 1.0,
-            ),
+            atTable ? title : title.toUpperCase(),
+            style: atTable
+                ? AtTable.display(context, 30)
+                : TextStyle(
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: cs.textMuted,
+                    letterSpacing: 1.0,
+                  ),
           ),
           const SizedBox(height: 14),
           child,

@@ -32,3 +32,12 @@ flutter:
 
   assets:
     - assets/lottie/
+    - assets/at_table/mediterranean-bowl.jpg
+    - assets/at_table/onboarding-logo.png
+    - assets/at_table/meal_inspiration/
+    - assets/at_table/OFL-Instrument-Serif.txt
+
+  fonts:
+    - family: Instrument Serif
+      fonts:
+        - asset: assets/at_table/InstrumentSerif-Regular.ttf
