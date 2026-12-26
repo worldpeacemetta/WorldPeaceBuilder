@@ -1,6 +1,6 @@
 {
-  "version": "1.0.2",
-  "code": 4,
-  "en": "First private cloud release of À Table.",
-  "fr": "Première version privée d’À Table distribuée depuis le cloud."
+  "version": "1.0.4",
+  "code": 6,
+  "en": "Read the release notes in About. General now appears first in Your Settings.",
+  "fr": "Consultez les notes de version dans À propos. La section Général apparaît en premier dans vos paramètres."
 }
