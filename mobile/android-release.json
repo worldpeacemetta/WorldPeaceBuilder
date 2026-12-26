@@ -1,6 +1,6 @@
 {
-  "version": "1.0.5",
-  "code": 7,
-  "en": "Forms keep your entries and show all fields after switching apps. The Journal now previews badges with their current design.",
-  "fr": "Les formulaires conservent vos saisies et réaffichent tous les champs après un changement d’application. Le Journal affiche le nouveau design des badges."
+  "version": "1.0.6",
+  "code": 8,
+  "en": "Today now suggests meals from your journal after 14 logged days. Compare ideas, adjust portions and preview your daily totals. In Profile → Suggestions, choose whether to see meal ideas and suggestions while logging.",
+  "fr": "Après 14 jours de saisie, Aujourd’hui vous propose des repas issus de votre journal. Comparez les idées, ajustez les portions et prévisualisez vos totaux. Dans Profil → Suggestions, choisissez si vous souhaitez recevoir des idées de repas et des suggestions pendant la saisie."
 }
