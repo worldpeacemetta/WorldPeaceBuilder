@@ -1,6 +1,5 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/badge.dart';
@@ -33,6 +32,26 @@ class BadgesState {
         loading: loading ?? this.loading,
         newlyEarnedQueue: newlyEarnedQueue ?? this.newlyEarnedQueue,
       );
+
+  BadgesState reconcile(
+    Set<String>? saved,
+    Set<String>? computed, {
+    required bool announce,
+  }) {
+    if (saved == null) return copyWith(loading: false);
+    final known = {...earned, ...saved};
+    final unlocks = announce ? computed?.difference(known) : null;
+    return copyWith(
+      earned: {...known, ...?computed},
+      loading: false,
+      newlyEarnedQueue: [
+        ...newlyEarnedQueue,
+        if (unlocks != null)
+          for (final badge in kBadges)
+            if (unlocks.contains(badge.stringId)) badge.stringId,
+      ],
+    );
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -46,58 +65,92 @@ class BadgesNotifier extends StateNotifier<BadgesState> {
   final Ref _ref;
   final _supabase = Supabase.instance.client;
 
-  // Completer that resolves once the initial DB load finishes.
-  // recompute() awaits this so it never runs before the baseline is known,
-  // even if the provider was just created moments ago.
-  final Completer<void> _loadCompleter = Completer<void>();
+  String? _owner;
+  Future<void> _pending = Future.value();
 
-  Future<void> load() async {
-    final user = _supabase.auth.currentUser;
-    if (user == null) {
-      state = state.copyWith(loading: false);
-      // Complete so recompute() doesn't hang when called before sign-in.
-      if (!_loadCompleter.isCompleted) _loadCompleter.complete();
+  Future<void> load() => _schedule(announce: false);
+
+  Future<void> recompute() => _schedule(announce: true);
+
+  // Serialize startup, sign-in reloads and rapid entry edits so a late load
+  // cannot overwrite a newer queue or cache.
+  Future<void> _schedule({required bool announce}) {
+    final id = _supabase.auth.currentUser?.id;
+    final next = _pending.then((_) => _refresh(id, announce));
+    _pending = next.catchError((Object _) {});
+    return next;
+  }
+
+  bool _current(String? id) => mounted && _supabase.auth.currentUser?.id == id;
+
+  Future<void> _refresh(String? id, bool announce) async {
+    if (!_current(id)) return;
+    if (id == null) {
+      _owner = null;
+      state = const BadgesState(loading: false);
       return;
     }
 
-    // 1. Load already-earned badges from Supabase (source of truth).
-    Set<String> dbEarned = {};
+    final key = 'earned_badges_$id';
+    SharedPreferences? prefs;
+    if (_owner != id) {
+      _owner = id;
+      state = const BadgesState();
+    }
+    try {
+      prefs = await SharedPreferences.getInstance();
+      if (!_current(id)) return;
+      final cached = prefs.getStringList(key);
+      if (cached != null) {
+        state = state.copyWith(earned: {...state.earned, ...cached});
+      }
+    } catch (_) {
+      // Local storage is optional. Still verify history against Supabase.
+    }
+
+    // Recheck on each edit to include unlocks from other devices. A failed
+    // read is unknown history, never evidence that every badge is new.
+    final Set<String> saved;
     try {
       final rows = await _supabase
           .from('user_badges')
           .select('badge_id')
-          .eq('user_id', user.id);
-      dbEarned = (rows as List)
-          .map((r) => r['badge_id'] as String)
-          .toSet();
-    } catch (_) {}
-
-    // 2. Compute earned badges from current data.
-    final computed = await _computeFromData();
-
-    // 3. Merge — write-once, never remove.
-    final merged = {...dbEarned, ...computed};
-
-    // 4. Upsert only newly computed badges that aren't in DB yet.
-    final toSave = computed.difference(dbEarned);
-    if (toSave.isNotEmpty) {
-      try {
-        final rows = toSave
-            .map((id) => {'user_id': user.id, 'badge_id': id})
-            .toList();
-        await _supabase
-            .from('user_badges')
-            .upsert(rows, onConflict: 'user_id,badge_id');
-      } catch (_) {}
+          .eq('user_id', id);
+      saved = (rows as List).map((r) => r['badge_id'] as String).toSet();
+    } catch (_) {
+      if (_current(id)) {
+        state = state.reconcile(null, null, announce: false);
+      }
+      return;
     }
+    if (!_current(id)) return;
+    final computed = await _computeFromData();
+    if (!_current(id)) return;
 
-    state = BadgesState(earned: merged, loading: false);
-    if (!_loadCompleter.isCompleted) _loadCompleter.complete();
+    state = state.reconcile(saved, computed, announce: announce);
+    final earned = state.earned;
+
+    try {
+      await prefs?.setStringList(key, earned.toList());
+    } catch (_) {
+      // Continue with remote persistence if the local cache is unavailable.
+    }
+    final missing = earned.difference(saved);
+    if (missing.isEmpty || !_current(id)) return;
+    try {
+      await _supabase.from('user_badges').upsert(
+        [for (final badge in missing) {'user_id': id, 'badge_id': badge}],
+        onConflict: 'user_id,badge_id',
+        ignoreDuplicates: true,
+      );
+    } catch (_) {
+      // Retry missing rows on the next refresh without replaying the popup.
+    }
   }
 
-  Future<Set<String>> _computeFromData() async {
+  Future<Set<String>?> _computeFromData() async {
     final user = _supabase.auth.currentUser;
-    if (user == null) return {};
+    if (user == null) return null;
 
     // Fetch all entries with food macro data.
     List<RawBadgeEntry> entries = [];
@@ -109,7 +162,10 @@ class BadgesNotifier extends StateNotifier<BadgesState> {
       entries = (rows as List)
           .map((r) => RawBadgeEntry.fromRow(r as Map<String, dynamic>))
           .toList();
-    } catch (_) {}
+    } catch (_) {
+      return null;
+    }
+    if (!_current(user.id)) return null;
 
     // Get foods list from provider.
     final foods = _ref.read(foodListProvider);
@@ -131,39 +187,6 @@ class BadgesNotifier extends StateNotifier<BadgesState> {
       defaultFoodIds: defaultFoodIds,
       goalsForDate: goalsForDate,
     );
-  }
-
-  /// Call after new entries or foods are added to recompute badges.
-  Future<void> recompute() async {
-    // Wait for the initial load so we have the correct baseline of already-
-    // earned badges before computing deltas (works even if the provider was
-    // just created and load() hasn't finished yet).
-    await _loadCompleter.future;
-    final user = _supabase.auth.currentUser;
-    if (user == null) return;
-
-    final computed = await _computeFromData();
-    final newlyEarned = computed.difference(state.earned);
-    if (newlyEarned.isEmpty) return;
-
-    final merged = {...state.earned, ...newlyEarned};
-    // Sort newly earned by badge id so popups appear in logical order.
-    final queue = [
-      ...state.newlyEarnedQueue,
-      ...kBadges
-          .where((b) => newlyEarned.contains(b.stringId))
-          .map((b) => b.stringId),
-    ];
-    state = state.copyWith(earned: merged, newlyEarnedQueue: queue);
-
-    try {
-      final rows = newlyEarned
-          .map((id) => {'user_id': user.id, 'badge_id': id})
-          .toList();
-      await _supabase
-          .from('user_badges')
-          .upsert(rows, onConflict: 'user_id,badge_id');
-    } catch (_) {}
   }
 
   /// Removes the first badge from the popup queue (call after dialog is dismissed).
