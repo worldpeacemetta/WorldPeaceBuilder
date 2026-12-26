@@ -6,8 +6,9 @@ import '../../theme.dart';
 import 'section_card.dart';
 
 class CompositionCard extends StatefulWidget {
-  const CompositionCard({super.key, required this.food});
+  const CompositionCard({super.key, required this.food, this.atTable = false});
   final Food food;
+  final bool atTable;
 
   @override
   State<CompositionCard> createState() => _CompositionCardState();
@@ -20,6 +21,9 @@ class _CompositionCardState extends State<CompositionCard> {
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     final food = widget.food;
+    final atTable = widget.atTable;
+    final diameter = atTable ? 132.0 : 160.0;
+    final radial = atTable ? 31.0 : 50.0;
     final proteinKcal = food.protein * 4;
     final carbsKcal = food.carbs * 4;
     final fatKcal = food.fat * 9;
@@ -35,8 +39,8 @@ class _CompositionCardState extends State<CompositionCard> {
     final sections = [
       PieChartSectionData(
         value: carbsKcal,
-        color: AppColors.carbs,
-        radius: _touched == 0 ? 58.0 : 50.0,
+        color: cs.carbsColor,
+        radius: radial + (_touched == 0 ? (atTable ? 6.0 : 8.0) : 0.0),
         showTitle: _touched == 0,
         title: '${pctC.round()}%',
         titleStyle: const TextStyle(
@@ -44,8 +48,8 @@ class _CompositionCardState extends State<CompositionCard> {
       ),
       PieChartSectionData(
         value: fatKcal,
-        color: AppColors.fat,
-        radius: _touched == 1 ? 58.0 : 50.0,
+        color: cs.fatColor,
+        radius: radial + (_touched == 1 ? (atTable ? 6.0 : 8.0) : 0.0),
         showTitle: _touched == 1,
         title: '${pctF.round()}%',
         titleStyle: const TextStyle(
@@ -53,8 +57,8 @@ class _CompositionCardState extends State<CompositionCard> {
       ),
       PieChartSectionData(
         value: proteinKcal,
-        color: AppColors.protein,
-        radius: _touched == 2 ? 58.0 : 50.0,
+        color: cs.proteinColor,
+        radius: radial + (_touched == 2 ? (atTable ? 6.0 : 8.0) : 0.0),
         showTitle: _touched == 2,
         title: '${pctP.round()}%',
         titleStyle: const TextStyle(
@@ -64,11 +68,12 @@ class _CompositionCardState extends State<CompositionCard> {
 
     return SectionCard(
       title: 'Composition',
+      atTable: atTable,
       child: Row(
         children: [
           SizedBox(
-            width: 160,
-            height: 160,
+            width: diameter,
+            height: diameter,
             child: Stack(
               alignment: Alignment.center,
               children: [
@@ -76,7 +81,7 @@ class _CompositionCardState extends State<CompositionCard> {
                   PieChartData(
                     startDegreeOffset: -90,
                     sectionsSpace: 2,
-                    centerSpaceRadius: 40,
+                    centerSpaceRadius: atTable ? 27 : 40,
                     sections: sections,
                     pieTouchData: PieTouchData(
                       touchCallback: (event, response) {
@@ -120,19 +125,19 @@ class _CompositionCardState extends State<CompositionCard> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 _LegendItem(
-                    color: AppColors.carbs,
+                    color: cs.carbsColor,
                     label: 'Carbs',
                     grams: food.carbs,
                     pct: pctC),
                 const SizedBox(height: 14),
                 _LegendItem(
-                    color: AppColors.fat,
+                    color: cs.fatColor,
                     label: 'Fat',
                     grams: food.fat,
                     pct: pctF),
                 const SizedBox(height: 14),
                 _LegendItem(
-                    color: AppColors.protein,
+                    color: cs.proteinColor,
                     label: 'Protein',
                     grams: food.protein,
                     pct: pctP),

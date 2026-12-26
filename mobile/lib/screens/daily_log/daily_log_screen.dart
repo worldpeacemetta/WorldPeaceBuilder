@@ -7,6 +7,9 @@ import '../../models/food.dart';
 import '../../providers/date_provider.dart';
 import '../../providers/entries_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../widgets/at_table.dart';
+import '../../widgets/at_table_commit_button.dart';
+import '../../providers/visual_style_provider.dart';
 import '../../theme.dart';
 import '../../widgets/add_entry_sheet.dart';
 import '../../widgets/macro_summary_bar.dart';
@@ -261,7 +264,10 @@ void showEditEntrySheet(
   // is invoked — the caller's context may be deactivated by the time
   // the bottom sheet repaints during its dismiss animation.
   final container = ProviderScope.containerOf(context);
-  final cardColor = Theme.of(context).extension<AppColorScheme>()!.card;
+  final atTable = ref.read(visualStyleProvider) == VisualStyle.atTable;
+  final base = Theme.of(context);
+  final theme = atTable ? AtTable.theme(base) : base;
+  final cardColor = theme.extension<AppColorScheme>()!.card;
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -271,15 +277,23 @@ void showEditEntrySheet(
     ),
     builder: (ctx) => ProviderScope(
       parent: container,
-      child: _EditEntrySheet(entry: entry, date: date),
+      child: Theme(
+        data: theme,
+        child: _EditEntrySheet(entry: entry, date: date, atTable: atTable),
+      ),
     ),
   );
 }
 
 class _EditEntrySheet extends ConsumerStatefulWidget {
-  const _EditEntrySheet({required this.entry, required this.date});
+  const _EditEntrySheet({
+    required this.entry,
+    required this.date,
+    required this.atTable,
+  });
   final Entry entry;
   final String date;
+  final bool atTable;
 
   @override
   ConsumerState<_EditEntrySheet> createState() => _EditEntrySheetState();
@@ -289,6 +303,7 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
   late final TextEditingController _qtyCtrl;
   late String _meal;
   bool _saving = false;
+  bool _confirmed = false;
 
   @override
   void initState() {
@@ -314,15 +329,22 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
   }
 
   Future<void> _save() async {
-    final qty = double.tryParse(_qtyCtrl.text) ?? 0;
-    if (qty <= 0) return;
+    final qty = double.tryParse(_qtyCtrl.text);
+    if (_saving || qty == null || !qty.isFinite || qty <= 0) return;
+    FocusScope.of(context).unfocus();
     setState(() => _saving = true);
     final ok = await ref.read(entriesProvider(widget.date).notifier).updateEntry(
       widget.entry.id,
       qty: qty,
       meal: _meal,
     );
-    if (mounted) {
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (ok && widget.atTable) {
+      setState(() => _confirmed = true);
+      await Future<void>.delayed(atTableConfirmationDuration);
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    }
+    if (ok || !widget.atTable) {
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
       if (!ok) {
@@ -330,6 +352,11 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
           const SnackBar(content: Text('Failed to update entry')),
         );
       }
+    } else {
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to update entry')),
+      );
     }
   }
 
@@ -364,6 +391,7 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
                 width: 120,
                 child: TextField(
                   controller: _qtyCtrl,
+                  enabled: !_saving,
                   keyboardType: const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
                     labelText: food?.unit == 'per100g' ? 'Grams' : 'Servings',
@@ -381,7 +409,7 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
                     child: Text(mealLabels[m] ?? m,
                         style: const TextStyle(fontSize: 14)),
                   )).toList(),
-                  onChanged: (v) => setState(() => _meal = v!),
+                  onChanged: _saving ? null : (v) => setState(() => _meal = v!),
                 ),
               ),
             ],
@@ -398,13 +426,21 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
                 _MacroPreview('Kcal', _preview.kcal, AppColorScheme.of(context).kcalColor),
-                _MacroPreview('Protein', _preview.protein, AppColors.protein),
-                _MacroPreview('Carbs', _preview.carbs, AppColors.carbs),
-                _MacroPreview('Fat', _preview.fat, AppColors.fat),
+                _MacroPreview('Protein', _preview.protein, AppColorScheme.of(context).proteinColor),
+                _MacroPreview('Carbs', _preview.carbs, AppColorScheme.of(context).carbsColor),
+                _MacroPreview('Fat', _preview.fat, AppColorScheme.of(context).fatColor),
               ],
             ),
           ),
           const SizedBox(height: 16),
+          if (widget.atTable)
+            AtTableCommitButton(
+              label: 'Save Changes',
+              onPressed: _save,
+              saving: _saving,
+              confirmed: _confirmed,
+            )
+          else
           ElevatedButton(
             onPressed: _saving ? null : _save,
             child: _saving

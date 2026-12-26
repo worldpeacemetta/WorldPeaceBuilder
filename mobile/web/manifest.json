@@ -1,11 +1,11 @@
 {
-  "name": "MacroTracker",
-  "short_name": "MacroTracker",
+  "name": "À Table",
+  "short_name": "À Table",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#0f1117",
   "theme_color": "#9CAF88",
-  "description": "MacroTracker – smartphone nutrition tracker",
+  "description": "Food & Macro Journal",
   "orientation": "portrait-primary",
   "icons": [
     { "src": "icons/Icon-192.png", "sizes": "192x192", "type": "image/png" },

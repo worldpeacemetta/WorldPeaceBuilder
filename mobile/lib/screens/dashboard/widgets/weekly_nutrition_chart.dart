@@ -10,6 +10,7 @@ import '../../../providers/entries_provider.dart';
 import '../../../providers/settings_provider.dart';
 import '../../../theme.dart';
 import '../../../widgets/mode_pill.dart';
+import '../../../widgets/at_table.dart';
 
 // ── Layout constants ─────────────────────────────────────────────────────────
 
@@ -31,11 +32,8 @@ const _keys   = ['kcal', 'protein', 'carbs', 'fat'];
 const _names  = {'kcal': 'Calories', 'protein': 'Protein',
                  'carbs': 'Carbs',   'fat': 'Fat'};
 const _units  = {'kcal': 'kcal', 'protein': 'g', 'carbs': 'g', 'fat': 'g'};
-Map<String, Color> _colorsFor(BuildContext ctx) => {
-  'kcal'   : AppColorScheme.of(ctx).kcalColor,
-  'protein': AppColors.protein,
-  'carbs'  : AppColors.carbs,
-  'fat'    : AppColors.fat,
+Map<String, Color> _colorsFor(BuildContext context) => {
+  for (final key in _keys) key: AppColorScheme.of(context).macroColor(key),
 };
 
 double _actual(MacroValues t, String k) =>
@@ -50,7 +48,8 @@ double _goal(MacroGoals g, String k) =>
 // ─────────────────────────────────────────────────────────────────────────────
 
 class WeeklyNutritionChart extends ConsumerStatefulWidget {
-  const WeeklyNutritionChart({super.key, required this.date});
+  const WeeklyNutritionChart({super.key, required this.date, this.atTable = false});
+  final bool atTable;
   final String date;
 
   @override
@@ -61,6 +60,7 @@ class WeeklyNutritionChart extends ConsumerStatefulWidget {
 class _WeeklyNutritionChartState
     extends ConsumerState<WeeklyNutritionChart> {
   late String _sel;
+  String _macro = 'kcal';
   bool _rem = false; // false = Consumed, true = Remaining
 
   @override
@@ -75,6 +75,231 @@ class _WeeklyNutritionChartState
     if (old.date != widget.date) _sel = widget.date;
   }
 
+  Widget _buildAtTable(
+    BuildContext context, {
+    required List<String> days,
+    required List<MacroValues> totals,
+    required List<MacroGoals> goals,
+    required List<String> modes,
+    required int selectedIndex,
+  }) {
+    final cs = AppColorScheme.of(context);
+    final accent = cs.macroColor(_macro);
+    final today = todayISO();
+    final selectedDate = DateTime.parse(days[selectedIndex]);
+
+    // Use one absolute scale for the week. Each day keeps its own goal marker.
+    final values = totals.map((total) => _actual(total, _macro)).toList();
+    final targets = goals.map((goal) => _goal(goal, _macro)).toList();
+    final scale = max(1.0, [...values, ...targets].fold(0.0, max) * 1.15);
+
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 10,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text('Weekly Nutrition', style: AtTable.display(context, 32)),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton.outlined(
+                      tooltip: 'Previous week',
+                      onPressed: () => _moveWeek(-7),
+                      icon: const Icon(Icons.chevron_left, size: 18),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    Text(
+                      weekRangeLabel(widget.date),
+                      style: TextStyle(fontSize: 11, color: cs.textMuted),
+                    ),
+                    IconButton.outlined(
+                      tooltip: 'Next week',
+                      onPressed: weekDates(today).first == days.first
+                          ? null
+                          : () => _moveWeek(7),
+                      icon: const Icon(Icons.chevron_right, size: 18),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              spacing: 5,
+              runSpacing: 4,
+              children: [
+                for (final key in _keys)
+                  ChoiceChip(
+                    label: Text(
+                      _names[key]!,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.labelMedium?.copyWith(fontSize: 11),
+                    ),
+                    selected: _macro == key,
+                    showCheckmark: false,
+                    labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+                    visualDensity: VisualDensity.compact,
+                    selectedColor: accent.withValues(alpha: 0.13),
+                    onSelected: (_) => _selectMacro(key),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final (index, day) in days.indexed)
+                  Expanded(
+                    child: _AtTableWeekDay(
+                      date: DateTime.parse(day),
+                      amount: _rem
+                          ? max(0.0, targets[index] - values[index])
+                          : values[index],
+                      goal: targets[index],
+                      scale: scale,
+                      unit: _units[_macro]!,
+                      color: accent,
+                      selected: index == selectedIndex,
+                      onTap: () => setState(() => _sel = day),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 7),
+            Row(
+              children: [
+                Container(width: 12, height: 2, color: cs.textMuted),
+                const SizedBox(width: 6),
+                Text(
+                  'Daily goal',
+                  style: TextStyle(fontSize: 10, color: cs.textMuted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: cs.bg,
+                borderRadius: BorderRadius.circular(15),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 10,
+                      runSpacing: 3,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              DateFormat('EEE, MMM d').format(selectedDate),
+                              style: AtTable.display(context, 23),
+                            ),
+                            Text(
+                              days[selectedIndex].compareTo(today) > 0
+                                  ? '${modes[selectedIndex]} · Upcoming'
+                                  : modes[selectedIndex],
+                              style: TextStyle(
+                                color: cs.textMuted,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Semantics(
+                          label: 'Weekly amounts',
+                          child: SegmentedButton<bool>(
+                            showSelectedIcon: false,
+                            style: const ButtonStyle(
+                              visualDensity: VisualDensity.compact,
+                              textStyle: WidgetStatePropertyAll(
+                                TextStyle(fontSize: 10),
+                              ),
+                              padding: WidgetStatePropertyAll(
+                                EdgeInsets.symmetric(horizontal: 8),
+                              ),
+                            ),
+                            segments: const [
+                              ButtonSegment(
+                                value: false,
+                                label: Text('Consumed'),
+                              ),
+                              ButtonSegment(
+                                value: true,
+                                label: Text('Remaining'),
+                              ),
+                            ],
+                            selected: {_rem},
+                            onSelectionChanged: (selection) =>
+                                setState(() => _rem = selection.single),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Divider(height: 8, color: cs.border),
+                    LayoutBuilder(
+                      builder: (context, constraints) {
+                        final statWidth = constraints.maxWidth / 4;
+                        final columns =
+                            statWidth < 68 ||
+                                MediaQuery.textScalerOf(context).scale(12) > 16
+                            ? 2
+                            : 4;
+                        return Wrap(
+                          runSpacing: 9,
+                          children: [
+                            for (final key in _keys)
+                              SizedBox(
+                                width: constraints.maxWidth / columns,
+                                child: _AtTableWeekStat(
+                                  macro: key,
+                                  actual: _actual(totals[selectedIndex], key),
+                                  target: _goal(goals[selectedIndex], key),
+                                  remaining: _rem,
+                                  selected: key == _macro,
+                                  onTap: () => _selectMacro(key),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _selectMacro(String macro) {
+    if (_macro == macro) return;
+    setState(() => _macro = macro);
+  }
+
+  void _moveWeek(int days) {
+    final requested = DateTime.parse(widget.date).add(Duration(days: days));
+    final now = DateTime.now();
+    ref.read(dashboardDateProvider.notifier).state = DateFormat(
+      'yyyy-MM-dd',
+    ).format(requested.isAfter(now) ? now : requested);
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs       = AppColorScheme.of(context);
@@ -86,6 +311,16 @@ class _WeeklyNutritionChartState
     final dotColors = days.map((d) => modeColor(settings.modeLabelForDate(d), context)).toList();
 
     final selIdx    = days.indexOf(_sel).clamp(0, 6);
+    if (widget.atTable) {
+      return _buildAtTable(
+        context,
+        days: days,
+        totals: totals,
+        goals: goals,
+        modes: days.map(settings.modeLabelForDate).toList(),
+        selectedIndex: selIdx,
+      );
+    }
     final selTotals = totals[selIdx];
     final selGoals  = goals[selIdx];
 
@@ -199,6 +434,205 @@ class _WeeklyNutritionChartState
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AtTableWeekDay extends StatelessWidget {
+  const _AtTableWeekDay({
+    required this.date,
+    required this.amount,
+    required this.goal,
+    required this.scale,
+    required this.unit,
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final DateTime date;
+  final double amount, goal, scale;
+  final String unit;
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    final day = DateFormat('EEE').format(date);
+    const height = 94.0;
+    final radius = BorderRadius.circular(11);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label:
+          '${DateFormat('EEE, MMM d').format(date)}, ${AtTable.number(amount)} $unit',
+      child: InkWell(
+        borderRadius: radius,
+        onTap: onTap,
+        child: ExcludeSemantics(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 2),
+            padding: const EdgeInsets.fromLTRB(2, 4, 2, 5),
+            decoration: BoxDecoration(
+              color: selected ? cs.bg : null,
+              borderRadius: radius,
+              border: Border.all(
+                color: selected ? cs.border : Colors.transparent,
+              ),
+            ),
+            child: Column(
+              children: [
+                Container(
+                  width: 23,
+                  height: height,
+                  decoration: BoxDecoration(
+                    color: cs.border,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Stack(
+                    alignment: Alignment.bottomCenter,
+                    clipBehavior: Clip.none,
+                    children: [
+                      AnimatedContainer(
+                        duration: MediaQuery.disableAnimationsOf(context)
+                            ? Duration.zero
+                            : const Duration(milliseconds: 220),
+                        height: height * (amount / scale).clamp(0.0, 1.0),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? color
+                              : Color.alphaBlend(
+                                  color.withValues(alpha: 0.63),
+                                  cs.card,
+                                ),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      if (goal > 0)
+                        Positioned(
+                          left: -2,
+                          right: -2,
+                          bottom: height * (goal / scale).clamp(0.0, 1.0),
+                          child: Container(
+                            height: 2,
+                            decoration: BoxDecoration(
+                              color: cs.textMuted,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 5),
+                Text(
+                  day,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10, color: cs.textMuted),
+                ),
+                Text(
+                  '${date.day}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _AtTableWeekStat extends StatelessWidget {
+  const _AtTableWeekStat({
+    required this.macro,
+    required this.actual,
+    required this.target,
+    required this.remaining,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String macro;
+  final double actual, target;
+  final bool remaining, selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    final accent = cs.macroColor(macro);
+    final unit = _units[macro]!;
+    final balance = target - actual;
+    final display = remaining ? balance.abs() : actual;
+    final hasGoal = target > 0;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        child: Material(
+          color: selected ? accent.withValues(alpha: 0.1) : Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(9),
+            side: BorderSide(
+              color: selected
+                  ? accent.withValues(alpha: 0.6)
+                  : Colors.transparent,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 48),
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      text: remaining && !hasGoal ? '—' : AtTable.number(display),
+                      children: [
+                        if (!remaining || hasGoal)
+                          TextSpan(
+                            text: ' $unit',
+                            style: const TextStyle(fontSize: 12),
+                          ),
+                      ],
+                    ),
+                    style: AtTable.display(context, 24)
+                        .copyWith(color: selected ? accent : cs.textPrimary),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _names[macro]!,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: selected ? accent : cs.textMuted,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
+                    ),
+                  ),
+                  Text(
+                    hasGoal
+                        ? remaining && balance < 0
+                              ? 'over goal'
+                              : '${AtTable.number(target)} $unit goal'
+                        : 'No goal',
+                    style: TextStyle(fontSize: 9, color: cs.textMuted),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );

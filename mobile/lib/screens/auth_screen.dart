@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/app_brand.dart';
 import '../providers/auth_provider.dart';
 import '../providers/badges_provider.dart';
 import '../providers/entries_provider.dart';
@@ -88,7 +89,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     size: 56, color: AppColorScheme.of(context).kcalColor),
                 const SizedBox(height: 12),
                 Text(
-                  'MacroTracker',
+                  appName,
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     fontWeight: FontWeight.w700,

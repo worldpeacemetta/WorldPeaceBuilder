@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +9,13 @@ import '../../models/entry.dart';
 import '../../models/food.dart';
 import '../../providers/entries_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/visual_style_provider.dart';
 import '../../theme.dart';
+import '../../widgets/at_table.dart';
+import '../../widgets/at_table_meal_mark.dart';
+import '../../widgets/at_table_meal_totals.dart';
+import '../../widgets/at_table_swipe_actions.dart';
+import '../../widgets/food_detail/at_table_food_mark.dart';
 import '../../widgets/add_entry_sheet.dart';
 import '../../widgets/macro_progress_card.dart';
 import '../../widgets/mode_pill.dart';
@@ -42,6 +46,17 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
+    if (atTable) {
+      return Theme(
+        data: AtTable.theme(Theme.of(context)),
+        child: Builder(builder: (context) => _buildDay(context, atTable: true)),
+      );
+    }
+    return _buildDay(context, atTable: false);
+  }
+
+  Widget _buildDay(BuildContext context, {required bool atTable}) {
     final entriesAsync = ref.watch(entriesProvider(widget.date));
     final entries = entriesAsync.valueOrNull ?? [];
     final goals = ref.watch(settingsProvider).goalsForDate(widget.date);
@@ -54,93 +69,143 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
     }
 
     final cs = AppColorScheme.of(context);
+    final charts = SliverToBoxAdapter(
+      child: Column(
+        children: [
+          SizedBox(
+            height: 340,
+            child: PageView(
+              controller: _pageController,
+              scrollBehavior: const ScrollBehavior().copyWith(dragDevices: {
+                PointerDeviceKind.touch,
+                PointerDeviceKind.mouse,
+              }),
+              onPageChanged: (p) => setState(() => _currentPage = p),
+              children: [
+                // 1 — Macro breakdown donuts
+                MacroProgressCard(
+                  totals: totals,
+                  goals: goals,
+                  atTable: atTable,
+                  dateLabel: formatDateFull(widget.date),
+                ),
+                // 2 — Meal breakdown (stacked bar + rows)
+                _MealBreakdownPanel(entries: entries, atTable: atTable),
+                // 3 — Top foods by macro
+                _TopFoodsPanel(
+                  entries: entries,
+                  atTable: atTable,
+                  goals: goals,
+                  macro: _topFoodsMacro,
+                  onMacroChanged: (m) => setState(() => _topFoodsMacro = m),
+                ),
+                // 4 — Macro split: today vs target
+                _MacroSplitPanel(totals: totals, goals: goals, atTable: atTable),
+              ],
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(_pageCount, (i) {
+              return Container(
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: i == _currentPage ? 14 : 6,
+                height: 6,
+                decoration: BoxDecoration(
+                  color: i == _currentPage ? cs.textPrimary : cs.border,
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              );
+            }),
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
     return Scaffold(
       body: CustomScrollView(
         slivers: [
-          SliverAppBar(
-            pinned: true,
-            leading: IconButton(
-              icon: Icon(Icons.arrow_back, color: cs.textPrimary),
-              onPressed: () => context.pop(),
-            ),
-            title: Row(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Text(formatDateFull(widget.date),
-                    style: TextStyle(
-                        color: cs.textPrimary,
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold)),
-                const SizedBox(width: 8),
-                ModePill(date: widget.date),
+          if (atTable)
+            SliverAppBar(
+              pinned: true,
+              title: Text('My journal', style: AtTable.display(context, 28)),
+              actions: [
+                IconButton(
+                  tooltip: 'Log food for this day',
+                  onPressed: () => showAddEntrySheet(context, ref, widget.date),
+                  icon: const Icon(Icons.add),
+                ),
               ],
-            ),
-            actions: [
-              IconButton(
-                icon: Icon(Icons.add_outlined, color: cs.textPrimary),
-                onPressed: () =>
-                    showAddEntrySheet(context, ref, widget.date),
+            )
+          else
+            SliverAppBar(
+              pinned: true,
+              leading: IconButton(
+                icon: Icon(Icons.arrow_back, color: cs.textPrimary),
+                onPressed: () => context.pop(),
               ),
-            ],
-          ),
-
-          // ── Swipeable chart panels ────────────────────────────────────────
-          SliverToBoxAdapter(
-            child: Column(
-              children: [
-                SizedBox(
-                  height: 340,
-                  child: PageView(
-                    controller: _pageController,
-                    scrollBehavior: const ScrollBehavior().copyWith(
-                        dragDevices: {
-                          PointerDeviceKind.touch,
-                          PointerDeviceKind.mouse,
-                        }),
-                    onPageChanged: (p) => setState(() => _currentPage = p),
-                    children: [
-                      // 1 — Macro breakdown donuts
-                      MacroProgressCard(totals: totals, goals: goals),
-                      // 2 — Meal breakdown (stacked bar + rows)
-                      _MealBreakdownPanel(entries: entries),
-                      // 3 — Top foods by macro
-                      _TopFoodsPanel(
-                        entries: entries,
-                        goals: goals,
-                        macro: _topFoodsMacro,
-                        onMacroChanged: (m) =>
-                            setState(() => _topFoodsMacro = m),
-                      ),
-                      // 4 — Macro split: today vs target
-                      _MacroSplitPanel(totals: totals, goals: goals),
-                    ],
-                  ),
+              title: Row(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Text(formatDateFull(widget.date),
+                      style: TextStyle(
+                          color: cs.textPrimary,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold)),
+                  const SizedBox(width: 8),
+                  ModePill(date: widget.date),
+                ],
+              ),
+              actions: [
+                IconButton(
+                  icon: Icon(Icons.add_outlined, color: cs.textPrimary),
+                  onPressed: () => showAddEntrySheet(context, ref, widget.date),
                 ),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(_pageCount, (i) {
-                    return Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 3),
-                      width: i == _currentPage ? 14 : 6,
-                      height: 6,
-                      decoration: BoxDecoration(
-                        color: i == _currentPage
-                            ? cs.textPrimary
-                            : cs.border,
-                        borderRadius: BorderRadius.circular(3),
-                      ),
-                    );
-                  }),
-                ),
-                const SizedBox(height: 8),
               ],
             ),
-          ),
-
-          // ── Meal tables ──────────────────────────────────────────────────
-          if (entries.isEmpty)
+          if (atTable)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(formatDateFull(widget.date),
+                        style: AtTable.display(context, 46)),
+                    const SizedBox(height: 8),
+                    ModePill(date: widget.date),
+                    if (entriesAsync.hasValue) ...[
+                      const SizedBox(height: 16),
+                      AtTableEnergy(totals: totals, goals: goals),
+                    ],
+                    const SizedBox(height: 12),
+                    FilledButton.icon(
+                      onPressed: () =>
+                          showAddEntrySheet(context, ref, widget.date),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Log food'),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          else
+            charts,
+          if (atTable && entriesAsync.isLoading)
+            const SliverToBoxAdapter(
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (atTable && entriesAsync.hasError)
+            SliverToBoxAdapter(
+              child: TextButton(
+                onPressed: () =>
+                    ref.read(entriesProvider(widget.date).notifier).fetch(),
+                child: const Text('Could not load this day. Retry'),
+              ),
+            )
+          else if (entries.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(32),
@@ -172,25 +237,61 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                                 color: cs.border.withValues(alpha: 0.5)),
                           ),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              '${_mealEmoji(meal)}  ${(mealLabels[meal] ?? meal).toUpperCase()}',
-                              style: TextStyle(
-                                color: cs.textMuted,
-                                fontSize: 11,
-                                letterSpacing: 0.8,
-                                fontWeight: FontWeight.w600,
-                              ),
+                            Row(
+                              children: [
+                                if (atTable) ...[
+                                  AtTableMealMark(meal: meal),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      mealLabels[meal] ?? meal,
+                                      style: AtTable.display(context, 27),
+                                    ),
+                                  ),
+                                ] else ...[
+                                  Text(
+                                    '${_mealEmoji(meal)}  ${(mealLabels[meal] ?? meal).toUpperCase()}',
+                                    style: TextStyle(
+                                      color: cs.textMuted,
+                                      fontSize: 11,
+                                      letterSpacing: 0.8,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                ],
+                                if (atTable)
+                                  Text('${AtTable.number(mt.kcal)} kcal',
+                                      style: TextStyle(
+                                          color: cs.kcalColor,
+                                          fontWeight: FontWeight.w700))
+                                else
+                                  _MealHeaderMacros(macros: mt),
+                                IconButton(
+                                  tooltip: 'Add to ${mealLabels[meal]!}',
+                                  onPressed: () => showAddEntrySheet(
+                                    context, ref, widget.date, initialMeal: meal,
+                                  ),
+                                  icon: Icon(Icons.add_rounded, color: cs.kcalColor),
+                                ),
+                              ],
                             ),
-                            const Spacer(),
-                            // All 4 macro totals
-                            _MealHeaderMacros(macros: mt),
+                            if (atTable)
+                              Padding(
+                                padding: const EdgeInsets.only(left: 28),
+                                child: AtTableMealTotals(macros: mt),
+                              ),
                           ],
                         ),
                       ),
-                      ...mealEntries.map((entry) =>
-                          _DetailEntryTile(entry: entry, date: widget.date)),
+                      ...mealEntries.map((entry) => _DetailEntryTile(
+                          key: ValueKey(entry.id),
+                          entry: entry,
+                          date: widget.date,
+                          atTable: atTable)),
                       Divider(height: 1, color: cs.border),
                     ],
                   );
@@ -198,6 +299,17 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                 childCount: entriesByMeal.length,
               ),
             ),
+          if (atTable && entriesAsync.hasValue) ...[
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 21, 20, 9),
+                child:
+                    Text('The breakdown', style: AtTable.display(context, 37)),
+              ),
+            ),
+            charts,
+            const SliverToBoxAdapter(child: SizedBox(height: 20)),
+          ],
         ],
       ),
     );
@@ -255,8 +367,9 @@ Map<String, Color> _mealColorsFor(BuildContext ctx) => {
 };
 
 class _MealBreakdownPanel extends StatefulWidget {
-  const _MealBreakdownPanel({required this.entries});
+  const _MealBreakdownPanel({required this.entries, required this.atTable});
   final List<Entry> entries;
+  final bool atTable;
 
   @override
   State<_MealBreakdownPanel> createState() => _MealBreakdownPanelState();
@@ -284,6 +397,129 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
   void _toggle(String meal) =>
       setState(() => _expanded = _expanded == meal ? null : meal);
 
+  Widget _atTableMeals(
+    BuildContext context,
+    Map<String, MacroValues> totals,
+    Map<String, List<Entry>> entries,
+  ) {
+    final cs = AppColorScheme.of(context);
+    final meals = totals.keys.toList();
+    final palette = {
+      'breakfast': cs.fatColor,
+      'lunch': cs.proteinColor,
+      'dinner': cs.kcalColor,
+      'snack': cs.carbsColor,
+      'other': cs.textMuted,
+    };
+    final values = meals.map((meal) => totals[meal]!.kcal).toList();
+    final total = values.fold(0.0, (sum, value) => sum + value);
+    final expanded = entries[_expanded];
+    return _AtTableBreakdownCard(
+      title: 'Meal Breakdown',
+      subtitle: 'Energy across your meals',
+      trailing: totals.isEmpty ? null : '${AtTable.number(total)} kcal',
+      children: [
+        if (meals.isEmpty)
+          Text('No meals logged', style: TextStyle(color: cs.textMuted))
+        else ...[
+          _BreakdownStrip(
+            values: values,
+            colors: meals.map((meal) => palette[meal]!).toList(),
+            selected: meals.indexOf(_expanded ?? ''),
+            onSelected: (index) => _toggle(meals[index]),
+          ),
+          const SizedBox(height: 10),
+          for (final meal in meals) ...[
+            InkWell(
+              borderRadius: BorderRadius.circular(13),
+              onTap: () => _toggle(meal),
+              child: Ink(
+                decoration: BoxDecoration(
+                  color: _expanded == meal ? cs.bg : cs.card,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                child: Row(
+                  children: [
+                    AtTableMealMark(meal: meal, size: 16, surfaceSize: 31),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        mealLabels[meal] ?? meal,
+                        style: const TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    Text(
+                      '${AtTable.number(totals[meal]!.kcal)} kcal',
+                      style: TextStyle(
+                        color: cs.textPrimary,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 36,
+                      child: Text(
+                        total > 0
+                            ? '${(totals[meal]!.kcal / total * 100).round()}%'
+                            : '—',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(fontSize: 11, color: cs.textMuted),
+                      ),
+                    ),
+                    Icon(
+                      _expanded == meal ? Icons.expand_less : Icons.expand_more,
+                      size: 17,
+                      color: cs.textMuted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_expanded == meal && expanded != null) ...[
+              const Divider(height: 18),
+              const SizedBox(height: 6),
+              Wrap(
+                spacing: 14,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    'Protein ${AtTable.number(totals[meal]!.protein)} g',
+                    style: TextStyle(color: cs.proteinColor, fontSize: 11),
+                  ),
+                  Text(
+                    'Carbs ${AtTable.number(totals[meal]!.carbs)} g',
+                    style: TextStyle(color: cs.carbsColor, fontSize: 11),
+                  ),
+                  Text(
+                    'Fat ${AtTable.number(totals[meal]!.fat)} g',
+                    style: TextStyle(color: cs.fatColor, fontSize: 11),
+                  ),
+                ],
+              ),
+              for (final entry in [
+                ...expanded,
+              ]..sort((a, b) => b.macros.kcal.compareTo(a.macros.kcal)))
+                Padding(
+                  padding: const EdgeInsets.only(top: 7),
+                  child: Row(
+                    children: [
+                      Expanded(child: Text(entry.food?.name ?? entry.foodId)),
+                      const SizedBox(width: 8),
+                      Text(
+                        '${AtTable.number(entry.macros.kcal)} kcal',
+                        style: TextStyle(color: cs.textMuted),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ],
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
@@ -295,6 +531,9 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
       if (items.isEmpty) continue;
       mealTotals[meal] = MacroValues.sum(items.map((e) => e.macros));
       mealEntries[meal] = items;
+    }
+    if (widget.atTable) {
+      return _atTableMeals(context, mealTotals, mealEntries);
     }
     if (mealTotals.isEmpty) {
       return Center(
@@ -562,16 +801,18 @@ class _MacroChip extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// Chart 3 — Top foods (unchanged)
+// Chart 3 — Top food contributors
 // ---------------------------------------------------------------------------
 class _TopFoodsPanel extends StatefulWidget {
   const _TopFoodsPanel({
     required this.entries,
+    required this.atTable,
     required this.goals,
     required this.macro,
     required this.onMacroChanged,
   });
   final List<Entry> entries;
+  final bool atTable;
   final MacroGoals goals;
   final String macro;
   final ValueChanged<String> onMacroChanged;
@@ -620,28 +861,144 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
         _ => m.kcal,
       };
 
-  Color _color(BuildContext ctx) => switch (widget.macro) {
-        'protein' => AppColors.protein,
-        'carbs' => AppColors.carbs,
-        'fat' => AppColors.fat,
-        _ => AppColorScheme.of(ctx).kcalColor,
-      };
+  Color _color(BuildContext context) =>
+      AppColorScheme.of(context).macroColor(widget.macro);
 
   String get _unit => widget.macro == 'kcal' ? 'kcal' : 'g';
 
+  Widget _atTableRanking(
+    BuildContext context,
+    List<({String name, MacroValues macros})> ranked,
+    double total,
+    double goal,
+    double goalFraction,
+  ) {
+    final cs = AppColorScheme.of(context);
+    final accent = _color(context);
+    const filters = {
+      'kcal': 'Calories',
+      'protein': 'Protein',
+      'carbs': 'Carbs',
+      'fat': 'Fat',
+    };
+    return _AtTableBreakdownCard(
+      title: 'Top Contributors',
+      subtitle: 'Where your ${filters[widget.macro]!.toLowerCase()} came from',
+      children: [
+        Wrap(
+          spacing: 5,
+          runSpacing: 4,
+          children: [
+            for (final item in filters.entries)
+              ChoiceChip(
+                label: Text(
+                  item.value,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 11),
+                ),
+                selected: widget.macro == item.key,
+                showCheckmark: false,
+                labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+                visualDensity: VisualDensity.compact,
+                selectedColor: accent.withValues(alpha: 0.13),
+                onSelected: (_) => widget.onMacroChanged(item.key),
+              ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.fromLTRB(11, 6, 11, 7),
+          decoration: BoxDecoration(
+            color: cs.bg,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 2,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    '${AtTable.number(total)} $_unit',
+                    style: AtTable.display(context, 25).copyWith(color: accent),
+                  ),
+                  Text(
+                    goal > 0
+                        ? 'of ${AtTable.number(goal)} $_unit goal · ${(total / goal * 100).round()}%'
+                        : 'logged today',
+                    style: TextStyle(fontSize: 11, color: cs.textMuted),
+                  ),
+                ],
+              ),
+              if (goal > 0) ...[
+                const SizedBox(height: 6),
+                LinearProgressIndicator(
+                  value: goalFraction,
+                  minHeight: 4,
+                  borderRadius: BorderRadius.circular(4),
+                  backgroundColor: cs.border,
+                  color: accent,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        if (ranked.isEmpty || total <= 0)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              ranked.isEmpty
+                  ? 'No foods logged'
+                  : 'No ${filters[widget.macro]!.toLowerCase()} logged',
+              style: TextStyle(color: cs.textMuted),
+            ),
+          )
+        else
+          for (final (index, entry) in ranked.indexed)
+            if (_macroValue(entry.macros) > 0)
+              _AtTableContributor(
+                name: entry.name,
+                rank: index + 1,
+                value: _macroValue(entry.macros),
+                unit: _unit,
+                share: (_macroValue(entry.macros) / total).clamp(0.0, 1.0),
+                accent: accent,
+              ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final sorted = [...widget.entries]
-      ..sort((a, b) =>
-          _macroValue(b.macros).compareTo(_macroValue(a.macros)));
+    final totals = <String, MacroValues>{};
+    final names = <String, String>{};
+    for (final entry in widget.entries) {
+      totals.update(
+        entry.foodId,
+        (previous) => previous + entry.macros,
+        ifAbsent: () => entry.macros,
+      );
+      final food = entry.food;
+      if (food != null) names[entry.foodId] = food.displayName;
+    }
+    final sorted = [
+      for (final item in totals.entries)
+        (name: names[item.key] ?? item.key, macros: item.value),
+    ]..sort((a, b) => _macroValue(b.macros).compareTo(_macroValue(a.macros)));
     final top5 = sorted.take(5).toList();
     final maxVal = top5.isNotEmpty ? _macroValue(top5.first.macros) : 1.0;
-    final totalVal = widget.entries.fold(0.0, (s, e) => s + _macroValue(e.macros));
+    final totalVal = _macroValue(MacroValues.sum(totals.values));
     final cs = AppColorScheme.of(context);
 
     final goalVal = _goalValue();
     final goalFrac = goalVal > 0 ? (totalVal / goalVal).clamp(0.0, 1.0) : 0.0;
     final goalPct = goalVal > 0 ? (totalVal / goalVal * 100).round() : 0;
+
+    if (widget.atTable) {
+      return _atTableRanking(context, top5, totalVal, goalVal, goalFrac);
+    }
 
     return Container(
       color: cs.card,
@@ -667,7 +1024,7 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
                 const keys = ['kcal', 'protein', 'carbs', 'fat'];
                 const labels = ['Cal', 'Pro', 'Carb', 'Fat'];
                 final colors = <Color>[
-                  cs.kcalColor, AppColors.protein, AppColors.carbs, AppColors.fat
+                  cs.kcalColor, cs.proteinColor, cs.carbsColor, cs.fatColor
                 ];
                 final sel = keys[i] == widget.macro;
                 return GestureDetector(
@@ -731,7 +1088,7 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
                     children: [
                       Expanded(
                         child: Text(
-                          entry.food?.name ?? entry.foodId,
+                          entry.name,
                           style: TextStyle(color: cs.textPrimary, fontSize: 12),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -772,11 +1129,99 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
   }
 }
 
+class _AtTableContributor extends StatelessWidget {
+  const _AtTableContributor({
+    required this.name,
+    required this.rank,
+    required this.value,
+    required this.unit,
+    required this.share,
+    required this.accent,
+  });
+
+  final String name;
+  final int rank;
+  final double value;
+  final String unit;
+  final double share;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        color: rank == 1 ? accent.withValues(alpha: 0.075) : null,
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 23,
+            child: Text(
+              '$rank',
+              textAlign: TextAlign.center,
+              style: AtTable.display(
+                context,
+                rank == 1 ? 25 : 21,
+              ).copyWith(color: rank == 1 ? accent : cs.textMuted),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: rank == 1 ? FontWeight.w700 : FontWeight.w500,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                LinearProgressIndicator(
+                  value: share,
+                  minHeight: 3,
+                  borderRadius: BorderRadius.circular(3),
+                  backgroundColor: cs.border,
+                  color: accent,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Text(
+                '${AtTable.number(value)} $unit',
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                  color: accent,
+                ),
+              ),
+              Text(
+                '${(share * 100).round()}% of day',
+                style: TextStyle(fontSize: 10, color: cs.textMuted),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Chart 4 — Macro split: interactive, one macro at a time
 // ---------------------------------------------------------------------------
 class _MacroSplitPanel extends StatefulWidget {
-  const _MacroSplitPanel({required this.totals, required this.goals});
+  const _MacroSplitPanel({required this.totals, required this.goals, required this.atTable});
+  final bool atTable;
   final MacroValues totals;
   final MacroGoals goals;
 
@@ -834,6 +1279,132 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
         ),
       );
 
+  Widget _atTableSplit(
+    BuildContext context,
+    List<double> grams,
+    List<double> targetGrams,
+  ) {
+    final cs = AppColorScheme.of(context);
+    final colors = [cs.proteinColor, cs.carbsColor, cs.fatColor];
+    const labels = ['Protein', 'Carbs', 'Fat'];
+    final actual = List.generate(3, (i) => grams[i] * _kcalPerGram[i]);
+    final target = List.generate(3, (i) => targetGrams[i] * _kcalPerGram[i]);
+    int? share(List<double> values) {
+      final sum = values.fold(0.0, (a, b) => a + b);
+      return sum > 0 ? (values[_active] * 100 / sum).round() : null;
+    }
+
+    final actualShare = share(actual);
+    final targetShare = share(target);
+    final diff = actualShare != null && targetShare != null
+        ? actualShare - targetShare
+        : null;
+    final accent = colors[_active];
+
+    return _AtTableBreakdownCard(
+      title: 'Macro Split',
+      subtitle: 'Share of calories by macro',
+      children: [
+        for (final (label, values) in [('Today', actual), ('Target', target)])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 50,
+                  child: Text(
+                    label,
+                    style: TextStyle(fontSize: 12, color: cs.textMuted),
+                  ),
+                ),
+                Expanded(
+                  child: _BreakdownStrip(
+                    values: values,
+                    colors: colors,
+                    selected: _active,
+                    onSelected: (index) => setState(() => _active = index),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        const SizedBox(height: 2),
+        Wrap(
+          spacing: 6,
+          runSpacing: 5,
+          children: List.generate(3, (i) {
+            final selected = _active == i;
+            return ChoiceChip(
+              label: Text(labels[i], style: Theme.of(context).textTheme.labelMedium),
+              selected: selected,
+              showCheckmark: false,
+              avatar: Icon(Icons.circle, size: 8, color: colors[i]),
+              visualDensity: VisualDensity.compact,
+              labelPadding: const EdgeInsets.only(right: 6),
+              selectedColor: colors[i].withValues(alpha: 0.14),
+              onSelected: (_) => setState(() => _active = i),
+            );
+          }),
+        ),
+        const SizedBox(height: 6),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 10),
+          decoration: BoxDecoration(
+            color: cs.bg,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 12,
+                runSpacing: 3,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    actualShare == null ? '—' : '$actualShare%',
+                    style: AtTable.display(context, 30).copyWith(color: accent),
+                  ),
+                  Text(
+                    targetShare == null
+                        ? 'No target set'
+                        : '$targetShare% target',
+                    style: TextStyle(color: cs.textMuted),
+                  ),
+                  if (diff != null)
+                    Text(
+                      '${diff > 0 ? '+' : ''}$diff pp',
+                      style: TextStyle(
+                        color: accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                ],
+              ),
+              Text(
+                '${AtTable.number(grams[_active])} g · '
+                '${AtTable.number(actual[_active])} kcal · '
+                '${_kcalPerGLabel[_active]}'
+                '${targetShare == null ? '' : ' · ${AtTable.number(target[_active])} kcal target'}',
+                style: TextStyle(color: cs.textMuted, fontSize: 11),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                actualShare == null
+                    ? 'Log a meal to see your macro split.'
+                    : diff == null
+                    ? 'Set your macro goals to compare your split.'
+                    : _insight(_active, diff),
+                style: TextStyle(color: cs.textPrimary, fontSize: 11),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final actual = _split(
@@ -845,6 +1416,10 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
                          widget.goals.carbs.toDouble(),
                          widget.goals.fat.toDouble()];
     final cs = AppColorScheme.of(context);
+
+    if (widget.atTable) {
+      return _atTableSplit(context, grams, targetGrams);
+    }
 
     final i          = _active;
     final aPct       = (actual[i] * 100).round();
@@ -942,6 +1517,103 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
           ),
           const Spacer(),
         ],
+      ),
+    );
+  }
+}
+
+class _AtTableBreakdownCard extends StatelessWidget {
+  const _AtTableBreakdownCard({
+    required this.title,
+    required this.subtitle,
+    required this.children,
+    this.trailing,
+  });
+
+  final String title;
+  final String subtitle;
+  final String? trailing;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 14),
+      clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      child: ListView(
+        primary: false,
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+        children: [
+          Wrap(
+            spacing: 12,
+            runSpacing: 3,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(title, style: AtTable.display(context, 32)),
+              if (trailing != null)
+                Text(
+                  trailing!,
+                  style: TextStyle(
+                    color: cs.kcalColor,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+          Text(subtitle, style: TextStyle(color: cs.textMuted, fontSize: 12)),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    );
+  }
+}
+
+class _BreakdownStrip extends StatelessWidget {
+  const _BreakdownStrip({
+    required this.values,
+    required this.colors,
+    required this.selected,
+    required this.onSelected,
+  });
+
+  final List<double> values;
+  final List<Color> colors;
+  final int selected;
+  final ValueChanged<int> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    final sum = values.where((value) => value > 0).fold(0.0, (a, b) => a + b);
+    return SizedBox(
+      height: 13,
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(8),
+        child: ColoredBox(
+          color: cs.border,
+          child: Row(
+            children: [
+              for (var i = 0; i < values.length; i++)
+                if (values[i] > 0)
+                  Expanded(
+                    flex: ((values[i] / sum) * 1000).round().clamp(1, 1000),
+                    child: GestureDetector(
+                      onTap: () => onSelected(i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        color: colors[i].withValues(
+                          alpha: selected < 0 || selected == i ? 1 : 0.48,
+                        ),
+                        margin: const EdgeInsets.only(right: 1),
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1112,7 +1784,14 @@ class _PctRow extends StatelessWidget {
 class _DetailEntryTile extends ConsumerStatefulWidget {
   final Entry entry;
   final String date;
-  const _DetailEntryTile({required this.entry, required this.date});
+  final bool atTable;
+
+  const _DetailEntryTile({
+    super.key,
+    required this.entry,
+    required this.date,
+    required this.atTable,
+  });
 
   @override
   ConsumerState<_DetailEntryTile> createState() => _DetailEntryTileState();
@@ -1151,9 +1830,15 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
     }
   }
 
+  void _edit() {
+    _close();
+    showEditEntrySheet(context, ref, widget.entry, widget.date);
+  }
+
   Future<void> _delete() async {
     _close();
     final cs = AppColorScheme.of(context);
+    final deleteColor = widget.atTable ? cs.kcalColor : AppColors.danger;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -1169,8 +1854,7 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
                   style: TextStyle(color: cs.textMuted))),
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Delete',
-                  style: TextStyle(color: AppColors.danger))),
+              child: Text('Delete', style: TextStyle(color: deleteColor))),
         ],
       ),
     );
@@ -1202,37 +1886,61 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
         if (d.delta.dx < -4 && !_open) _toggle();
         if (d.delta.dx > 4 && _open) _toggle();
       },
-      onTap: _close,
+      onTap: () {
+        if (_open || !widget.atTable) {
+          _close();
+        } else {
+          showEditEntrySheet(context, ref, widget.entry, widget.date);
+        }
+      },
       child: AnimatedBuilder(
         animation: _slideAnim,
         builder: (_, __) {
           final offset = -_revealWidth * _slideAnim.value;
           return Stack(
             children: [
-              Positioned(
-                right: 0, top: 0, bottom: 0,
-                child: _MorphButtons(
-                  progress: _slideAnim.value,
-                  onEdit: () {
-                    _close();
-                    showEditEntrySheet(
-                        context, ref, widget.entry, widget.date);
-                  },
-                  onDelete: _delete,
+              if (_slideAnim.value > 0)
+                Positioned(
+                  right: 0,
+                  top: 0,
+                  bottom: 0,
+                  width: widget.atTable ? _revealWidth : null,
+                  child: IgnorePointer(
+                    ignoring: !_slideAnim.isCompleted,
+                    child: ExcludeSemantics(
+                      excluding: !_slideAnim.isCompleted,
+                      child: widget.atTable
+                          ? Opacity(
+                              opacity: _slideAnim.value,
+                              child: AtTableSwipeActions(
+                                onEdit: _edit,
+                                onDelete: _delete,
+                              ),
+                            )
+                          : _MorphButtons(
+                              progress: _slideAnim.value,
+                              onEdit: _edit,
+                              onDelete: _delete,
+                            ),
+                    ),
+                  ),
                 ),
-              ),
               Transform.translate(
                 offset: Offset(offset, 0),
                 child: Container(
                   color: cs.card,
+                  constraints: widget.atTable
+                      ? const BoxConstraints(minHeight: 56)
+                      : null,
                   padding: const EdgeInsets.symmetric(
                       horizontal: 16, vertical: 10),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Category emoji
-                      Text(emoji,
-                          style: const TextStyle(fontSize: 22)),
+                      if (widget.atTable)
+                        AtTableFoodMark(category: food?.category, size: 36)
+                      else
+                        Text(emoji, style: const TextStyle(fontSize: 22)),
                       const SizedBox(width: 12),
                       // Name + qty + macro chips
                       Expanded(
@@ -1263,13 +1971,13 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
                                     cs.kcalColor),
                                 const SizedBox(width: 5),
                                 _MC('P', macros.protein.round(),
-                                    AppColors.protein, 'g'),
+                                    cs.proteinColor, 'g'),
                                 const SizedBox(width: 5),
                                 _MC('C', macros.carbs.round(),
-                                    AppColors.carbs, 'g'),
+                                    cs.carbsColor, 'g'),
                                 const SizedBox(width: 5),
                                 _MC('F', macros.fat.round(),
-                                    AppColors.fat, 'g'),
+                                    cs.fatColor, 'g'),
                               ],
                             ),
                           ],

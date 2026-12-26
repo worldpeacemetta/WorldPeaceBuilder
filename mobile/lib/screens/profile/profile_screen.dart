@@ -9,6 +9,8 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/app_brand.dart';
+import '../../core/constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/badges_provider.dart';
 import '../../providers/entries_provider.dart';
@@ -16,7 +18,10 @@ import '../../providers/foods_provider.dart';
 import '../../providers/log_history_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme.dart';
+import '../../widgets/at_table.dart';
+import '../../widgets/agent_connections_sheet.dart';
 import '../../widgets/weekly_report_sheet.dart';
+import 'profile_appearance.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -136,7 +141,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   // ── Bottom sheet ──────────────────────────────────────────────────────────
 
-  void _showAvatarSheet() {
+  void _showAvatarSheet(BuildContext context) {
     final cs = Theme.of(context).extension<AppColorScheme>()!;
     showModalBottomSheet(
       context: context,
@@ -199,14 +204,30 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = AppColorScheme.of(context);
     final user = ref.watch(currentUserProvider);
+    return ProfileAppearance(
+      builder: (context, atTable) => _buildProfile(context, atTable, user),
+    );
+  }
 
-    final displayName = user?.userMetadata?['display_username'] as String? ??
-        user?.email?.split('@').first ??
-        'User';
+  Widget _buildProfile(BuildContext context, bool atTable, User? user) {
+    final cs = AppColorScheme.of(context);
+
+    final name = (user?.userMetadata?['display_username'] as String?)?.trim();
+    final displayName = name != null && name.isNotEmpty
+        ? name
+        : user?.email?.split('@').first ?? 'User';
     final email = user?.email ?? '';
-    final initial = displayName.substring(0, 1).toUpperCase();
+    final initial = displayName.isEmpty
+        ? 'U'
+        : String.fromCharCode(displayName.runes.first).toUpperCase();
+
+    if (atTable) {
+      return Consumer(
+        builder: (context, tableRef, _) =>
+            _buildAtTableProfile(context, tableRef, displayName, email, initial),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -221,7 +242,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               children: [
                 GestureDetector(
-                  onTap: _uploading ? null : _showAvatarSheet,
+                  onTap: _uploading ? null : () => _showAvatarSheet(context),
                   child: Stack(
                     children: [
                       // Avatar circle
@@ -348,6 +369,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 title: 'Weekly Reports',
                 subtitle: 'Insights & history from past weeks',
                 onTap: () => showWeeklyReportsListSheet(context, ref),
+              ),
+              _CategoryRow(
+                icon: Icons.link_rounded,
+                iconColor: AppColors.protein,
+                iconBg: AppColors.protein.withValues(alpha: 0.12),
+                title: 'AI connections',
+                subtitle: 'Read-only access for AI agents',
+                onTap: () => showAgentConnectionsSheet(context, atTable: false),
                 isLast: true,
               ),
             ],
@@ -369,6 +398,197 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 32),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAtTableProfile(
+    BuildContext context,
+    WidgetRef tableRef,
+    String name,
+    String email,
+    String initial,
+  ) {
+    final colors = AppColorScheme.of(context);
+    final settings = tableRef.watch(settingsProvider);
+    final earnedBadges = tableRef.watch(earnedBadgeCountProvider);
+
+    _CategoryRow row({
+      required IconData icon,
+      required Color ink,
+      required String title,
+      required String subtitle,
+      required VoidCallback onTap,
+      bool isLast = false,
+    }) => _CategoryRow(
+      icon: icon,
+      iconColor: ink,
+      iconBg: Color.alphaBlend(ink.withValues(alpha: 0.1), colors.bg),
+      title: title,
+      subtitle: subtitle,
+      onTap: onTap,
+      isLast: isLast,
+      atTable: true,
+    );
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(appName, style: AtTable.display(context, 28)),
+        titleSpacing: 20,
+      ),
+      body: ListView(
+        key: const PageStorageKey('at-table-profile-scroll'),
+        padding: EdgeInsets.fromLTRB(20, 7, 20,
+            24 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          Text('My profile.', style: AtTable.display(context, 54)),
+          const SizedBox(height: 17),
+          Material(
+            color: colors.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: colors.border),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Semantics(
+                    button: true,
+                    label: 'Change profile photo',
+                    child: InkWell(
+                      onTap: _uploading ? null : () => _showAvatarSheet(context),
+                      customBorder: const CircleBorder(),
+                      child: SizedBox.square(
+                        dimension: 68,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: CircleAvatar(
+                                backgroundColor: colors.bg,
+                                child: ClipOval(
+                                  child: _uploading
+                                      ? const SizedBox.square(
+                                          dimension: 22,
+                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                        )
+                                      : _avatarUrl == null
+                                          ? Center(child: Text(initial, style: AtTable.display(context, 43)))
+                                          : Image.network(
+                                              _avatarUrl!,
+                                              width: 68,
+                                              height: 68,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (_, __, ___) => Center(
+                                                child: Text(initial, style: AtTable.display(context, 43)),
+                                              ),
+                                            ),
+                                ),
+                              ),
+                            ),
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: CircleAvatar(
+                                radius: 11,
+                                backgroundColor: Theme.of(context).colorScheme.primary,
+                                foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                                child: const Icon(Icons.camera_alt_outlined, size: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 13),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(name, style: AtTable.display(context, 37)),
+                        if (email.isNotEmpty) ...[
+                          const SizedBox(height: 5),
+                          Text(
+                            email,
+                            style: TextStyle(color: colors.textMuted, fontSize: 12),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 21),
+          const ProfileSectionLabel('Your settings', atTable: true),
+          _CategoryCard(
+            rows: [
+              row(
+                icon: Icons.track_changes_outlined,
+                ink: colors.kcalColor,
+                title: 'Daily Goals',
+                subtitle: '${setupModeLabels[settings.setupMode] ?? settings.setupMode} · ${AtTable.number(settings.activeGoals.kcal)} kcal target',
+                onTap: () => context.push('/profile/goals'),
+              ),
+              row(
+                icon: Icons.monitor_weight_outlined,
+                ink: colors.proteinColor,
+                title: 'Body Stats',
+                subtitle: 'Measurements & activity',
+                onTap: () => context.push('/profile/stats'),
+              ),
+              row(
+                icon: Icons.settings_outlined,
+                ink: colors.carbsColor,
+                title: 'General',
+                subtitle: 'Account, appearance & language',
+                onTap: () => context.push('/profile/general'),
+                isLast: true,
+              ),
+            ],
+          ),
+          const SizedBox(height: 21),
+          const ProfileSectionLabel('Your progress', atTable: true),
+          _CategoryCard(
+            rows: [
+              row(
+                icon: Icons.emoji_events_outlined,
+                ink: colors.fatColor,
+                title: 'Achievements',
+                subtitle: earnedBadges > 0
+                    ? '$earnedBadges ${earnedBadges == 1 ? 'badge' : 'badges'} unlocked'
+                    : 'Badges & milestones',
+                onTap: () => context.push('/badges'),
+              ),
+              row(
+                icon: Icons.bar_chart_outlined,
+                ink: colors.kcalColor,
+                title: 'Weekly Reports',
+                subtitle: 'Insights & history from past weeks',
+                onTap: () => showWeeklyReportsListSheet(context, ref),
+              ),
+              row(
+                icon: Icons.link_rounded,
+                ink: colors.proteinColor,
+                title: 'AI connections',
+                subtitle: 'Read-only access for AI agents',
+                onTap: () => showAgentConnectionsSheet(context, atTable: true),
+                isLast: true,
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: () => _confirmSignOut(context),
+              icon: const Icon(Icons.logout, size: 19),
+              label: const Text('Sign Out'),
+            ),
+          ),
         ],
       ),
     );
@@ -738,6 +958,7 @@ class _CategoryRow extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.isLast = false,
+    this.atTable = false,
   });
 
   final IconData icon;
@@ -747,6 +968,7 @@ class _CategoryRow extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
   final bool isLast;
+  final bool atTable;
 
   @override
   Widget build(BuildContext context) {
@@ -758,7 +980,7 @@ class _CategoryRow extends StatelessWidget {
             bottom: isLast ? const Radius.circular(16) : Radius.zero,
           ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: EdgeInsets.symmetric(horizontal: atTable ? 13 : 16, vertical: atTable ? 10 : 14),
             child: Row(
               children: [
                 Container(
@@ -777,7 +999,7 @@ class _CategoryRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
+                        style: atTable ? AtTable.display(context, 27) : TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: AppColorScheme.of(context).textPrimary,

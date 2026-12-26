@@ -6,17 +6,30 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/badge.dart';
 import '../providers/badges_provider.dart';
+import '../theme.dart';
+import 'at_table.dart';
+import 'at_table_badge.dart';
 import 'badge_widget.dart';
 
 // ---------------------------------------------------------------------------
 // Public helper — call this from a ref.listen to show the popup.
 // ---------------------------------------------------------------------------
-void showBadgeUnlockDialog(BuildContext context, BadgeDef def) {
+void showBadgeUnlockDialog(
+  BuildContext context,
+  BadgeDef def, {
+  bool atTable = false,
+}) {
+  final theme = Theme.of(context);
   showGeneralDialog(
     context: context,
     barrierDismissible: false,
     barrierColor: Colors.black54,
-    pageBuilder: (ctx, _, __) => _BadgeUnlockDialog(def: def),
+    pageBuilder: (ctx, _, __) {
+      final dialog = _BadgeUnlockDialog(def: def, atTable: atTable);
+      return atTable
+          ? Theme(data: AtTable.theme(theme), child: dialog)
+          : dialog;
+    },
     transitionBuilder: (ctx, anim, _, child) {
       final curve = CurvedAnimation(parent: anim, curve: Curves.elasticOut);
       return ScaleTransition(scale: curve, child: child);
@@ -29,7 +42,8 @@ void showBadgeUnlockDialog(BuildContext context, BadgeDef def) {
 // Dialog widget
 // ---------------------------------------------------------------------------
 class _BadgeUnlockDialog extends ConsumerStatefulWidget {
-  const _BadgeUnlockDialog({required this.def});
+  const _BadgeUnlockDialog({required this.def, required this.atTable});
+  final bool atTable;
   final BadgeDef def;
 
   @override
@@ -60,10 +74,126 @@ class _BadgeUnlockDialogState extends ConsumerState<_BadgeUnlockDialog>
     Navigator.of(context).pop();
   }
 
+  Widget _atTableCard(BuildContext context, String username) {
+    final cs = AppColorScheme.of(context);
+    final accent = AtTableBadge.accentFor(widget.def, context);
+    return SafeArea(
+      minimum: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 350),
+        child: Card(
+          color: cs.card,
+          elevation: 8,
+          shadowColor: const Color(0x350E0704),
+          margin: EdgeInsets.zero,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(26),
+            side: BorderSide(color: cs.border),
+          ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(19, 17, 19, 18),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Color.alphaBlend(
+                      accent.withValues(alpha: 0.12),
+                      cs.card,
+                    ),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    child: Text(
+                      'New badge unlocked',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: accent,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 15),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 12,
+                    horizontal: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: cs.bg,
+                    border: Border.all(color: cs.border),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Center(
+                    child: AtTableBadge(def: widget.def, size: 117),
+                  ),
+                ),
+                const SizedBox(height: 13),
+                Text(
+                  widget.def.name,
+                  style: AtTable.display(context, 38),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  widget.def.category,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: accent,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Congrats, $username! ${widget.def.desc}.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: cs.textMuted,
+                    fontSize: 13,
+                    height: 1.35,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: _dismiss,
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(46),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    child: const Text('Continue'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final username = Supabase.instance.client.auth.currentUser
-            ?.userMetadata?['display_username'] as String? ??
+    final username =
+        Supabase
+                .instance
+                .client
+                .auth
+                .currentUser
+                ?.userMetadata?['display_username']
+            as String? ??
         'there';
 
     return Center(
@@ -78,108 +208,109 @@ class _BadgeUnlockDialogState extends ConsumerState<_BadgeUnlockDialog>
               builder: (_, __) =>
                   _ConfettiPainterWidget(progress: _confettiCtrl.value),
             ),
-            // Card
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 32),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(24),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.18),
-                    blurRadius: 32,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Text(
-                      'New badge unlocked',
-                      style: TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF1A1A2E),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Congrats, $username! ${widget.def.desc}.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: Color(0xFF555577),
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    // Glow + badge
-                    Container(
-                      width: 140,
-                      height: 140,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: widget.def.colorStart.withValues(alpha: 0.35),
-                            blurRadius: 40,
-                            spreadRadius: 12,
-                          ),
-                        ],
-                      ),
-                      child: Center(
-                        child: BadgeWidget(def: widget.def, size: 100),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      widget.def.name,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF1A1A2E),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      widget.def.category,
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: Color(0xFF888899),
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-                    SizedBox(
-                      width: double.infinity,
-                      child: FilledButton(
-                        onPressed: _dismiss,
-                        style: FilledButton.styleFrom(
-                          backgroundColor: const Color(0xFF2E7D5E),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const Text(
-                          'Continue',
-                          style: TextStyle(
-                              fontSize: 16, fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+            if (widget.atTable)
+              _atTableCard(context, username)
+            else
+              _classicCard(username),
           ],
         ),
       ),
     );
   }
+
+  Widget _classicCard(String username) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 32),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      boxShadow: [
+        BoxShadow(
+          color: Colors.black.withValues(alpha: 0.18),
+          blurRadius: 32,
+          offset: const Offset(0, 8),
+        ),
+      ],
+    ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'New badge unlocked',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF1A1A2E),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'Congrats, $username! ${widget.def.desc}.',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 15,
+              color: Color(0xFF555577),
+              height: 1.4,
+            ),
+          ),
+          const SizedBox(height: 28),
+          // Glow + badge
+          Container(
+            width: 140,
+            height: 140,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: widget.def.colorStart.withValues(alpha: 0.35),
+                  blurRadius: 40,
+                  spreadRadius: 12,
+                ),
+              ],
+            ),
+            child: Center(child: BadgeWidget(def: widget.def, size: 100)),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            widget.def.name,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1A1A2E),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            widget.def.category,
+            style: const TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w500,
+              color: Color(0xFF888899),
+            ),
+          ),
+          const SizedBox(height: 28),
+          SizedBox(
+            width: double.infinity,
+            child: FilledButton(
+              onPressed: _dismiss,
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFF2E7D5E),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              child: const Text(
+                'Continue',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -194,7 +325,10 @@ class _ConfettiPainterWidget extends StatelessWidget {
     return SizedBox(
       width: 380,
       height: 520,
-      child: CustomPaint(painter: _ConfettiPainter(progress)),
+      child: CustomPaint(
+        key: const ValueKey('badge-unlock-confetti'),
+        painter: _ConfettiPainter(progress),
+      ),
     );
   }
 }
@@ -215,9 +349,14 @@ class _ConfettiPainter extends CustomPainter {
   });
 
   static const _colors = [
-    Color(0xFFE91E63), Color(0xFF2196F3), Color(0xFF4CAF50),
-    Color(0xFFFF9800), Color(0xFF9C27B0), Color(0xFF00BCD4),
-    Color(0xFFFFEB3B), Color(0xFFFF5722),
+    Color(0xFFE91E63),
+    Color(0xFF2196F3),
+    Color(0xFF4CAF50),
+    Color(0xFFFF9800),
+    Color(0xFF9C27B0),
+    Color(0xFF00BCD4),
+    Color(0xFFFFEB3B),
+    Color(0xFFFF5722),
   ];
 
   @override
@@ -237,7 +376,11 @@ class _ConfettiPainter extends CustomPainter {
       canvas.translate(x, y);
       canvas.rotate(rot);
       canvas.drawRect(
-        Rect.fromCenter(center: Offset.zero, width: p.size.width, height: p.size.height),
+        Rect.fromCenter(
+          center: Offset.zero,
+          width: p.size.width,
+          height: p.size.height,
+        ),
         Paint()..color = p.color.withValues(alpha: alpha),
       );
       canvas.restore();

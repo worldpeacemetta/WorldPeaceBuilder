@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -7,6 +7,7 @@ import 'providers/auth_provider.dart';
 import 'screens/auth_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/onboarding/onboarding_screen.dart';
+import 'screens/food_saved_preview.dart';
 import 'screens/daily_log/log_history_screen.dart';
 import 'screens/daily_log/day_detail_screen.dart';
 import 'screens/dashboard/dashboard_screen.dart';
@@ -24,6 +25,13 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/dashboard',
     refreshListenable: authNotifier,
     redirect: (context, state) {
+      if (kDebugMode &&
+          const {
+            '/preview/onboarding',
+            '/preview/food-saved',
+          }.contains(state.matchedLocation)) {
+        return null;
+      }
       final session = Supabase.instance.client.auth.currentSession;
       final isLoggedIn = session != null;
       final isAuthRoute = state.matchedLocation == '/auth';
@@ -41,6 +49,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      if (kDebugMode)
+        GoRoute(
+          path: '/preview/onboarding',
+          builder: (context, state) => const OnboardingScreen.preview(),
+        ),
+      if (kDebugMode)
+        GoRoute(
+          path: '/preview/food-saved',
+          builder: (context, state) => const FoodSavedPreview(),
+        ),
       GoRoute(
         path: '/auth',
         builder: (context, state) => const AuthScreen(),

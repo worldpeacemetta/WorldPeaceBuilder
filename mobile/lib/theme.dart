@@ -34,6 +34,9 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     required this.textMuted,
     required this.kcalColor,
     required this.smartInsightColor,
+    this.proteinColor = AppColors.protein,
+    this.carbsColor = AppColors.carbs,
+    this.fatColor = AppColors.fat,
   });
 
   final Color bg;
@@ -46,6 +49,16 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
   final Color kcalColor;
   /// Smart Insight icon colour — dark: lavender (kcal), light: teal mist (protein).
   final Color smartInsightColor;
+  final Color proteinColor;
+  final Color carbsColor;
+  final Color fatColor;
+
+  Color macroColor(String key) => switch (key) {
+    'protein' => proteinColor,
+    'carbs' => carbsColor,
+    'fat' => fatColor,
+    _ => kcalColor,
+  };
 
   static AppColorScheme of(BuildContext context) =>
       Theme.of(context).extension<AppColorScheme>()!;
@@ -79,6 +92,9 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
     Color? textMuted,
     Color? kcalColor,
     Color? smartInsightColor,
+    Color? proteinColor,
+    Color? carbsColor,
+    Color? fatColor,
   }) =>
       AppColorScheme(
         bg: bg ?? this.bg,
@@ -88,6 +104,9 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
         textMuted: textMuted ?? this.textMuted,
         kcalColor: kcalColor ?? this.kcalColor,
         smartInsightColor: smartInsightColor ?? this.smartInsightColor,
+        proteinColor: proteinColor ?? this.proteinColor,
+        carbsColor: carbsColor ?? this.carbsColor,
+        fatColor: fatColor ?? this.fatColor,
       );
 
   @override
@@ -101,6 +120,9 @@ class AppColorScheme extends ThemeExtension<AppColorScheme> {
       textMuted: Color.lerp(textMuted, other.textMuted, t)!,
       kcalColor: Color.lerp(kcalColor, other.kcalColor, t)!,
       smartInsightColor: Color.lerp(smartInsightColor, other.smartInsightColor, t)!,
+      proteinColor: Color.lerp(proteinColor, other.proteinColor, t)!,
+      carbsColor: Color.lerp(carbsColor, other.carbsColor, t)!,
+      fatColor: Color.lerp(fatColor, other.fatColor, t)!,
     );
   }
 }

@@ -6,9 +6,13 @@ import '../core/utils.dart';
 import '../models/food.dart';
 import '../providers/date_provider.dart';
 import '../providers/foods_provider.dart';
+import '../providers/visual_style_provider.dart';
 import '../theme.dart';
 import 'add_entry_sheet.dart';
 import 'add_recipe_sheet.dart';
+import 'at_table_commit_button.dart';
+import 'at_table.dart';
+import 'food_detail/at_table_food_mark.dart';
 import 'barcode_scanner_sheet.dart';
 import 'food_saved_sheet.dart';
 
@@ -17,19 +21,28 @@ void showAddFoodSheet(
   WidgetRef ref, {
   Food? existing,
   Map<String, dynamic>? scannedData,
+  bool startWithRecipe = false,
+  String? logDate,
+  ValueChanged<Food>? onFoodCreated,
 }) {
+  final container = ProviderScope.containerOf(context);
+  final atTable = ref.read(visualStyleProvider) == VisualStyle.atTable;
   showModalBottomSheet(
     context: context,
+    useRootNavigator: atTable,
     isScrollControlled: true,
     backgroundColor: Theme.of(context).extension<AppColorScheme>()!.card,
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
     ),
     builder: (ctx) => ProviderScope(
-      parent: ProviderScope.containerOf(context),
+      parent: container,
       child: _AddFoodSheet(
         existing: existing,
         scannedData: scannedData,
+        startWithRecipe: startWithRecipe,
+        logDate: logDate,
+        onFoodCreated: onFoodCreated,
         parentContext: context,
         parentRef: ref,
       ),
@@ -41,11 +54,17 @@ class _AddFoodSheet extends ConsumerStatefulWidget {
   const _AddFoodSheet({
     this.existing,
     this.scannedData,
+    required this.startWithRecipe,
+    this.logDate,
+    this.onFoodCreated,
     required this.parentContext,
     required this.parentRef,
   });
   final Food? existing;
   final Map<String, dynamic>? scannedData;
+  final bool startWithRecipe;
+  final String? logDate;
+  final ValueChanged<Food>? onFoodCreated;
   final BuildContext parentContext;
   final WidgetRef parentRef;
 
@@ -64,7 +83,15 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
   late String _unit;
   late String? _category;
   bool _saving = false;
-  bool _scanned = false; // true after a successful barcode scan
+  bool _confirmed = false;
+  bool _scanned = false;
+  final _scannedPer100g = <TextEditingController, double?>{};
+
+  bool get _convertsServing => _scannedPer100g.isNotEmpty;
+  double? get _servingGrams {
+    final grams = _parseDecimal(_servingCtrl.text);
+    return grams != null && grams > 0 ? grams : null;
+  }
   String _tab = 'food';  // 'food' | 'recipe'  (new-food mode only)
 
   @override
@@ -72,17 +99,18 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
     super.initState();
     final f = widget.existing;
     final s = widget.scannedData;
+    if (f == null && s == null && widget.startWithRecipe) _tab = 'recipe';
     _nameCtrl    = TextEditingController(text: f?.name    ?? (s?['name']    as String?) ?? '');
     _brandCtrl   = TextEditingController(text: f?.brand   ?? (s?['brand']   as String?) ?? '');
-    _kcalCtrl    = TextEditingController(text: f != null ? f.kcal.round().toString()    : ((s?['kcal']    as num?)?.round().toString() ?? ''));
-    _proteinCtrl = TextEditingController(text: f != null ? f.protein.round().toString() : ((s?['protein'] as num?)?.round().toString() ?? ''));
-    _carbsCtrl   = TextEditingController(text: f != null ? f.carbs.round().toString()   : ((s?['carbs']   as num?)?.round().toString() ?? ''));
-    _fatCtrl     = TextEditingController(text: f != null ? f.fat.round().toString()     : ((s?['fat']     as num?)?.round().toString() ?? ''));
+    _kcalCtrl = TextEditingController(text: _formatMacro(f?.kcal));
+    _proteinCtrl = TextEditingController(text: _formatMacro(f?.protein));
+    _carbsCtrl = TextEditingController(text: _formatMacro(f?.carbs));
+    _fatCtrl = TextEditingController(text: _formatMacro(f?.fat));
     _servingCtrl = TextEditingController(text: f?.servingSize?.toString() ?? '');
-    _unit     = f?.unit ?? 'per100g';
+    _unit = f?.unit ?? 'per100g';
     final cat = f?.category;
     _category = (cat != null && foodCategories.contains(cat)) ? cat : null;
-    if (s != null) _scanned = true;
+    if (s != null && f == null) _applyScan(s);
   }
 
   @override
@@ -94,17 +122,59 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
     super.dispose();
   }
 
+  static double? _parseDecimal(String input) {
+    final value = double.tryParse(input.trim().replaceAll(',', '.'));
+    return value != null && value.isFinite ? value : null;
+  }
+
+  static String _formatMacro(num? value) => value?.toStringAsFixed(2) ?? '';
+
+  void _applyScan(Map<String, dynamic> result) {
+    _nameCtrl.text = result['name'] as String? ?? '';
+    _brandCtrl.text = result['brand'] as String? ?? '';
+    _unit = result['unit'] as String? ?? 'per100g';
+    _scanned = true;
+    final values = {
+      _kcalCtrl: (result['kcal'] as num?)?.toDouble(),
+      _proteinCtrl: (result['protein'] as num?)?.toDouble(),
+      _carbsCtrl: (result['carbs'] as num?)?.toDouble(),
+      _fatCtrl: (result['fat'] as num?)?.toDouble(),
+    };
+    _scannedPer100g.clear();
+    if (_unit == 'per100g') {
+      _scannedPer100g.addAll(values);
+      _servingCtrl.clear();
+    }
+    for (final entry in values.entries) {
+      entry.key.text = _formatMacro(entry.value);
+    }
+  }
+
+  void _refreshScannedMacros() {
+    final grams = _unit == 'perServing' ? _servingGrams : 100.0;
+    for (final entry in _scannedPer100g.entries) {
+      final per100g = entry.value;
+      entry.key.text = _formatMacro(
+        grams == null || per100g == null ? null : per100g * (grams / 100),
+      );
+    }
+  }
+
   Future<void> _save() async {
-    if (_nameCtrl.text.trim().isEmpty) return;
+    if (_saving ||
+        _nameCtrl.text.trim().isEmpty ||
+        (_convertsServing && _unit == 'perServing' && _servingGrams == null)) {
+      return;
+    }
 
     // Duplicate check — only for new foods, not edits
     if (widget.existing == null) {
       final name = _normalizeFoodName(_nameCtrl.text);
       final brand = _brandCtrl.text.trim().toLowerCase();
-      final kcal    = double.tryParse(_kcalCtrl.text)    ?? 0;
-      final protein = double.tryParse(_proteinCtrl.text) ?? 0;
-      final carbs   = double.tryParse(_carbsCtrl.text)   ?? 0;
-      final fat     = double.tryParse(_fatCtrl.text)     ?? 0;
+      final kcal    = _parseDecimal(_kcalCtrl.text)    ?? 0;
+      final protein = _parseDecimal(_proteinCtrl.text) ?? 0;
+      final carbs   = _parseDecimal(_carbsCtrl.text)   ?? 0;
+      final fat     = _parseDecimal(_fatCtrl.text)     ?? 0;
       final allFoods = ref.read(foodListProvider);
 
       // Trigger on: name ≥75% similar, OR name >50% similar + macros ≥95% match
@@ -148,7 +218,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
             ],
           ),
         );
-        if (confirm != true) return;
+        if (confirm != true || !mounted) return;
       }
     }
 
@@ -158,22 +228,32 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
       'name': _nameCtrl.text.trim(),
       'brand': _brandCtrl.text.trim().isEmpty ? null : _brandCtrl.text.trim(),
       'unit': _unit,
-      'serving_size': double.tryParse(_servingCtrl.text),
-      'kcal': double.tryParse(_kcalCtrl.text) ?? 0,
-      'protein': double.tryParse(_proteinCtrl.text) ?? 0,
-      'carbs': double.tryParse(_carbsCtrl.text) ?? 0,
-      'fat': double.tryParse(_fatCtrl.text) ?? 0,
+      'serving_size': _unit == 'perServing' ? _servingGrams : null,
+      'kcal': _parseDecimal(_kcalCtrl.text) ?? 0,
+      'protein': _parseDecimal(_proteinCtrl.text) ?? 0,
+      'carbs': _parseDecimal(_carbsCtrl.text) ?? 0,
+      'fat': _parseDecimal(_fatCtrl.text) ?? 0,
       'category': _category,
     };
 
     final parentCtx = widget.parentContext;
-    final parentRef = widget.parentRef;
 
     if (widget.existing != null) {
-      final ok = await ref.read(foodsProvider.notifier).updateFood(widget.existing!.id, data);
-      if (mounted) {
-        Navigator.pop(context);
-        if (!ok) {
+      final atTable = ref.read(visualStyleProvider) == VisualStyle.atTable;
+      final ok = await ref
+          .read(foodsProvider.notifier)
+          .updateFood(widget.existing!.id, data);
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      if (atTable && ok) {
+        FocusScope.of(context).unfocus();
+        setState(() => _confirmed = true);
+        await Future<void>.delayed(atTableConfirmationDuration);
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      }
+      if (!atTable || ok) Navigator.pop(context);
+      if (!ok) {
+        if (atTable) setState(() => _saving = false);
+        if (parentCtx.mounted) {
           ScaffoldMessenger.of(parentCtx).showSnackBar(
             const SnackBar(content: Text('Failed to save food')),
           );
@@ -181,43 +261,44 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
       }
     } else {
       final newFood = await ref.read(foodsProvider.notifier).addFood(data);
-      if (mounted) {
+      if (mounted && parentCtx.mounted) {
         Navigator.pop(context);
         if (newFood == null) {
           ScaffoldMessenger.of(parentCtx).showSnackBar(
             const SnackBar(content: Text('Failed to save food')),
           );
         } else {
-          // Show animated confirmation sheet with Log Now option
-          final logNow = await showFoodSavedSheet(parentCtx, newFood);
-          if (logNow) {
-            final date = todayISO();
-            setAllDates(parentRef, date);
-            showAddEntrySheet(parentCtx, parentRef, date, preselectedFood: newFood);
-          }
+          await _afterCreate(newFood);
         }
       }
     }
   }
 
-  Future<void> _scanBarcode() async {
-    final result = await showModalBottomSheet<Map<String, dynamic>>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const BarcodeScannerSheet(),
+  Future<void> _afterCreate(Food food) async {
+    final onFoodCreated = widget.onFoodCreated;
+    final parent = widget.parentContext;
+    final parentRef = widget.parentRef;
+    final date = widget.logDate ?? todayISO();
+    if (!parent.mounted) return;
+    final logNow = await showFoodSavedSheet(
+      parent,
+      food,
+      atTable: parentRef.read(visualStyleProvider) == VisualStyle.atTable,
+      returnToLog: onFoodCreated != null,
     );
+    if (!parent.mounted) return;
+    if (onFoodCreated != null) {
+      onFoodCreated(food);
+    } else if (logNow) {
+      setAllDates(parentRef, date);
+      showAddEntrySheet(parent, parentRef, date, preselectedFood: food);
+    }
+  }
+
+  Future<void> _scanBarcode() async {
+    final result = await showBarcodeScannerSheet(context);
     if (result == null || !mounted) return;
-    setState(() {
-      _nameCtrl.text    = result['name'] as String? ?? '';
-      _brandCtrl.text   = result['brand'] as String? ?? '';
-      _kcalCtrl.text    = (result['kcal'] as num?)?.round().toString() ?? '';
-      _proteinCtrl.text = (result['protein'] as num?)?.round().toString() ?? '';
-      _carbsCtrl.text   = (result['carbs'] as num?)?.round().toString() ?? '';
-      _fatCtrl.text     = (result['fat'] as num?)?.round().toString() ?? '';
-      _unit             = (result['unit'] as String?) ?? 'per100g';
-      _scanned          = true;
-    });
+    setState(() => _applyScan(result));
   }
 
   @override
@@ -225,6 +306,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
     final cs = AppColorScheme.of(context);
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     final isEdit = widget.existing != null;
+    final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottom),
@@ -250,14 +332,17 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
               padding: const EdgeInsets.fromLTRB(16, 4, 8, 4),
               child: Row(
                 children: [
-                  Text(
-                    isEdit
-                        ? (widget.existing!.isRecipe ? 'Edit Recipe' : 'Edit Food')
-                        : (_tab == 'recipe' ? 'New Recipe' : 'New Food'),
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(fontWeight: FontWeight.w700),
+                  Expanded(
+                    child: Text(
+                      isEdit
+                          ? (widget.existing!.isRecipe ? 'Edit Recipe' : 'Edit Food')
+                          : (_tab == 'recipe' ? 'New Recipe' : 'New Food'),
+                      style: atTable
+                          ? AtTable.display(context, 34)
+                          : Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
                   ),
-                  const Spacer(),
                   TextButton(
                     onPressed: Navigator.of(context).pop,
                     child: const Text('Cancel'),
@@ -281,7 +366,7 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
             Expanded(
               child: ListView(
                 controller: scrollCtrl,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: EdgeInsets.fromLTRB(16, atTable ? 9 : 0, 16, 0),
                 children: [
                   // ── Recipe edit form ──────────────────────────────────
                   if (isEdit && widget.existing!.isRecipe) ...[
@@ -292,17 +377,10 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
                   // ── Recipe creation form ──────────────────────────────
                   ] else if (!isEdit && _tab == 'recipe') ...[
                     AddRecipeForm(
-                      onSaved: (food) async {
+                      onSaved: (food) {
+                        if (!mounted) return;
                         Navigator.of(context).pop();
-                        final logNow = await showFoodSavedSheet(
-                            widget.parentContext, food);
-                        if (logNow) {
-                          final date = todayISO();
-                          setAllDates(widget.parentRef, date);
-                          showAddEntrySheet(
-                              widget.parentContext, widget.parentRef, date,
-                              preselectedFood: food);
-                        }
+                        _afterCreate(food);
                       },
                     ),
                   ] else ...[
@@ -341,12 +419,23 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
                       ButtonSegment(value: 'perServing', label: Text('Per serving')),
                     ],
                     selected: {_unit},
-                    onSelectionChanged: (v) => setState(() => _unit = v.first),
+                    onSelectionChanged: (selection) {
+                      setState(() {
+                        _unit = selection.first;
+                        _refreshScannedMacros();
+                      });
+                    },
                   ),
                   if (_unit == 'perServing') ...[
                     const SizedBox(height: 12),
                     _field('Serving size (g)', _servingCtrl,
-                        keyboardType: TextInputType.number),
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        onChanged: _convertsServing
+                            ? (_) => setState(_refreshScannedMacros)
+                            : null,
+                        helperText: _convertsServing
+                            ? 'Enter grams to calculate macros per serving.'
+                            : null),
                   ],
                   const SizedBox(height: 16),
 
@@ -354,38 +443,70 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
                     children: [
                       Expanded(child: _macroField('Calories', _kcalCtrl, AppColorScheme.of(context).kcalColor, 'kcal')),
                       const SizedBox(width: 10),
-                      Expanded(child: _macroField('Protein', _proteinCtrl, AppColors.protein, 'g')),
+                      Expanded(child: _macroField('Protein', _proteinCtrl, cs.proteinColor, 'g')),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(child: _macroField('Carbs', _carbsCtrl, AppColors.carbs, 'g')),
+                      Expanded(child: _macroField('Carbs', _carbsCtrl, cs.carbsColor, 'g')),
                       const SizedBox(width: 10),
-                      Expanded(child: _macroField('Fat', _fatCtrl, AppColors.fat, 'g')),
+                      Expanded(child: _macroField('Fat', _fatCtrl, cs.fatColor, 'g')),
                     ],
                   ),
                   const SizedBox(height: 16),
 
                   DropdownButtonFormField<String?>(
                     value: _category,
+                    isExpanded: atTable,
                     decoration: const InputDecoration(labelText: 'Category (optional)'),
                     items: [
                       const DropdownMenuItem<String?>(value: null, child: Text('— None —')),
                       ...foodCategories.map((c) => DropdownMenuItem<String?>(
                         value: c,
-                        child: Text(
-                          '${categoryEmojis[c] ?? ''} ${categoryLabels[c] ?? c}',
-                          style: const TextStyle(fontSize: 13),
-                        ),
+                        child: atTable
+                            ? Row(
+                                children: [
+                                  AtTableFoodMark(category: c, size: 32),
+                                  const SizedBox(width: 8),
+                                  Flexible(
+                                    child: Text(
+                                      categoryLabels[c] ?? c,
+                                      style: const TextStyle(fontSize: 13),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Text(
+                                '${categoryEmojis[c] ?? ''} ${categoryLabels[c] ?? c}',
+                                style: const TextStyle(fontSize: 13),
+                              ),
                       )),
                     ],
                     onChanged: (v) => setState(() => _category = v),
                   ),
                   const SizedBox(height: 24),
 
+                  if (atTable && isEdit)
+                    AtTableCommitButton(
+                      label: 'Save Changes',
+                      onPressed: _convertsServing &&
+                              _unit == 'perServing' &&
+                              _servingGrams == null
+                          ? null
+                          : _save,
+                      saving: _saving,
+                      confirmed: _confirmed,
+                    )
+                  else
                   ElevatedButton(
-                    onPressed: _saving ? null : _save,
+                    onPressed: _saving ||
+                            (_convertsServing &&
+                                _unit == 'perServing' &&
+                                _servingGrams == null)
+                        ? null
+                        : _save,
                     child: _saving
                         ? const SizedBox(height: 20, width: 20,
                             child: CircularProgressIndicator(strokeWidth: 2))
@@ -406,11 +527,14 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
     String label,
     TextEditingController ctrl, {
     TextInputType keyboardType = TextInputType.text,
+    ValueChanged<String>? onChanged,
+    String? helperText,
   }) {
     return TextField(
       controller: ctrl,
       keyboardType: keyboardType,
-      decoration: InputDecoration(labelText: label),
+      onChanged: onChanged,
+      decoration: InputDecoration(labelText: label, helperText: helperText),
     );
   }
 
@@ -418,6 +542,9 @@ class _AddFoodSheetState extends ConsumerState<_AddFoodSheet> {
     return TextField(
       controller: ctrl,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      onChanged: _convertsServing && _unit == 'per100g'
+          ? (value) => _scannedPer100g[ctrl] = _parseDecimal(value)
+          : null,
       decoration: InputDecoration(
         labelText: '$label ($unit)',
         labelStyle: TextStyle(color: color.withValues(alpha: 0.8)),
@@ -494,8 +621,8 @@ class _BarcodeScanHero extends StatelessWidget {
         decoration: BoxDecoration(
           gradient: LinearGradient(
             colors: [
-              AppColors.protein.withValues(alpha: 0.18),
-              AppColors.protein.withValues(alpha: 0.06),
+              cs.proteinColor.withValues(alpha: 0.18),
+              cs.proteinColor.withValues(alpha: 0.06),
             ],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -503,8 +630,8 @@ class _BarcodeScanHero extends StatelessWidget {
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
             color: scanned
-                ? AppColors.protein.withValues(alpha: 0.6)
-                : AppColors.protein.withValues(alpha: 0.35),
+                ? cs.proteinColor.withValues(alpha: 0.6)
+                : cs.proteinColor.withValues(alpha: 0.35),
             width: 1.5,
           ),
         ),
@@ -513,12 +640,12 @@ class _BarcodeScanHero extends StatelessWidget {
             Container(
               width: 56, height: 56,
               decoration: BoxDecoration(
-                color: AppColors.protein.withValues(alpha: 0.15),
+                color: cs.proteinColor.withValues(alpha: 0.15),
                 borderRadius: BorderRadius.circular(14),
               ),
               child: Icon(
                 scanned ? Icons.check_circle_rounded : Icons.qr_code_scanner_rounded,
-                color: AppColors.protein,
+                color: cs.proteinColor,
                 size: 30,
               ),
             ),
@@ -532,7 +659,7 @@ class _BarcodeScanHero extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
-                      color: scanned ? AppColors.protein : cs.textPrimary,
+                      color: scanned ? cs.proteinColor : cs.textPrimary,
                     ),
                   ),
                   const SizedBox(height: 3),
@@ -552,7 +679,7 @@ class _BarcodeScanHero extends StatelessWidget {
             if (!scanned)
               Icon(
                 Icons.chevron_right_rounded,
-                color: AppColors.protein.withValues(alpha: 0.7),
+                color: cs.proteinColor.withValues(alpha: 0.7),
                 size: 22,
               ),
           ],

@@ -8,6 +8,8 @@ import 'badges_provider.dart';
 import 'date_provider.dart';
 import 'log_history_provider.dart';
 
+typedef MealPortion = ({String id, String foodId, double qty});
+
 final _supabase = Supabase.instance.client;
 
 // ---------------------------------------------------------------------------
@@ -85,6 +87,50 @@ class EntriesNotifier extends StateNotifier<AsyncValue<List<Entry>>> {
     } catch (_) {
       return false;
     }
+  }
+
+  /// Insert the meal in one request. The draft keeps the same IDs on retries.
+  Future<bool> addMeal(String meal, List<MealPortion> portions) async {
+    final userId = _supabase.auth.currentUser?.id;
+    if (userId == null ||
+        !mealOrder.contains(meal) ||
+        portions.isEmpty ||
+        portions.any((portion) => !portion.qty.isFinite || portion.qty <= 0)) {
+      return false;
+    }
+
+    try {
+      await _supabase.from('entries').upsert(
+        [
+          for (final portion in portions)
+            {
+              'id': portion.id,
+              'user_id': userId,
+              'date': _date,
+              'food_id': portion.foodId,
+              'qty': portion.qty,
+              'meal': meal,
+            },
+        ],
+        onConflict: 'id',
+        ignoreDuplicates: true,
+      );
+    } catch (_) {
+      return false;
+    }
+
+    if (mounted) {
+      await fetch();
+      if (mounted) {
+        _ref.invalidate(loggedDatesProvider);
+        _ref.invalidate(entriesInRangeProvider);
+        for (final foodId in portions.map((item) => item.foodId).toSet()) {
+          _ref.invalidate(foodEntriesProvider(foodId));
+        }
+        _ref.read(badgesProvider.notifier).recompute();
+      }
+    }
+    return true;
   }
 
   Future<bool> updateEntry(String id, {double? qty, String? meal}) async {

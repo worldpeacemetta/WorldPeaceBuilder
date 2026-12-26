@@ -3,13 +3,17 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
 import '../core/utils.dart';
 import '../models/food.dart';
 import '../providers/log_history_provider.dart';
 import '../providers/weekly_report_provider.dart';
+import '../providers/visual_style_provider.dart';
 import '../theme.dart';
 import '../widgets/mode_pill.dart';
 import 'food_detail/section_card.dart';
+import 'at_table.dart';
+import 'weekly_review_at_table.dart';
 
 // ── Meal colours (mirrors usage_card.dart) ────────────────────────────────────
 
@@ -32,13 +36,20 @@ const _mealEmojis = {
 
 void showWeeklyReportSheet(BuildContext context, WidgetRef ref, String mondayISO) {
   final container = ProviderScope.containerOf(context);
+  final theme = Theme.of(context);
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => ProviderScope(
       parent: container,
-      child: _WeeklyReportSheet(mondayISO: mondayISO),
+      child: Consumer(
+        builder: (_, ref, __) {
+          final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
+          final sheet = _WeeklyReportSheet(mondayISO: mondayISO, atTable: atTable);
+          return atTable ? Theme(data: AtTable.theme(theme), child: sheet) : sheet;
+        },
+      ),
     ),
   );
 }
@@ -46,7 +57,8 @@ void showWeeklyReportSheet(BuildContext context, WidgetRef ref, String mondayISO
 // ── Sheet root ────────────────────────────────────────────────────────────────
 
 class _WeeklyReportSheet extends ConsumerWidget {
-  const _WeeklyReportSheet({required this.mondayISO});
+  const _WeeklyReportSheet({required this.mondayISO, required this.atTable});
+  final bool atTable;
   final String mondayISO;
 
   @override
@@ -81,6 +93,13 @@ class _WeeklyReportSheet extends ConsumerWidget {
                         style: TextStyle(color: AppColorScheme.of(context).textMuted)),
                   ],
                 ),
+              );
+            }
+            if (atTable) {
+              return AtTableWeeklyReview(
+                key: ValueKey(report.weekStart),
+                report: report,
+                scrollController: scrollCtrl,
               );
             }
             return _ReportBody(report: report, scrollCtrl: scrollCtrl);
@@ -1508,19 +1527,28 @@ class _AchievementChip extends StatelessWidget {
 
 void showWeeklyReportsListSheet(BuildContext context, WidgetRef ref) {
   final container = ProviderScope.containerOf(context);
+  final theme = Theme.of(context);
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
     builder: (ctx) => ProviderScope(
       parent: container,
-      child: const _WeeklyReportsListSheet(),
+      child: Consumer(
+        builder: (_, ref, __) {
+          final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
+          final sheet = _WeeklyReportsListSheet(atTable: atTable);
+          return atTable ? Theme(data: AtTable.theme(theme), child: sheet) : sheet;
+        },
+      ),
     ),
   );
 }
 
 class _WeeklyReportsListSheet extends ConsumerWidget {
-  const _WeeklyReportsListSheet();
+  const _WeeklyReportsListSheet({required this.atTable});
+
+  final bool atTable;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1544,6 +1572,13 @@ class _WeeklyReportsListSheet extends ConsumerWidget {
           ),
           data: (loggedDates) {
             final weeks = _computeAvailableWeeks(loggedDates);
+            if (atTable) {
+              return _AtTableReportsArchive(
+                weeks: weeks,
+                scrollCtrl: scrollCtrl,
+                onOpen: (monday) => showWeeklyReportSheet(context, ref, monday),
+              );
+            }
             return _WeeklyReportsListBody(
               weeks:      weeks,
               scrollCtrl: scrollCtrl,
@@ -1580,6 +1615,168 @@ class _WeeklyReportsListSheet extends ConsumerWidget {
       ..sort((a, b) => b.key.compareTo(a.key));
 
     return sorted.map((e) => (e.key, e.value)).toList();
+  }
+}
+
+class _AtTableReportsArchive extends StatelessWidget {
+  const _AtTableReportsArchive({
+    required this.weeks,
+    required this.scrollCtrl,
+    required this.onOpen,
+  });
+
+  final List<(String, int)> weeks;
+  final ScrollController scrollCtrl;
+  final ValueChanged<String> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    return CustomScrollView(
+      controller: scrollCtrl,
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              children: [
+                Container(
+                  width: 35,
+                  height: 4,
+                  margin: const EdgeInsets.symmetric(vertical: 9),
+                  decoration: BoxDecoration(color: cs.border, borderRadius: BorderRadius.circular(4)),
+                ),
+                WeeklyReviewCover(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 15),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Weekly Reports',
+                                style: AtTable.display(context, 42).copyWith(color: WeeklyReviewCover.ink),
+                              ),
+                            ),
+                            IconButton(
+                              tooltip: 'Close weekly reports',
+                              onPressed: () => Navigator.pop(context),
+                              color: WeeklyReviewCover.ink,
+                              icon: const Icon(Icons.close, size: 20),
+                            ),
+                          ],
+                        ),
+                        const Text('Your completed weeks', style: TextStyle(color: WeeklyReviewCover.mutedInk)),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(14, 0, 14, MediaQuery.paddingOf(context).bottom + 18),
+          sliver: weeks.isEmpty
+              ? SliverToBoxAdapter(
+                  child: SectionCard(
+                    title: 'No completed weeks yet',
+                    atTable: true,
+                    child: Text('Reports appear after a full Monday–Sunday week.', style: TextStyle(color: cs.textMuted)),
+                  ),
+                )
+              : SliverList.builder(
+                  itemCount: weeks.length,
+                  itemBuilder: (_, index) {
+                    final (date, count) = weeks[index];
+                    return _AtTableArchiveRow(
+                      mondayISO: date,
+                      daysLogged: count,
+                      latest: index == 0,
+                      onOpen: () => onOpen(date),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AtTableArchiveRow extends StatelessWidget {
+  const _AtTableArchiveRow({
+    required this.mondayISO,
+    required this.daysLogged,
+    required this.latest,
+    required this.onOpen,
+  });
+
+  final String mondayISO;
+  final int daysLogged;
+  final bool latest;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    final date = DateTime.parse(mondayISO);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 8),
+      elevation: 0,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(11),
+          child: Row(
+            children: [
+              Container(
+                constraints: const BoxConstraints(minWidth: 48),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+                decoration: BoxDecoration(
+                  color: latest ? cs.kcalColor.withValues(alpha: 0.12) : cs.bg,
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: ExcludeSemantics(
+                  child: Column(
+                    children: [
+                      Text(DateFormat('MMM').format(date), style: TextStyle(fontSize: 10, color: cs.textMuted)),
+                      Text('${date.day}', style: AtTable.display(context, 26).copyWith(color: cs.kcalColor)),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 11),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (latest)
+                      Text('Latest review', style: TextStyle(fontSize: 10, color: cs.kcalColor, fontWeight: FontWeight.w600)),
+                    Text(weekRangeLabel(mondayISO), style: AtTable.display(context, 25)),
+                    const SizedBox(height: 4),
+                    Text('$daysLogged/7 days logged · ${date.year}', style: TextStyle(fontSize: 11, color: cs.textMuted)),
+                    const SizedBox(height: 7),
+                    LinearProgressIndicator(
+                      value: (daysLogged / 7).clamp(0, 1),
+                      minHeight: 3,
+                      borderRadius: BorderRadius.circular(3),
+                      color: cs.kcalColor,
+                      backgroundColor: cs.border,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.chevron_right, size: 19, color: cs.textMuted),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 

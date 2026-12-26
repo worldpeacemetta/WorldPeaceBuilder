@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/app_brand.dart';
 import '../../models/badge.dart';
 import '../../providers/badges_provider.dart';
 import '../../theme.dart';
 import '../../widgets/badge_widget.dart';
+import '../../widgets/at_table_badge.dart';
+import '../../widgets/at_table.dart';
+import 'profile_appearance.dart';
 
 class BadgesScreen extends ConsumerStatefulWidget {
   const BadgesScreen({super.key});
@@ -36,16 +40,32 @@ class _BadgesScreenState extends ConsumerState<BadgesScreen> {
       categories.putIfAbsent(b.category, () => []).add(b);
     }
 
+    return ProfileAppearance(
+      builder: (context, atTable) =>
+          _buildAchievements(context, atTable, badgesState, categories, count, total),
+    );
+  }
+
+  Widget _buildAchievements(
+    BuildContext context,
+    bool atTable,
+    BadgesState badgesState,
+    Map<String, List<BadgeDef>> categories,
+    int count,
+    int total,
+  ) {
     final cs = AppColorScheme.of(context);
     return Scaffold(
       backgroundColor: cs.bg,
       appBar: AppBar(
-        backgroundColor: cs.card,
+        backgroundColor: atTable ? cs.bg : cs.card,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: cs.textPrimary),
           onPressed: () => context.pop(),
         ),
-        title: Text(
+        title: atTable
+          ? Text(appName, style: AtTable.display(context, 28))
+          : Text(
           'Achievements',
           style: TextStyle(
             color: cs.textPrimary,
@@ -74,6 +94,11 @@ class _BadgesScreenState extends ConsumerState<BadgesScreen> {
           : ListView(
               padding: const EdgeInsets.symmetric(vertical: 16),
               children: [
+                if (atTable)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
+                    child: Text('Achievements', style: AtTable.display(context, 49)),
+                  ),
                 // Progress bar
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -84,7 +109,8 @@ class _BadgesScreenState extends ConsumerState<BadgesScreen> {
                 ...categories.entries.map((entry) => _CategorySection(
                       category: entry.key,
                       badges: entry.value,
-                      earned: earned,
+                      earned: badgesState.earned,
+                      atTable: atTable,
                     )),
               ],
             ),
@@ -133,7 +159,7 @@ class _ProgressBar extends StatelessWidget {
             value: pct,
             minHeight: 6,
             backgroundColor: cs.border,
-            valueColor: const AlwaysStoppedAnimation<Color>(AppColors.protein),
+            valueColor: AlwaysStoppedAnimation<Color>(cs.proteinColor),
           ),
         ),
       ],
@@ -148,10 +174,12 @@ class _CategorySection extends StatelessWidget {
     required this.category,
     required this.badges,
     required this.earned,
+    required this.atTable,
   });
   final String category;
   final List<BadgeDef> badges;
   final Set<String> earned;
+  final bool atTable;
 
   @override
   Widget build(BuildContext context) {
@@ -161,8 +189,8 @@ class _CategorySection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
           child: Text(
-            category.toUpperCase(),
-            style: TextStyle(
+            atTable ? category : category.toUpperCase(),
+            style: atTable ? AtTable.display(context, 30) : TextStyle(
               color: AppColorScheme.of(context).textMuted,
               fontSize: 10,
               fontWeight: FontWeight.w700,
@@ -170,7 +198,7 @@ class _CategorySection extends StatelessWidget {
             ),
           ),
         ),
-        ...badges.map((b) => _BadgeRow(def: b, unlocked: earned.contains(b.stringId))),
+        ...badges.map((b) => _BadgeRow(def: b, unlocked: earned.contains(b.stringId), atTable: atTable)),
         const SizedBox(height: 8),
       ],
     );
@@ -180,15 +208,17 @@ class _CategorySection extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _BadgeRow extends StatelessWidget {
-  const _BadgeRow({required this.def, required this.unlocked});
+  const _BadgeRow({required this.def, required this.unlocked, required this.atTable});
+  final bool atTable;
   final BadgeDef def;
   final bool unlocked;
 
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
+    final accent = atTable ? AtTableBadge.accentFor(def, context) : def.colorEnd;
     return GestureDetector(
-      onTap: () => _showBadgeDetail(context, def),
+      onTap: () => _showBadgeDetail(context, def, atTable: atTable),
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
@@ -197,14 +227,17 @@ class _BadgeRow extends StatelessWidget {
           borderRadius: BorderRadius.circular(12),
           border: unlocked
               ? Border.all(
-                  color: def.colorEnd.withValues(alpha: 0.4),
+                  color: accent.withValues(alpha: atTable ? 0.24 : 0.4),
                   width: 1,
                 )
               : null,
         ),
         child: Row(
           children: [
-            BadgeWidget(def: def, size: 48, locked: !unlocked),
+            if (atTable)
+              AtTableBadge(def: def, size: 48, locked: !unlocked)
+            else
+              BadgeWidget(def: def, size: 48, locked: !unlocked),
             const SizedBox(width: 14),
             Expanded(
               child: Column(
@@ -227,13 +260,13 @@ class _BadgeRow extends StatelessWidget {
                           padding: const EdgeInsets.symmetric(
                               horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: def.colorStart.withValues(alpha: 0.15),
+                            color: (atTable ? accent : def.colorStart).withValues(alpha: 0.15),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
                             'Unlocked',
                             style: TextStyle(
-                              color: def.colorEnd,
+                              color: accent,
                               fontSize: 10,
                               fontWeight: FontWeight.w600,
                             ),
@@ -262,7 +295,8 @@ class _BadgeRow extends StatelessWidget {
 // Badge detail bottom sheet
 // ---------------------------------------------------------------------------
 
-void _showBadgeDetail(BuildContext context, BadgeDef initial) {
+void _showBadgeDetail(BuildContext context, BadgeDef initial, {required bool atTable}) {
+  final theme = Theme.of(context);
   // Gather earned state from the nearest ProviderScope
   showModalBottomSheet(
     context: context,
@@ -270,13 +304,14 @@ void _showBadgeDetail(BuildContext context, BadgeDef initial) {
     backgroundColor: Colors.transparent,
     builder: (ctx) => ProviderScope(
       parent: ProviderScope.containerOf(context),
-      child: _BadgeDetailSheet(initial: initial),
+      child: Theme(data: theme, child: _BadgeDetailSheet(initial: initial, atTable: atTable)),
     ),
   );
 }
 
 class _BadgeDetailSheet extends ConsumerStatefulWidget {
-  const _BadgeDetailSheet({required this.initial});
+  const _BadgeDetailSheet({required this.initial, required this.atTable});
+  final bool atTable;
   final BadgeDef initial;
 
   @override
@@ -312,6 +347,7 @@ class _BadgeDetailSheetState extends ConsumerState<_BadgeDetailSheet> {
     final cs = AppColorScheme.of(context);
     final def = kBadges[_currentIndex];
     final unlocked = earned.contains(def.stringId);
+    final accent = widget.atTable ? AtTableBadge.accentFor(def, context) : def.colorEnd;
 
     return Container(
       decoration: BoxDecoration(
@@ -342,7 +378,7 @@ class _BadgeDetailSheetState extends ConsumerState<_BadgeDetailSheet> {
               itemBuilder: (_, i) {
                 final b = kBadges[i];
                 final isUnlocked = earned.contains(b.stringId);
-                return _BadgePage(def: b, unlocked: isUnlocked);
+                return _BadgePage(def: b, unlocked: isUnlocked, atTable: widget.atTable);
               },
             ),
           ),
@@ -368,7 +404,7 @@ class _BadgeDetailSheetState extends ConsumerState<_BadgeDetailSheet> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             decoration: BoxDecoration(
               color: unlocked
-                  ? def.colorStart.withValues(alpha: 0.15)
+                  ? (widget.atTable ? accent : def.colorStart).withValues(alpha: 0.15)
                   : cs.border.withValues(alpha: 0.5),
               borderRadius: BorderRadius.circular(20),
             ),
@@ -378,7 +414,7 @@ class _BadgeDetailSheetState extends ConsumerState<_BadgeDetailSheet> {
                 Icon(
                   unlocked ? Icons.lock_open_rounded : Icons.lock_outline_rounded,
                   size: 13,
-                  color: unlocked ? def.colorEnd : cs.textMuted,
+                  color: unlocked ? accent : cs.textMuted,
                 ),
                 const SizedBox(width: 5),
                 Text(
@@ -386,7 +422,7 @@ class _BadgeDetailSheetState extends ConsumerState<_BadgeDetailSheet> {
                   style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
-                    color: unlocked ? def.colorEnd : cs.textMuted,
+                    color: unlocked ? accent : cs.textMuted,
                   ),
                 ),
               ],
@@ -432,7 +468,8 @@ class _BadgeDetailSheetState extends ConsumerState<_BadgeDetailSheet> {
 }
 
 class _BadgePage extends StatelessWidget {
-  const _BadgePage({required this.def, required this.unlocked});
+  const _BadgePage({required this.def, required this.unlocked, required this.atTable});
+  final bool atTable;
   final BadgeDef def;
   final bool unlocked;
 
@@ -444,7 +481,7 @@ class _BadgePage extends StatelessWidget {
         Container(
           width: 160,
           height: 160,
-          decoration: unlocked
+          decoration: unlocked && !atTable
               ? BoxDecoration(
                   shape: BoxShape.circle,
                   boxShadow: [
@@ -457,7 +494,9 @@ class _BadgePage extends StatelessWidget {
                 )
               : null,
           child: Center(
-            child: BadgeWidget(def: def, size: 140, locked: !unlocked),
+            child: atTable
+                ? AtTableBadge(def: def, size: 140, locked: !unlocked)
+                : BadgeWidget(def: def, size: 140, locked: !unlocked),
           ),
         ),
       ],

@@ -37,7 +37,7 @@ class BadgesPreviewCard extends ConsumerWidget {
           // Header row
           Row(
             children: [
-              const Text(
+              Text(
                 'Achievements',
                 style: TextStyle(
                   color: cs.textPrimary,
@@ -48,7 +48,7 @@ class BadgesPreviewCard extends ConsumerWidget {
               const Spacer(),
               GestureDetector(
                 onTap: () => context.push('/badges'),
-                child: const Text(
+                child: Text(
                   'See all →',
                   style: TextStyle(
                     color: cs.textMuted,
@@ -74,7 +74,7 @@ class BadgesPreviewCard extends ConsumerWidget {
           const SizedBox(height: 6),
           Text(
             '$earnedCount / $total unlocked',
-            style: const TextStyle(
+            style: TextStyle(
               color: cs.textMuted,
               fontSize: 11,
             ),
@@ -124,7 +124,7 @@ class _BadgeRow extends StatelessWidget {
                       width: 52,
                       child: Text(
                         b.name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: cs.textMuted,
                           fontSize: 9,
                           fontWeight: FontWeight.w500,

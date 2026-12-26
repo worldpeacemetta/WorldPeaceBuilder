@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/app_brand.dart';
 import 'router.dart';
 import 'theme.dart';
 import 'providers/badges_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/visual_style_provider.dart';
 import 'widgets/badge_unlock_dialog.dart';
 
 // Supabase credentials — anon key is safe to embed in client code.
@@ -65,13 +67,17 @@ class _MacroTrackerAppState extends ConsumerState<MacroTrackerApp>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         final ctx = router.routerDelegate.navigatorKey.currentContext;
         if (ctx != null && ctx.mounted) {
-          showBadgeUnlockDialog(ctx, next);
+          showBadgeUnlockDialog(
+            ctx,
+            next,
+            atTable: ref.read(visualStyleProvider) == VisualStyle.atTable,
+          );
         }
       });
     });
 
     return MaterialApp.router(
-      title: 'MacroTracker',
+      title: appName,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

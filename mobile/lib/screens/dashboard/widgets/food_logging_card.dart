@@ -4,7 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/entry.dart';
 import '../../../models/food.dart';
 import '../../../providers/entries_provider.dart';
+import '../../../providers/visual_style_provider.dart';
 import '../../../theme.dart';
+import '../../../widgets/at_table.dart';
+import '../../../widgets/at_table_meal_mark.dart';
 
 const _mealIcons = {
   'breakfast': '🌅',
@@ -35,9 +38,7 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
   static const _periods      = ['1W', '1M', '3M', '1Y'];
   static const _macros       = ['kcal', 'protein', 'carbs', 'fat'];
   static const _macroLabels  = ['Cal', 'Pro', 'Carb', 'Fat'];
-  static const _macroColors  = <Color>[
-    AppColors.kcal, AppColors.protein, AppColors.carbs, AppColors.fat,
-  ];
+
 
   String _startDate() {
     final days = switch (_period) {
@@ -60,12 +61,8 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
         _         => m.kcal,
       };
 
-  Color _colorFor(BuildContext ctx) => switch (_macro) {
-        'protein' => AppColors.protein,
-        'carbs'   => AppColors.carbs,
-        'fat'     => AppColors.fat,
-        _         => AppColorScheme.of(ctx).kcalColor,
-      };
+  Color _colorFor(BuildContext context) =>
+      AppColorScheme.of(context).macroColor(_macro);
 
   String get _unit => _macro == 'kcal' ? 'kcal' : 'g';
 
@@ -136,10 +133,206 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
     });
   }
 
+  Widget _buildAtTable(BuildContext context, AsyncValue<List<Entry>> entries) {
+    final cs = AppColorScheme.of(context);
+    final accent = _colorFor(context);
+    const filters = {
+      'kcal': 'Calories',
+      'protein': 'Protein',
+      'carbs': 'Carbs',
+      'fat': 'Fat',
+    };
+    return Card(
+      elevation: 0,
+      child: Padding(
+        padding: const EdgeInsets.all(15),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Avg per Meal', style: AtTable.display(context, 32)),
+            const SizedBox(height: 4),
+            Text(
+              'Averages for meals you logged',
+              style: TextStyle(color: cs.textMuted, fontSize: 12),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 5,
+              runSpacing: 4,
+              children: [
+                for (final period in _periods)
+                  _atTableChip(
+                    context,
+                    label: period,
+                    selected: period == _period,
+                    color: cs.textPrimary,
+                    onSelected: () => setState(() => _period = period),
+                  ),
+              ],
+            ),
+            Wrap(
+              spacing: 5,
+              runSpacing: 4,
+              children: [
+                for (final filter in filters.entries)
+                  _atTableChip(
+                    context,
+                    label: filter.value,
+                    selected: filter.key == _macro,
+                    color: cs.macroColor(filter.key),
+                    onSelected: () => setState(() => _macro = filter.key),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            entries.when(
+              loading: () => const Padding(
+                padding: EdgeInsets.all(16),
+                child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+              ),
+              error: (_, __) => TextButton(
+                onPressed: () =>
+                    ref.invalidate(entriesInRangeProvider(_startDate())),
+                child: const Text('Could not load meals. Retry'),
+              ),
+              data: (items) {
+                final averages = _computeAvg(items);
+                if (averages.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    child: Text(
+                      'No meals logged in this period',
+                      style: TextStyle(color: cs.textMuted),
+                    ),
+                  );
+                }
+                final maxAverage = averages.values.reduce(
+                  (a, b) => a > b ? a : b,
+                );
+                return Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: cs.bg,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            _formatValue(_computeDailyAvg(items)),
+                            style: AtTable.display(
+                              context,
+                              29,
+                            ).copyWith(color: accent),
+                          ),
+                          Text(
+                            'Daily average',
+                            style: TextStyle(color: cs.textMuted),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    for (final meal in averages.entries)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 5),
+                        child: Row(
+                          children: [
+                            AtTableMealMark(
+                              meal: meal.key,
+                              size: 15,
+                              surfaceSize: 31,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    mealLabels[meal.key] ?? meal.key,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  LinearProgressIndicator(
+                                    value: maxAverage > 0
+                                        ? (meal.value / maxAverage).clamp(
+                                            0.0,
+                                            1.0,
+                                          )
+                                        : 0,
+                                    minHeight: 4,
+                                    borderRadius: BorderRadius.circular(4),
+                                    backgroundColor: cs.border,
+                                    color: accent,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(
+                              _formatValue(meal.value),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                                color: accent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _formatValue(double value) =>
+      '${value >= 10 ? AtTable.number(value) : value.toStringAsFixed(1)} $_unit';
+
+  Widget _atTableChip(
+    BuildContext context, {
+    required String label,
+    required bool selected,
+    required Color color,
+    required VoidCallback onSelected,
+  }) {
+    return ChoiceChip(
+      label: Text(
+        label,
+        style: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 11),
+      ),
+      selected: selected,
+      showCheckmark: false,
+      labelPadding: const EdgeInsets.symmetric(horizontal: 3),
+      visualDensity: VisualDensity.compact,
+      selectedColor: color.withValues(alpha: 0.13),
+      onSelected: (_) => onSelected(),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     final entriesAsync = ref.watch(entriesInRangeProvider(_startDate()));
+    final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
+    if (atTable) return _buildAtTable(context, entriesAsync);
+
     final periodColor = cs.textPrimary;
 
     return Card(
@@ -177,7 +370,7 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
                 ..._macros.asMap().entries.map((e) => _chip(
                       label: _macroLabels[e.key],
                       selected: e.value == _macro,
-                      color: e.key == 0 ? cs.kcalColor : _macroColors[e.key],
+                      color: cs.macroColor(_macros[e.key]),
                       onTap: () => setState(() => _macro = e.value),
                     )),
               ],

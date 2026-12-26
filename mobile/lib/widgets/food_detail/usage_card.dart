@@ -7,6 +7,8 @@ import 'package:intl/intl.dart';
 import '../../models/entry.dart';
 import '../../models/food.dart';
 import '../../theme.dart';
+import '../at_table.dart';
+import '../at_table_meal_mark.dart';
 import 'section_card.dart';
 
 const _mealColors = {
@@ -26,9 +28,10 @@ const _mealEmojis = {
 };
 
 class UsageCard extends StatelessWidget {
-  const UsageCard({super.key, required this.entries, required this.food});
+  const UsageCard({super.key, required this.entries, required this.food, this.atTable = false});
   final List<Entry> entries;
   final Food food;
+  final bool atTable;
 
   @override
   Widget build(BuildContext context) {
@@ -36,6 +39,16 @@ class UsageCard extends StatelessWidget {
     final addedLabel = food.createdAt != null
         ? DateFormat('MMM d, yyyy').format(food.createdAt!.toLocal())
         : null;
+
+    if (atTable) {
+      if (entries.isEmpty && addedLabel == null) return const SizedBox.shrink();
+      return _AtTableHistory(
+        key: ValueKey(food.id),
+        entries: entries,
+        food: food,
+        addedLabel: addedLabel,
+      );
+    }
 
     if (entries.isEmpty) {
       if (addedLabel == null) return const SizedBox.shrink();
@@ -108,6 +121,255 @@ class UsageCard extends StatelessWidget {
 
   static String _cap(String s) =>
       s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
+}
+
+class _AtTableHistory extends StatefulWidget {
+  const _AtTableHistory({
+    super.key,
+    required this.entries,
+    required this.food,
+    required this.addedLabel,
+  });
+
+  final List<Entry> entries;
+  final Food food;
+  final String? addedLabel;
+
+  @override
+  State<_AtTableHistory> createState() => _AtTableHistoryState();
+}
+
+class _AtTableHistoryState extends State<_AtTableHistory> {
+  static const _pageSize = 4;
+  int _visibleCount = _pageSize;
+
+  String _quantity(double value) {
+    final amount = NumberFormat('#,##0.##').format(value);
+    if (widget.food.unit == 'per100g') return '$amount g';
+    return '$amount ${value == 1 ? 'serving' : 'servings'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    final entries = [...widget.entries]
+      ..sort((a, b) => b.date.compareTo(a.date));
+    final addedLabel = widget.addedLabel;
+    final count = entries.length;
+    final counts = <String, int>{};
+    var quantityTotal = 0.0;
+    for (final entry in entries) {
+      final meal = mealLabels.containsKey(entry.meal) ? entry.meal : 'other';
+      counts.update(meal, (value) => value + 1, ifAbsent: () => 1);
+      quantityTotal += entry.qty;
+    }
+    final meals = counts.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
+    return SectionCard(
+      title: 'History',
+      atTable: true,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (addedLabel != null) ...[
+            Text(
+              'Added $addedLabel',
+              style: TextStyle(fontSize: 12, color: cs.textMuted),
+            ),
+            const SizedBox(height: 10),
+          ],
+          if (count == 0)
+            Text(
+              'No portions logged yet.',
+              style: TextStyle(color: cs.textMuted),
+            )
+          else ...[
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: cs.bg,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Wrap(
+                spacing: 24,
+                runSpacing: 12,
+                children: [
+                  _HistoryStat(value: '$count', label: 'Times logged'),
+                  _HistoryStat(
+                    value: _quantity(quantityTotal / count),
+                    label: 'Average portion',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text('Logged portions', style: AtTable.display(context, 25)),
+            const SizedBox(height: 4),
+            for (final entry in entries.take(_visibleCount))
+              _HistoryLogRow(entry: entry, quantity: _quantity(entry.qty)),
+            if (count > _visibleCount)
+              TextButton.icon(
+                onPressed: () => setState(() => _visibleCount += _pageSize),
+                icon: const Icon(Icons.expand_more, size: 18),
+                label: Text('Show more (${count - _visibleCount})'),
+              )
+            else if (_visibleCount > _pageSize && count > _pageSize)
+              TextButton.icon(
+                onPressed: () => setState(() => _visibleCount = _pageSize),
+                icon: const Icon(Icons.expand_less, size: 18),
+                label: const Text('Show fewer'),
+              ),
+            const SizedBox(height: 14),
+            Text('When you log it', style: AtTable.display(context, 25)),
+            const SizedBox(height: 7),
+            for (final meal in meals)
+              _HistoryMealRow(
+                meal: meal.key,
+                fraction: meal.value / count,
+                isFavorite: meal.key == meals.first.key,
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryStat extends StatelessWidget {
+  const _HistoryStat({required this.value, required this.label});
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          value,
+          style: AtTable.display(context, 31).copyWith(color: cs.kcalColor),
+        ),
+        const SizedBox(height: 4),
+        Text(label, style: TextStyle(color: cs.textMuted, fontSize: 11)),
+      ],
+    );
+  }
+}
+
+class _HistoryLogRow extends StatelessWidget {
+  const _HistoryLogRow({required this.entry, required this.quantity});
+
+  final Entry entry;
+  final String quantity;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    final date = DateTime.tryParse(entry.date);
+    final dateLabel = date == null
+        ? entry.date
+        : DateFormat('MMM d, yyyy').format(date);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: cs.border)),
+      ),
+      child: Row(
+        children: [
+          AtTableMealMark(meal: entry.meal, size: 16, surfaceSize: 32),
+          const SizedBox(width: 9),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  mealLabels[entry.meal] ?? 'Other',
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  dateLabel,
+                  style: TextStyle(fontSize: 11, color: cs.textMuted),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            quantity,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: cs.kcalColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryMealRow extends StatelessWidget {
+  const _HistoryMealRow({
+    required this.meal,
+    required this.fraction,
+    required this.isFavorite,
+  });
+
+  final String meal;
+  final double fraction;
+  final bool isFavorite;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = AppColorScheme.of(context);
+    final accent = isFavorite ? cs.kcalColor : cs.proteinColor;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          AtTableMealMark(meal: meal, size: 14),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(mealLabels[meal]!, style: const TextStyle(fontSize: 12)),
+                const SizedBox(height: 4),
+                LinearProgressIndicator(
+                  value: fraction,
+                  minHeight: 4,
+                  borderRadius: BorderRadius.circular(4),
+                  backgroundColor: cs.border,
+                  color: accent,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 40,
+            child: Text(
+              '${(fraction * 100).round()}%',
+              textAlign: TextAlign.right,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: accent,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _StatPill extends StatelessWidget {

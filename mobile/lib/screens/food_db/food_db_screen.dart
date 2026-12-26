@@ -1,19 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/app_brand.dart';
 import '../../core/constants.dart';
 import '../../core/utils.dart';
 import '../../models/food.dart';
+import '../../providers/compare_provider.dart';
 import '../../providers/date_provider.dart';
 import '../../providers/entries_provider.dart';
 import '../../providers/foods_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/visual_style_provider.dart';
 import '../../theme.dart';
+import '../../widgets/at_table.dart';
+import '../../widgets/at_table_commit_button.dart';
+import '../../widgets/at_table_swipe_actions.dart';
 import '../../widgets/add_entry_sheet.dart';
 import '../../widgets/add_food_sheet.dart';
 import '../../widgets/barcode_scanner_sheet.dart';
 import '../../widgets/compare_sheet.dart';
 import '../../widgets/food_detail_sheet.dart';
+import '../../widgets/food_detail/at_table_food_mark.dart';
 
 // ---------------------------------------------------------------------------
 // Screen
@@ -37,6 +44,25 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
     super.dispose();
   }
 
+  Future<void> _scan(BuildContext context) async {
+    final result = await showBarcodeScannerSheet(context);
+    if (result == null || !context.mounted) return;
+    showAddFoodSheet(context, ref, scannedData: result);
+  }
+
+  List<Food> _filterFoods(List<Food> foods) {
+    final query = _search.toLowerCase();
+    return foods.where((food) {
+      final matchSearch = food.name.toLowerCase().contains(query) ||
+          (food.brand?.toLowerCase().contains(query) ?? false);
+      final matchCategory =
+          _categoryFilter == null || food.category == _categoryFilter;
+      return matchSearch && matchCategory;
+    }).toList();
+  }
+
+  void _refresh() => ref.read(foodsProvider.notifier).fetch();
+
   @override
   Widget build(BuildContext context) {
     final logDate    = todayISO();
@@ -44,13 +70,25 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
     final goals      = ref.watch(settingsProvider).goalsForDate(logDate);
     final foodsAsync = ref.watch(foodsProvider);
 
+    if (ref.watch(visualStyleProvider) == VisualStyle.atTable) {
+      return Theme(
+        data: AtTable.theme(Theme.of(context)),
+        child: Builder(
+          builder: (context) => _buildPantry(
+            context, foodsAsync, logDate, totals, goals,
+          ),
+        ),
+      );
+    }
+
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Food Database'),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_outlined),
-            onPressed: () => ref.read(foodsProvider.notifier).fetch(),
+            onPressed: _refresh,
           ),
         ],
       ),
@@ -105,17 +143,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                     child: _ActionBtn(
                       icon: Icons.qr_code_scanner_outlined,
                       label: 'Scan',
-                      onTap: () async {
-                        final result =
-                            await showModalBottomSheet<Map<String, dynamic>>(
-                          context: context,
-                          isScrollControlled: true,
-                          backgroundColor: Colors.transparent,
-                          builder: (_) => const BarcodeScannerSheet(),
-                        );
-                        if (result == null || !mounted) return;
-                        showAddFoodSheet(context, ref, scannedData: result);
-                      },
+                      onTap: () => _scan(context),
                     ),
                   ),
                   const SizedBox(width: 8),
@@ -179,26 +207,14 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                             color: AppColorScheme.of(context).textMuted, fontSize: 13)),
                     const SizedBox(height: 12),
                     ElevatedButton(
-                      onPressed: () => ref.read(foodsProvider.notifier).fetch(),
+                      onPressed: _refresh,
                       child: const Text('Retry'),
                     ),
                   ],
                 ),
               ),
               data: (foods) {
-                final filtered = foods.where((f) {
-                  final matchSearch = _search.isEmpty ||
-                      f.name
-                          .toLowerCase()
-                          .contains(_search.toLowerCase()) ||
-                      (f.brand
-                              ?.toLowerCase()
-                              .contains(_search.toLowerCase()) ??
-                          false);
-                  final matchCat =
-                      _categoryFilter == null || f.category == _categoryFilter;
-                  return matchSearch && matchCat;
-                }).toList();
+                final filtered = _filterFoods(foods);
 
                 if (filtered.isEmpty) {
                   return Center(
@@ -228,7 +244,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                   separatorBuilder: (_, __) =>
                       const Divider(height: 1, indent: 64),
                   itemBuilder: (ctx, i) =>
-                      _FoodTile(food: filtered[i], logDate: logDate),
+                      _FoodTile(key: ValueKey(filtered[i].id), food: filtered[i], logDate: logDate),
                 );
               },
             ),
@@ -236,6 +252,303 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
           // ── Compare bar (slides in when ≥1 food is queued) ───────────────
           const CompareBar(),
         ],
+      ),
+    );
+  }
+  Widget _buildPantry(
+    BuildContext context,
+    AsyncValue<List<Food>> foods,
+    String logDate,
+    MacroValues totals,
+    MacroGoals goals,
+  ) {
+    final colors = AppColorScheme.of(context);
+    final recipes = _categoryFilter == 'homeRecipe';
+    final filtered = foods.valueOrNull == null
+        ? const <Food>[]
+        : _filterFoods(foods.valueOrNull!);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(appName, style: AtTable.display(context, 28)),
+        titleSpacing: 20,
+        actions: [
+          IconButton(
+            tooltip: 'Refresh pantry',
+            onPressed: _refresh,
+            icon: const Icon(Icons.refresh_outlined, size: 20),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: CustomScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              key: const PageStorageKey('at-table-pantry-scroll'),
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('My pantry.', style: AtTable.display(context, 54)),
+                        const SizedBox(height: 17),
+                        TextField(
+                          controller: _searchCtrl,
+                          textInputAction: TextInputAction.search,
+                          decoration: InputDecoration(
+                            hintText: 'Search foods and recipes',
+                            prefixIcon: const Icon(Icons.search),
+                            suffixIcon: _search.isEmpty
+                                ? null
+                                : IconButton(
+                                    tooltip: 'Clear search',
+                                    onPressed: () {
+                                      _searchCtrl.clear();
+                                      setState(() => _search = '');
+                                    },
+                                    icon: const Icon(Icons.close, size: 19),
+                                  ),
+                          ),
+                          onChanged: (value) => setState(() => _search = value),
+                          onSubmitted: (_) => FocusScope.of(context).unfocus(),
+                        ),
+                        const SizedBox(height: 9),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 5,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => showAddFoodSheet(
+                                context,
+                                ref,
+                                startWithRecipe: recipes,
+                              ),
+                              icon: const Icon(Icons.add, size: 19),
+                              label: Text(recipes ? 'New recipe' : 'New food'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () => _scan(context),
+                              icon: const Icon(Icons.qr_code_scanner, size: 19),
+                              label: const Text('Scan barcode'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+                        _PantryTotals(totals: totals, goals: goals),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: SizedBox(
+                    height: 49,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      key: const PageStorageKey('at-table-pantry-categories'),
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      children: [
+                        _pantryFilter(context, 'All', null),
+                        _pantryFilter(context, 'Recipes', 'homeRecipe'),
+                        for (final category in foodCategories)
+                          if (category != 'homeRecipe')
+                            _pantryFilter(
+                              context,
+                              categoryLabels[category] ?? category,
+                              category,
+                            ),
+                      ],
+                    ),
+                  ),
+                ),
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 7, 20, 12),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Expanded(
+                          child: Text(
+                            recipes ? 'Recipes' : 'Foods & recipes',
+                            style: AtTable.display(context, 33),
+                          ),
+                        ),
+                        if (foods.hasValue)
+                          Text(
+                            '${filtered.length} ${filtered.length == 1 ? 'item' : 'items'}',
+                            style: TextStyle(color: colors.textMuted),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+                foods.when(
+                  loading: () => const SliverToBoxAdapter(
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (_, __) => SliverToBoxAdapter(
+                    child: Center(
+                      child: TextButton(
+                        onPressed: _refresh,
+                        child: const Text('Could not load your pantry. Retry'),
+                      ),
+                    ),
+                  ),
+                  data: (list) {
+                    if (filtered.isEmpty) {
+                      return SliverToBoxAdapter(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 8, 20, 26),
+                          child: Text(
+                            list.isEmpty
+                                ? 'Add your first food or recipe to get started.'
+                                : 'No matches in this view.',
+                            style: TextStyle(color: colors.textMuted),
+                          ),
+                        ),
+                      );
+                    }
+                    return SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                      sliver: SliverList.separated(
+                        itemCount: filtered.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, index) {
+                          final food = filtered[index];
+                          return _FoodTile(
+                            key: ValueKey(food.id),
+                            food: food,
+                            logDate: logDate,
+                            atTable: true,
+                          );
+                        },
+                      ),
+                    );
+                  },
+                ),
+                if (ref.watch(compareProvider).isEmpty)
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                  ),
+              ],
+            ),
+          ),
+          const CompareBar(),
+        ],
+      ),
+    );
+  }
+
+  Widget _pantryFilter(BuildContext context, String label, String? category) {
+    final colors = AppColorScheme.of(context);
+    final selected = _categoryFilter == category;
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ChoiceChip(
+        avatar: category == null
+            ? null
+            : AtTableFoodMark(category: category, size: 27),
+        label: Text(label),
+        selected: selected,
+        showCheckmark: false,
+        selectedColor: colors.kcalColor.withValues(alpha: 0.13),
+        backgroundColor: colors.card,
+        shape: const StadiumBorder(),
+        side: BorderSide(color: selected ? colors.kcalColor : colors.border),
+        labelStyle: TextStyle(
+          color: selected ? colors.kcalColor : colors.textPrimary,
+          fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+        ),
+        onSelected: (active) =>
+            setState(() => _categoryFilter = active ? category : null),
+      ),
+    );
+  }
+}
+
+class _PantryTotals extends StatelessWidget {
+  const _PantryTotals({required this.totals, required this.goals});
+
+  final MacroValues totals;
+  final MacroGoals goals;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColorScheme.of(context);
+    final values = [
+      ('Calories', totals.kcal, goals.kcal, 'kcal', colors.kcalColor),
+      ('Protein', totals.protein, goals.protein, 'g', colors.proteinColor),
+      ('Carbs', totals.carbs, goals.carbs, 'g', colors.carbsColor),
+      ('Fat', totals.fat, goals.fat, 'g', colors.fatColor),
+    ];
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: colors.card,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: colors.border),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 11),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Today’s totals', style: AtTable.display(context, 24)),
+            const SizedBox(height: 8),
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth < 280 ? 2 : 4;
+                return Wrap(
+                  runSpacing: 9,
+                  children: [
+                    for (final (label, actual, target, unit, color) in values)
+                      SizedBox(
+                        width: (constraints.maxWidth / columns).floorToDouble(),
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(label,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: colors.textMuted,
+                                  )),
+                              Text(
+                                '${AtTable.number(actual)} $unit',
+                                style: TextStyle(
+                                    color: color, fontWeight: FontWeight.w700),
+                              ),
+                              Text(
+                                target > 0
+                                    ? 'of ${AtTable.number(target)}'
+                                    : 'No goal',
+                                style: TextStyle(
+                                    fontSize: 10, color: colors.textMuted),
+                              ),
+                              const SizedBox(height: 5),
+                              ExcludeSemantics(
+                                child: LinearProgressIndicator(
+                                  value: safeProgress(actual, target),
+                                  color: color,
+                                  backgroundColor: colors.border,
+                                  minHeight: 4,
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -425,9 +738,10 @@ class _CategoryChip extends StatelessWidget {
 // Food tile — emoji left, + quick-log right, swipe edit/delete
 // ---------------------------------------------------------------------------
 class _FoodTile extends ConsumerStatefulWidget {
-  const _FoodTile({required this.food, required this.logDate});
+  const _FoodTile({super.key, required this.food, required this.logDate, this.atTable = false});
   final Food food;
   final String logDate;
+  final bool atTable;
 
   @override
   ConsumerState<_FoodTile> createState() => _FoodTileState();
@@ -468,6 +782,18 @@ class _FoodTileState extends ConsumerState<_FoodTile>
 
   Future<void> _delete() async {
     _close();
+    if (widget.atTable) {
+      final food = widget.food;
+      final notifier = ref.read(foodsProvider.notifier);
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _AtTableDeleteDialog(
+          food: food,
+          onDelete: () => notifier.deleteFood(food.id),
+        ),
+      );
+      return;
+    }
     final confirm = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
@@ -475,12 +801,14 @@ class _FoodTileState extends ConsumerState<_FoodTile>
         content: Text('Remove "${widget.food.name}" from your database?'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(d, false),
-              child: const Text('Cancel')),
+            onPressed: () => Navigator.pop(d, false),
+            child: const Text('Cancel'),
+          ),
           TextButton(
-              onPressed: () => Navigator.pop(d, true),
-              child: const Text('Delete',
-                  style: TextStyle(color: AppColors.danger))),
+            onPressed: () => Navigator.pop(d, true),
+            child: const Text('Delete',
+                style: TextStyle(color: AppColors.danger)),
+          ),
         ],
       ),
     );
@@ -489,117 +817,337 @@ class _FoodTileState extends ConsumerState<_FoodTile>
     }
   }
 
+  void _edit() {
+    _close();
+    showAddFoodSheet(context, ref, existing: widget.food);
+  }
+
+  void _quickLog() {
+    setAllDates(ref, widget.logDate);
+    showAddEntrySheet(context, ref, widget.logDate,
+        preselectedFood: widget.food);
+  }
+
+  Widget _pantryTile(AppColorScheme colors) {
+    final food = widget.food;
+    final brand = food.brand?.trim();
+    final unit = food.unit == 'per100g' ? 'per 100 g' : 'per serving';
+    final subtitle = [
+      if (brand != null && brand.isNotEmpty) brand,
+      if (food.isRecipe) 'Recipe',
+      unit,
+    ].join(' · ');
+    return Container(
+      color: colors.card,
+      padding: const EdgeInsets.fromLTRB(10, 11, 0, 11),
+      child: Row(
+        children: [
+          AtTableFoodMark(category: food.category),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  food.name,
+                  style: AtTable.display(context, 25),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 4),
+                Text(subtitle,
+                    style: TextStyle(fontSize: 11, color: colors.textMuted)),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    Text('${AtTable.number(food.kcal)} kcal',
+                        style: TextStyle(
+                            color: colors.kcalColor,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700)),
+                    Text(
+                      'P ${AtTable.number(food.protein)}g · C ${AtTable.number(food.carbs)}g · F ${AtTable.number(food.fat)}g',
+                      style: TextStyle(fontSize: 11, color: colors.textMuted),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                _MacroRatioBar(
+                    protein: food.protein, carbs: food.carbs, fat: food.fat),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     return Container(
-      color: cs.card,
+      clipBehavior: widget.atTable ? Clip.antiAlias : Clip.none,
+      decoration: BoxDecoration(
+        color: cs.card,
+        border: widget.atTable ? Border.all(color: cs.border) : null,
+        borderRadius: widget.atTable ? BorderRadius.circular(15) : null,
+      ),
       child: Row(
-      children: [
-        // ── Swipeable tile area ─────────────────────────────────────────
-        Expanded(
-          child: GestureDetector(
-            onHorizontalDragUpdate: (d) {
-              if (d.delta.dx < -4 && !_open) _toggle();
-              if (d.delta.dx > 4 && _open) _toggle();
-            },
-            onTap: () {
-              if (_open) {
-                _close();
-              } else {
-                showFoodDetailSheet(
-                    context, ref, widget.food, widget.logDate);
-              }
-            },
-            child: AnimatedBuilder(
-              animation: _slideAnim,
-              builder: (_, __) {
-                final offset = -_revealWidth * _slideAnim.value;
-                return Stack(
-                  children: [
-                    // Morph edit/delete buttons
-                    Positioned(
-                      right: 0, top: 0, bottom: 0,
-                      child: _MorphButtons(
-                        progress: _slideAnim.value,
-                        onEdit: () {
-                          _close();
-                          showAddFoodSheet(context, ref,
-                              existing: widget.food);
-                        },
-                        onDelete: _delete,
-                      ),
-                    ),
-                    // Tile content (slides left)
-                    Transform.translate(
-                      offset: Offset(offset, 0),
-                      child: Container(
-                        color: cs.card,
-                        child: ListTile(
-                          contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 4),
-                          // Category emoji on the LEFT
-                          leading: Text(
-                            categoryEmojis[widget.food.category] ?? '🍽️',
-                            style: const TextStyle(fontSize: 22),
-                          ),
-                          title: Text(
-                            widget.food.displayName,
-                            style: const TextStyle(
-                                fontSize: 14, fontWeight: FontWeight.w500),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          subtitle: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                '${widget.food.kcal.round()} kcal · P ${widget.food.protein.round()}g · C ${widget.food.carbs.round()}g · F ${widget.food.fat.round()}g'
-                                '  ·  per ${widget.food.unit == 'per100g' ? '100 g' : 'serving'}',
-                                style: TextStyle(
-                                    fontSize: 12, color: cs.textMuted),
+        children: [
+          // ── Swipeable tile area ─────────────────────────────────────────
+          Expanded(
+            child: GestureDetector(
+              onHorizontalDragUpdate: (d) {
+                if (d.delta.dx < -4 && !_open) _toggle();
+                if (d.delta.dx > 4 && _open) _toggle();
+              },
+              onTap: () {
+                if (_open) {
+                  _close();
+                } else {
+                  showFoodDetailSheet(
+                      context, ref, widget.food, widget.logDate);
+                }
+              },
+              child: AnimatedBuilder(
+                animation: _slideAnim,
+                builder: (_, __) {
+                  final offset = -_revealWidth * _slideAnim.value;
+                  return Stack(
+                    children: [
+                      if (widget.atTable && _slideAnim.value > 0)
+                        Positioned(
+                          right: 0,
+                          top: 0,
+                          bottom: 0,
+                          width: _revealWidth,
+                          child: IgnorePointer(
+                            ignoring: !_slideAnim.isCompleted,
+                            child: ExcludeSemantics(
+                              excluding: !_slideAnim.isCompleted,
+                              child: Opacity(
+                                opacity: _slideAnim.value,
+                                child: AtTableSwipeActions(
+                                  onEdit: _edit,
+                                  onDelete: _delete,
+                                ),
                               ),
-                              const SizedBox(height: 6),
-                              _MacroRatioBar(
-                                protein: widget.food.protein,
-                                carbs: widget.food.carbs,
-                                fat: widget.food.fat,
-                              ),
-                              const SizedBox(height: 2),
-                            ],
+                            ),
+                          ),
+                        )
+                      else if (!widget.atTable)
+                        Positioned(
+                          right: 0,
+                          top: 0,
+                          bottom: 0,
+                          child: _MorphButtons(
+                            progress: _slideAnim.value,
+                            onEdit: _edit,
+                            onDelete: _delete,
                           ),
                         ),
+                      // Tile content (slides left)
+                      Transform.translate(
+                        offset: Offset(offset, 0),
+                        child: widget.atTable
+                            ? _pantryTile(cs)
+                            : Container(
+                                color: cs.card,
+                                child: ListTile(
+                                  contentPadding: const EdgeInsets.symmetric(
+                                      horizontal: 12, vertical: 4),
+                                  // Category emoji on the LEFT
+                                  leading: Text(
+                                    categoryEmojis[widget.food.category] ??
+                                        '🍽️',
+                                    style: const TextStyle(fontSize: 22),
+                                  ),
+                                  title: Text(
+                                    widget.food.displayName,
+                                    style: const TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        '${widget.food.kcal.round()} kcal · P ${widget.food.protein.round()}g · C ${widget.food.carbs.round()}g · F ${widget.food.fat.round()}g'
+                                        '  ·  per ${widget.food.unit == 'per100g' ? '100 g' : 'serving'}',
+                                        style: TextStyle(
+                                            fontSize: 12, color: cs.textMuted),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      _MacroRatioBar(
+                                        protein: widget.food.protein,
+                                        carbs: widget.food.carbs,
+                                        fat: widget.food.fat,
+                                      ),
+                                      const SizedBox(height: 2),
+                                    ],
+                                  ),
+                                ),
+                              ),
                       ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-        ),
-
-        // ── Quick-log + button (always visible) ─────────────────────────
-        GestureDetector(
-          onTap: () {
-            setAllDates(ref, widget.logDate);
-            showAddEntrySheet(context, ref, widget.logDate,
-                preselectedFood: widget.food);
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
-            child: Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: cs.border,
+                    ],
+                  );
+                },
               ),
-              child: Icon(Icons.add, size: 18, color: cs.textPrimary),
             ),
           ),
+
+          // ── Quick-log + button (always visible) ─────────────────────────
+          if (widget.atTable)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+              child: IconButton(
+                tooltip: 'Log ${widget.food.name}',
+                onPressed: _quickLog,
+                color: cs.kcalColor,
+                icon: const Icon(Icons.add_circle_outline, size: 23),
+              ),
+            )
+          else
+            GestureDetector(
+              onTap: _quickLog,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 16),
+                child: Container(
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: cs.border,
+                  ),
+                  child: Icon(Icons.add, size: 18, color: cs.textPrimary),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AtTableDeleteDialog extends StatefulWidget {
+  const _AtTableDeleteDialog({required this.food, required this.onDelete});
+
+  final Food food;
+  final Future<bool> Function() onDelete;
+
+  @override
+  State<_AtTableDeleteDialog> createState() => _AtTableDeleteDialogState();
+}
+
+class _AtTableDeleteDialogState extends State<_AtTableDeleteDialog> {
+  bool _deleting = false;
+  bool _confirmed = false;
+  bool _failed = false;
+
+  Future<void> _delete() async {
+    if (_deleting) return;
+    setState(() {
+      _deleting = true;
+      _failed = false;
+    });
+    final deleted = await widget.onDelete();
+    if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+    if (!deleted) {
+      setState(() {
+        _deleting = false;
+        _failed = true;
+      });
+      return;
+    }
+
+    setState(() => _confirmed = true);
+    await Future<void>.delayed(atTableConfirmationDuration);
+    if (mounted && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColorScheme.of(context);
+    final food = widget.food;
+    return PopScope(
+      canPop: !_deleting,
+      child: AlertDialog(
+        scrollable: true,
+        backgroundColor: colors.card,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: BorderSide(color: colors.border),
         ),
-      ],
-    ),
+        titlePadding: const EdgeInsets.fromLTRB(22, 20, 22, 8),
+        contentPadding: const EdgeInsets.fromLTRB(22, 0, 22, 16),
+        actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Color.alphaBlend(
+                  colors.kcalColor.withValues(alpha: .12),
+                  colors.card,
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                Icons.delete_outline,
+                size: 21,
+                color: colors.kcalColor,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              food.isRecipe ? 'Delete recipe?' : 'Delete food?',
+              style: AtTable.display(context, 32),
+            ),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Remove “${food.name}” from your pantry?',
+              style: TextStyle(color: colors.textMuted),
+            ),
+            if (_failed) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Could not confirm the deletion. Try again.',
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+        actions: [
+          OutlinedButton(
+            onPressed: _deleting ? null : () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          AtTableCommitButton(
+            label: 'Delete',
+            progressLabel: 'Deleting…',
+            confirmationLabel: 'Deleted',
+            saving: _deleting,
+            confirmed: _confirmed,
+            onPressed: _delete,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -739,6 +1287,7 @@ class _MacroRatioBar extends StatelessWidget {
       height: 4,
       child: CustomPaint(
         painter: _MacroBarPainter(
+          colors: AppColorScheme.of(context),
           carbsFraction: carbsKcal / total,
           fatFraction: fatKcal / total,
           proteinFraction: proteinKcal / total,
@@ -751,11 +1300,13 @@ class _MacroRatioBar extends StatelessWidget {
 
 class _MacroBarPainter extends CustomPainter {
   const _MacroBarPainter({
+    required this.colors,
     required this.carbsFraction,
     required this.fatFraction,
     required this.proteinFraction,
   });
 
+  final AppColorScheme colors;
   final double carbsFraction;
   final double fatFraction;
   final double proteinFraction;
@@ -776,17 +1327,17 @@ class _MacroBarPainter extends CustomPainter {
     double x = 0;
     if (carbsFraction > 0) {
       final w = barWidth * carbsFraction;
-      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint..color = AppColors.carbs);
+      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint..color = colors.carbsColor);
       x += w;
     }
     if (fatFraction > 0) {
       final w = barWidth * fatFraction;
-      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint..color = AppColors.fat);
+      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint..color = colors.fatColor);
       x += w;
     }
     if (proteinFraction > 0) {
       final w = barWidth * proteinFraction;
-      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint..color = AppColors.protein);
+      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint..color = colors.proteinColor);
     }
 
     canvas.restore();
@@ -794,6 +1345,7 @@ class _MacroBarPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MacroBarPainter old) =>
+      old.colors != colors ||
       old.carbsFraction != carbsFraction ||
       old.fatFraction != fatFraction ||
       old.proteinFraction != proteinFraction;
