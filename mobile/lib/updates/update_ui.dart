@@ -150,3 +150,44 @@ class _UpdateTileState extends State<UpdateTile> {
               },
       );
 }
+
+class InstalledReleaseNotesTile extends StatefulWidget {
+  const InstalledReleaseNotesTile({super.key, required this.french});
+
+  final bool french;
+
+  @override
+  State<InstalledReleaseNotesTile> createState() =>
+      _InstalledReleaseNotesTileState();
+}
+
+class _InstalledReleaseNotesTileState
+    extends State<InstalledReleaseNotesTile> {
+  late Future<Release> _notes = AndroidUpdates().installedReleaseNotes();
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Release>(
+        future: _notes,
+        builder: (context, snapshot) {
+          final release = snapshot.data;
+          final french = widget.french;
+          return ListTile(
+            leading: const Icon(Icons.new_releases_outlined),
+            title: Text(french ? 'Nouveautés' : 'What’s New'),
+            subtitle: Text(
+              release != null
+                  ? '${release.version} · ${french ? "Version" : "Build"} ${release.code}\n'
+                      '${french ? release.fr : release.en}'
+                  : snapshot.hasError
+                      ? (french ? 'Notes indisponibles. Touchez pour réessayer.' : 'Release notes unavailable. Tap to retry.')
+                      : (french ? 'Chargement des notes de version…' : 'Loading release notes…'),
+            ),
+            onTap: snapshot.hasError
+                ? () => setState(() {
+                      _notes = AndroidUpdates().installedReleaseNotes();
+                    })
+                : null,
+          );
+        },
+      );
+}

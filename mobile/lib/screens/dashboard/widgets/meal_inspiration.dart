@@ -182,8 +182,9 @@ class TodayInspiration extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                             Text(
-                                'For ${meal == "snack" ? "a snack" : meal} · From your journal',
+                                '${meal[0].toUpperCase()}${meal.substring(1)} suggestion',
                                 style: text),
+                            Text('Based on your journal and daily goals', style: text),
                             const SizedBox(height: 8),
                             Text(idea.items.map((e) => e.food.name).join(', '),
                                 maxLines: 2,
