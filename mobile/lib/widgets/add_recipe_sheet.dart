@@ -8,6 +8,7 @@ import '../providers/visual_style_provider.dart';
 import '../theme.dart';
 import 'at_table_commit_button.dart';
 import 'at_table.dart';
+import 'form_keyboard_lifecycle.dart';
 
 // ---------------------------------------------------------------------------
 // Public entry point
@@ -206,7 +207,7 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
       ),
       builder: (ctx) => ProviderScope(
         parent: ProviderScope.containerOf(context),
-        child: const _FoodPickerSheet(),
+        child: const FormKeyboardLifecycle(child: _FoodPickerSheet()),
       ),
     );
     if (picked != null && mounted) {

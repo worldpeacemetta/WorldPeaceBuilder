@@ -2,14 +2,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:macrotracker_mobile/models/badge.dart';
 import 'package:macrotracker_mobile/models/entry.dart';
 import 'package:macrotracker_mobile/models/food.dart';
+import 'package:macrotracker_mobile/providers/badges_provider.dart';
 import 'package:macrotracker_mobile/providers/entries_provider.dart';
 import 'package:macrotracker_mobile/providers/log_history_provider.dart';
 import 'package:macrotracker_mobile/providers/visual_style_provider.dart';
 import 'package:macrotracker_mobile/screens/daily_log/day_detail_screen.dart';
 import 'package:macrotracker_mobile/screens/daily_log/log_history_screen.dart';
 import 'package:macrotracker_mobile/theme.dart';
+import 'package:macrotracker_mobile/widgets/at_table_badge.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -104,6 +107,8 @@ void main() {
       ProviderScope(
         overrides: [
           entriesProvider.overrideWith(_DayEntries.new),
+          recentBadgesProvider.overrideWithValue([kBadges.first]),
+          earnedBadgeCountProvider.overrideWithValue(1),
           loggedDatesProvider.overrideWith((_) async => const <String>[]),
         ],
         child: MaterialApp.router(theme: AppTheme.light, routerConfig: router),
@@ -128,6 +133,9 @@ void main() {
       greaterThan(tester.getTopLeft(breakfast).dx),
     );
 
+    final badge = tester.widget<AtTableBadge>(find.byType(AtTableBadge));
+    expect(badge.def, kBadges.first);
+    expect(badge.locked, isFalse);
     expect(find.widgetWithText(AppBar, 'À Table'), findsOneWidget);
     await tester.tap(breakfast);
     await tester.pumpAndSettle();
