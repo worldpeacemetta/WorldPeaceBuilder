@@ -130,6 +130,8 @@ class AppSettings {
   final List<String> defaultFoodIds;
   // Smart Insight suppression — keys are "$meal::$comboKey" (per slot).
   // Local-only, not synced to Supabase.
+  final bool mealIdeas;
+  final bool mealCompletion;
   final Set<String> reducedCombos;
   final Set<String> blockedCombos;
 
@@ -147,6 +149,8 @@ class AppSettings {
     this.weightHistory = const [],
     this.goalSchedule = const {},
     this.defaultFoodIds = const [],
+    this.mealIdeas = true,
+    this.mealCompletion = true,
     this.reducedCombos = const {},
     this.blockedCombos = const {},
   });
@@ -234,6 +238,8 @@ class AppSettings {
       (k, v) => MapEntry(k as String, (v as Map).cast<String, String>()),
     ) ?? {},
     defaultFoodIds: (j['defaultFoodIds'] as List?)?.cast<String>() ?? [],
+    mealIdeas: j['mealIdeas'] as bool? ?? true,
+    mealCompletion: j['mealCompletion'] as bool? ?? true,
     reducedCombos: (j['reducedCombos'] as List?)?.cast<String>().toSet() ?? const {},
     blockedCombos: (j['blockedCombos'] as List?)?.cast<String>().toSet() ?? const {},
   );
@@ -252,6 +258,8 @@ class AppSettings {
     'weightHistory': weightHistory.map((e) => e.toJson()).toList(),
     'goalSchedule': goalSchedule,
     'defaultFoodIds': defaultFoodIds,
+    'mealIdeas': mealIdeas,
+    'mealCompletion': mealCompletion,
     'reducedCombos': reducedCombos.toList(),
     'blockedCombos': blockedCombos.toList(),
   };
@@ -270,6 +278,8 @@ class AppSettings {
     List<WeightEntry>? weightHistory,
     Map<String, Map<String, String>>? goalSchedule,
     List<String>? defaultFoodIds,
+    bool? mealIdeas,
+    bool? mealCompletion,
     Set<String>? reducedCombos,
     Set<String>? blockedCombos,
   }) => AppSettings(
@@ -286,6 +296,8 @@ class AppSettings {
     weightHistory: weightHistory ?? this.weightHistory,
     goalSchedule : goalSchedule  ?? this.goalSchedule,
     defaultFoodIds: defaultFoodIds ?? this.defaultFoodIds,
+    mealIdeas: mealIdeas ?? this.mealIdeas,
+    mealCompletion: mealCompletion ?? this.mealCompletion,
     reducedCombos: reducedCombos ?? this.reducedCombos,
     blockedCombos: blockedCombos ?? this.blockedCombos,
   );
@@ -325,6 +337,11 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     final user = Supabase.instance.client.auth.currentUser;
     if (user == null) return;
     try {
+      final prefs = await SharedPreferences.getInstance();
+      final choices = prefs.getString('suggestions_${user.id}');
+      if (choices != null) {
+        state = AppSettings.fromJson({...state.toJson(), ...jsonDecode(choices) as Map<String, dynamic>});
+      }
       final row = await Supabase.instance.client
           .from('user_profile')
           .select('daily_macro_goals, age, sex, height, weight, body_fat, activity_level, profile_history')
@@ -344,6 +361,8 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
             .copyWith(
               language: currentLanguage,
               theme: currentTheme,
+              mealIdeas: state.mealIdeas,
+              mealCompletion: state.mealCompletion,
               reducedCombos: state.reducedCombos,
               blockedCombos: state.blockedCombos,
             );
@@ -374,7 +393,6 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       }
 
       state = updated;
-      final prefs = await SharedPreferences.getInstance();
       await prefs.setString(_kSettings, jsonEncode(state.toJson()));
     } catch (_) {}
   }
@@ -438,6 +456,34 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     return cached ? SettingsSaveResult.savedLocally : SettingsSaveResult.failed;
   }
 
+  Future<void> setSuggestions({bool? ideas, bool? completion}) async {
+    state = state.copyWith(mealIdeas: ideas, mealCompletion: completion);
+    await _saveSuggestions();
+  }
+
+  Future<void> restoreCombo(String key) async {
+    state = state.copyWith(
+      blockedCombos: state.blockedCombos.difference({key}),
+      reducedCombos: state.reducedCombos.difference({key}),
+    );
+    await _saveSuggestions();
+  }
+
+  // Keep account-specific choices across sign-outs without changing the web schema.
+  Future<void> _saveSuggestions() async {
+    final id = Supabase.instance.client.auth.currentUser?.id;
+    final snapshot = state;
+    await _save();
+    if (id == null) return;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('suggestions_$id', jsonEncode({
+      'mealIdeas': snapshot.mealIdeas,
+      'mealCompletion': snapshot.mealCompletion,
+      'reducedCombos': snapshot.reducedCombos.toList(),
+      'blockedCombos': snapshot.blockedCombos.toList(),
+    }));
+  }
+
   /// Mark a meal+combo as "suggest less often" (score × 0.15). Clears any block.
   Future<void> setComboReduced(String meal, String comboKey) async {
     final k = '$meal::$comboKey';
@@ -445,7 +491,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       reducedCombos: {...state.reducedCombos, k},
       blockedCombos: state.blockedCombos.difference({k}),
     );
-    await _save();
+    await _saveSuggestions();
   }
 
   /// Permanently remove a meal+combo from suggestions. Clears any reduce entry.
@@ -455,7 +501,7 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       blockedCombos: {...state.blockedCombos, k},
       reducedCombos: state.reducedCombos.difference({k}),
     );
-    await _save();
+    await _saveSuggestions();
   }
 
   /// Set (or replace) the goal-mode override for a specific date.

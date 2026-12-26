@@ -9,6 +9,8 @@ import 'package:macrotracker_mobile/providers/visual_style_provider.dart';
 import 'package:macrotracker_mobile/screens/profile/body_stats_screen.dart';
 import 'package:macrotracker_mobile/screens/profile/daily_goals_screen.dart';
 import 'package:macrotracker_mobile/screens/profile/general_screen.dart';
+import 'package:macrotracker_mobile/screens/profile/profile_screen.dart';
+import 'package:macrotracker_mobile/providers/foods_provider.dart';
 import 'package:macrotracker_mobile/theme.dart';
 import 'package:macrotracker_mobile/widgets/mode_pill.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -28,6 +30,41 @@ void main() {
   });
 
   tearDown(() => Supabase.instance.dispose());
+
+  testWidgets('Suggestions can be toggled separately and hidden meals restored',
+      (tester) async {
+    final container = ProviderContainer(overrides: [
+      foodListProvider.overrideWithValue(const []),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(theme: AppTheme.light, home: const ProfileScreen()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await container.read(settingsProvider.notifier).setComboBlocked('dinner','rice');
+    Future<void> tap(String label) async {
+      await tester.ensureVisible(find.text(label));
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+    await tap('Suggestions');
+    await tap('Personalized meal ideas');
+    expect(container.read(settingsProvider).mealIdeas, isFalse);
+    expect(container.read(settingsProvider).mealCompletion, isTrue);
+    await tap('Meal completion');
+    expect(container.read(settingsProvider).mealCompletion, isFalse);
+    await tap('Restore');
+    expect(container.read(settingsProvider).blockedCombos, isEmpty);
+    final reloaded=ProviderContainer();
+    addTearDown(reloaded.dispose);
+    reloaded.read(settingsProvider);
+    await tester.pumpAndSettle();
+    expect(reloaded.read(settingsProvider).mealIdeas, isFalse);
+    expect(reloaded.read(settingsProvider).mealCompletion, isFalse);
+  });
 
   testWidgets('General shows theme choices with À table fixed', (tester) async {
     SharedPreferences.setMockInitialValues(

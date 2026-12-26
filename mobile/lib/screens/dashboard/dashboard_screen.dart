@@ -282,7 +282,7 @@ class _AtTableDashboard extends ConsumerWidget {
           Align(alignment: Alignment.centerLeft, child: ModePill(date: date)),
           const SizedBox(height: 15),
           if (isToday) ...[
-            MealInspiration(date: date),
+            TodayInspiration(date: date),
             const SizedBox(height: 17),
           ],
           entries.when(

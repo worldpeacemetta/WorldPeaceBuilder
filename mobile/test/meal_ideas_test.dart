@@ -1,0 +1,185 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:macrotracker_mobile/core/utils.dart';
+import 'package:macrotracker_mobile/models/entry.dart';
+import 'package:macrotracker_mobile/models/food.dart';
+import 'package:macrotracker_mobile/providers/entries_provider.dart';
+import 'package:macrotracker_mobile/providers/foods_provider.dart';
+import 'package:macrotracker_mobile/providers/settings_provider.dart';
+import 'package:macrotracker_mobile/providers/smart_insight_provider.dart';
+import 'package:macrotracker_mobile/screens/dashboard/widgets/meal_inspiration.dart';
+import 'package:macrotracker_mobile/widgets/add_entry_sheet.dart';
+import 'package:macrotracker_mobile/widgets/at_table.dart';
+import 'package:macrotracker_mobile/theme.dart';
+
+Food food(String id) => Food(
+    id: id,
+    userId: 'u',
+    name: id,
+    unit: 'per100g',
+    kcal: 150,
+    protein: 10,
+    carbs: 15,
+    fat: 5);
+Entry entry(int day, String id, [String meal = 'dinner']) => Entry(
+    id: '$day-$id',
+    foodId: id,
+    food: food(id),
+    date: '2025-01-${day.toString().padLeft(2, "0")}',
+    loggedAt: DateTime(2025, 1, day, meal == 'dinner' ? 20 : 9),
+    meal: meal,
+    qty: 100);
+final history = [
+  for (int i = 1; i <= 14; i++) ...[
+    entry(i, 'Rice'),
+    entry(i, 'Side ${i % 4}'),
+    entry(i, 'Toast', 'breakfast')
+  ],
+];
+
+class _Entries extends EntriesNotifier {
+  _Entries(Ref ref, String day) : super(day, ref);
+  @override
+  Future<void> fetch() async {
+    state = const AsyncData([]);
+  }
+
+  List<MealPortion> saved = [];
+  @override
+  Future<bool> addMeal(String meal, List<MealPortion> portions) async {
+    saved = portions;
+    return true;
+  }
+}
+
+class _Foods extends FoodsNotifier {
+  _Foods(super.ref);
+  @override
+  Future<void> fetch() async {
+    state = const AsyncData([]);
+  }
+}
+
+void main() {
+  test('typical same-day logging times adjust the upcoming meal', () {
+    final result = rankMeals(history, todayISO(), [], const AppSettings());
+    expect(result.typicalMinutes['dinner'], 1200);
+    final at = DateTime(2026, 1, 1, 17, 30);
+    expect(suggestedMeal(at: at), 'dinner');
+    expect(suggestedMeal(at: at, typical: result.typicalMinutes), 'snack');
+    expect(result.suggestions['dinner']!.first.occurrences, 4);
+  });
+
+  test('ideas require 14 days, skip logged meals and respect feedback', () {
+    const settings = AppSettings();
+    final date = todayISO();
+    expect(rankMeals(history.skip(3).toList(), date, [], settings).available,
+        isFalse);
+    final meals =
+        rankMeals(history, date, [entry(15, 'Toast', 'breakfast')], settings)
+            .suggestions;
+    expect(meals['breakfast'], isEmpty);
+    expect(meals['dinner'], hasLength(3));
+    final key = meals['dinner']!.first.comboKey;
+    final blocked = settings.copyWith(blockedCombos: {'dinner::$key'});
+    expect(
+        rankMeals(history, date, [], blocked)
+            .suggestions['dinner']!
+            .any((m) => m.comboKey == key),
+        isFalse);
+    expect(
+        rankMeals(history, date, [], settings.copyWith(mealIdeas: false))
+            .available,
+        isFalse);
+  });
+  test('independent preferences persist and completion excludes existing foods',
+      () {
+    final settings =
+        AppSettings.fromJson(const AppSettings(mealIdeas: false).toJson());
+    expect(settings.mealIdeas, isFalse);
+    List<InsightItem> suggest(AppSettings s) => completionIdeas(
+        history: history,
+        entries: [entry(15, 'Side 1')],
+        draft: [(food: food('Rice'), qty: 100)],
+        settings: s,
+        today: todayISO(),
+        meal: 'dinner');
+    expect(suggest(settings).map((i) => i.food.id),
+        unorderedEquals(['Side 0', 'Side 2', 'Side 3']));
+    expect(suggest(settings.copyWith(mealCompletion: false)), isEmpty);
+  });
+
+  testWidgets(
+      'browse, edit and log an idea, then opt out and use completion independently',
+      (tester) async {
+    SharedPreferences.setMockInitialValues({});
+    await Supabase.initialize(
+        url: 'https://example.test',
+        anonKey: 'test-key',
+        authOptions: const FlutterAuthClientOptions(
+            autoRefreshToken: false, localStorage: EmptyLocalStorage()));
+    addTearDown(() => Supabase.instance.dispose());
+    final day = todayISO();
+    final container = ProviderContainer(overrides: [
+      entriesProvider.overrideWith(_Entries.new),
+      foodsProvider.overrideWith(_Foods.new),
+      suggestionHistoryProvider(day).overrideWith((_) async => history),
+    ]);
+    addTearDown(container.dispose);
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+            theme: AtTable.theme(AppTheme.light),
+            home: Scaffold(
+                body: Consumer(
+                    builder: (context, ref, _) => SizedBox(
+                        width: 330,
+                        child: Column(children: [
+                          TodayInspiration(date: day),
+                          TextButton(
+                              onPressed: () => showAddEntrySheet(
+                                  context, ref, day,
+                                  initialMeal: 'dinner',
+                                  preselectedFood: food('Rice')),
+                              child: const Text('Start')),
+                        ])))))));
+    await tester.pumpAndSettle();
+    Future<void> tap(String label) async {
+      await tester.ensureVisible(find.text(label).first);
+      await tester.tap(find.text(label).first);
+      await tester.pumpAndSettle();
+    }
+
+    await tester.tap(find.textContaining('From your journal'));
+    await tester.pumpAndSettle();
+    await tap('Dinner');
+    final original =
+        tester.widget<Text>(find.textContaining('Side ').first).data;
+    await tap('Another idea →');
+    expect(find.text(original!), findsNothing);
+    await tester.fling(find.text('Rice'), const Offset(220, 0), 900);
+    await tester.pumpAndSettle();
+    expect(find.text(original), findsOneWidget);
+    await tap('Rice');
+    await tester.enterText(find.byType(TextField).last, '200');
+    await tester.pumpAndSettle();
+    await tap('Update portion');
+    expect(find.text('After dinner'), findsOneWidget);
+    await tap('Log dinner · 450 kcal');
+    final editor = container.read(entriesProvider(day).notifier) as _Entries;
+    expect(editor.saved.first.qty, 200);
+    await container
+        .read(settingsProvider.notifier)
+        .setSuggestions(ideas: false);
+    await tester.pumpAndSettle();
+    expect(find.byType(MealInspiration), findsOneWidget);
+    await tap('Start');
+    await tap('Add to meal');
+    expect(find.text('Review meal'), findsOneWidget);
+    expect(find.textContaining('Side '), findsOneWidget);
+    expect(editor.saved.first.qty, 200);
+  });
+}

@@ -6,6 +6,7 @@ class Entry {
   final String foodId;
   final double qty;
   final String meal;    // breakfast | lunch | dinner | snack | other
+  final DateTime? loggedAt;
   final Food? food;     // joined via select('*, food:foods(*)')
 
   const Entry({
@@ -14,6 +15,7 @@ class Entry {
     required this.foodId,
     required this.qty,
     required this.meal,
+    this.loggedAt,
     this.food,
   });
 
@@ -25,6 +27,7 @@ class Entry {
       foodId: json['food_id'] as String,
       qty: (json['qty'] as num).toDouble(),
       meal: (json['meal'] as String?) ?? 'other',
+      loggedAt: DateTime.tryParse(json['created_at']?.toString() ?? '')?.toLocal(),
       food: foodJson != null ? Food.fromJson(foodJson) : null,
     );
   }
