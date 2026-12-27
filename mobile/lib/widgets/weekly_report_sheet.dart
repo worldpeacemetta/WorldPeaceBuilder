@@ -1525,66 +1525,78 @@ class _AchievementChip extends StatelessWidget {
 
 // ── Weekly reports history list ───────────────────────────────────────────────
 
-void showWeeklyReportsListSheet(BuildContext context, WidgetRef ref) {
-  final container = ProviderScope.containerOf(context);
-  final theme = Theme.of(context);
-  showModalBottomSheet(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
-    builder: (ctx) => ProviderScope(
-      parent: container,
-      child: Consumer(
-        builder: (_, ref, __) {
-          final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
-          final sheet = _WeeklyReportsListSheet(atTable: atTable);
-          return atTable ? Theme(data: AtTable.theme(theme), child: sheet) : sheet;
-        },
-      ),
-    ),
-  );
-}
-
-class _WeeklyReportsListSheet extends ConsumerWidget {
-  const _WeeklyReportsListSheet({required this.atTable});
-
-  final bool atTable;
+class WeeklyReportsScreen extends ConsumerWidget {
+  const WeeklyReportsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cs          = AppColorScheme.of(context);
-    final loggedAsync = ref.watch(loggedDatesProvider);
-
-    return DraggableScrollableSheet(
-      initialChildSize: 0.7,
-      minChildSize:     0.4,
-      maxChildSize:     0.95,
-      builder: (ctx, scrollCtrl) => Container(
-        decoration: BoxDecoration(
-          color:        cs.bg,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
-        ),
-        child: loggedAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error:   (_, __) => Center(
-            child: Text('Unable to load history',
-                style: TextStyle(color: cs.textMuted)),
-          ),
-          data: (loggedDates) {
-            final weeks = _computeAvailableWeeks(loggedDates);
-            if (atTable) {
-              return _AtTableReportsArchive(
-                weeks: weeks,
-                scrollCtrl: scrollCtrl,
-                onOpen: (monday) => showWeeklyReportSheet(context, ref, monday),
-              );
-            }
-            return _WeeklyReportsListBody(
-              weeks:      weeks,
-              scrollCtrl: scrollCtrl,
-            );
-          },
-        ),
+    final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
+    final loggedDates = ref.watch(loggedDatesProvider);
+    return Theme(
+      data: atTable ? AtTable.theme(Theme.of(context)) : Theme.of(context),
+      child: Builder(
+        builder: (context) {
+          final cs = AppColorScheme.of(context);
+          return Scaffold(
+            appBar: AppBar(
+              title: atTable ? null : const Text('Weekly Reports'),
+            ),
+            body: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (atTable)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+                    child: WeeklyReviewCover(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Weekly Reports',
+                              style: AtTable.display(
+                                context,
+                                42,
+                              ).copyWith(color: WeeklyReviewCover.ink),
+                            ),
+                            const Text(
+                              'Your completed weeks',
+                              style: TextStyle(
+                                color: WeeklyReviewCover.mutedInk,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: loggedDates.when(
+                    loading: () =>
+                        const Center(child: CircularProgressIndicator()),
+                    error: (_, __) => Center(
+                      child: Text(
+                        'Unable to load history',
+                        style: TextStyle(color: cs.textMuted),
+                      ),
+                    ),
+                    data: (dates) {
+                      final weeks = _computeAvailableWeeks(dates);
+                      return atTable
+                          ? _AtTableReportsArchive(
+                              weeks: weeks,
+                              onOpen: (monday) =>
+                                  showWeeklyReportSheet(context, ref, monday),
+                            )
+                          : _WeeklyReportsListBody(weeks: weeks);
+                    },
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
@@ -1619,65 +1631,16 @@ class _WeeklyReportsListSheet extends ConsumerWidget {
 }
 
 class _AtTableReportsArchive extends StatelessWidget {
-  const _AtTableReportsArchive({
-    required this.weeks,
-    required this.scrollCtrl,
-    required this.onOpen,
-  });
+  const _AtTableReportsArchive({required this.weeks, required this.onOpen});
 
   final List<(String, int)> weeks;
-  final ScrollController scrollCtrl;
   final ValueChanged<String> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     return CustomScrollView(
-      controller: scrollCtrl,
       slivers: [
-        SliverPadding(
-          padding: const EdgeInsets.symmetric(horizontal: 14),
-          sliver: SliverToBoxAdapter(
-            child: Column(
-              children: [
-                Container(
-                  width: 35,
-                  height: 4,
-                  margin: const EdgeInsets.symmetric(vertical: 9),
-                  decoration: BoxDecoration(color: cs.border, borderRadius: BorderRadius.circular(4)),
-                ),
-                WeeklyReviewCover(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 8, 15),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Text(
-                                'Weekly Reports',
-                                style: AtTable.display(context, 42).copyWith(color: WeeklyReviewCover.ink),
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: 'Close weekly reports',
-                              onPressed: () => Navigator.pop(context),
-                              color: WeeklyReviewCover.ink,
-                              icon: const Icon(Icons.close, size: 20),
-                            ),
-                          ],
-                        ),
-                        const Text('Your completed weeks', style: TextStyle(color: WeeklyReviewCover.mutedInk)),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-              ],
-            ),
-          ),
-        ),
         SliverPadding(
           padding: EdgeInsets.fromLTRB(14, 0, 14, MediaQuery.paddingOf(context).bottom + 18),
           sliver: weeks.isEmpty
@@ -1781,58 +1744,17 @@ class _AtTableArchiveRow extends StatelessWidget {
 }
 
 class _WeeklyReportsListBody extends StatelessWidget {
-  const _WeeklyReportsListBody({
-    required this.weeks,
-    required this.scrollCtrl,
-  });
+  const _WeeklyReportsListBody({required this.weeks});
+
   final List<(String, int)> weeks;
-  final ScrollController    scrollCtrl;
 
   @override
   Widget build(BuildContext context) {
-    final cs     = AppColorScheme.of(context);
-    final bottom = MediaQuery.of(context).padding.bottom;
-
+    final cs = AppColorScheme.of(context);
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return ListView(
-      controller: scrollCtrl,
       padding: EdgeInsets.fromLTRB(16, 0, 16, bottom + 20),
       children: [
-        // Drag handle
-        Center(
-          child: Container(
-            margin: const EdgeInsets.symmetric(vertical: 12),
-            width: 40, height: 4,
-            decoration: BoxDecoration(
-              color: cs.border, borderRadius: BorderRadius.circular(2)),
-          ),
-        ),
-
-        // Header
-        Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: Row(
-            children: [
-              Container(
-                width: 36, height: 36,
-                decoration: BoxDecoration(
-                  color:        cs.kcalColor.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(Icons.bar_chart_rounded,
-                    color: cs.kcalColor, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Weekly Reports',
-                style: TextStyle(
-                  fontSize: 20, fontWeight: FontWeight.w800,
-                  color: cs.textPrimary,
-                ),
-              ),
-            ],
-          ),
-        ),
-
         if (weeks.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 40),

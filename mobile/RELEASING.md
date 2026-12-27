@@ -33,7 +33,7 @@ PersonalDashboard is separate. Do not change its signing or releases as part of 
 
 Before building a new release, add its English and French in-app notes to
 `mobile/release-notes/CODE.json` on WorldPeaceBuilder main. Use the same
-`version`, `code`, `en` and `fr` schema as the update announcement. About
+`version`, `code`, `en` and `fr` schema as the update announcement. What’s New
 loads this file using the installed build code. Keep prior files available so
 older installations can still read their own notes. Publish the separate
 `android-release.json` announcement only after verifying the private APK.

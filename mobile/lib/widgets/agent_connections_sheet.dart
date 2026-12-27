@@ -3,7 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'at_table.dart';
+import 'profile_drawer.dart';
 
 const _scopes = {
   'journal': 'Meal journal and portions',
@@ -13,18 +13,16 @@ const _scopes = {
 };
 
 void showAgentConnectionsSheet(BuildContext context, {required bool atTable}) {
-  showModalBottomSheet<void>(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: true,
-    showDragHandle: true,
-    builder: (_) => _AgentConnectionsSheet(atTable: atTable),
+  showProfileDrawer(
+    context,
+    title: 'AI Connections',
+    atTable: atTable,
+    builder: (_) => const _AgentConnectionsSheet(),
   );
 }
 
 class _AgentConnectionsSheet extends StatefulWidget {
-  const _AgentConnectionsSheet({required this.atTable});
-  final bool atTable;
+  const _AgentConnectionsSheet();
 
   @override
   State<_AgentConnectionsSheet> createState() => _AgentConnectionsSheetState();
@@ -220,31 +218,10 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
   ).showSnackBar(SnackBar(content: Text(message)));
 
   @override
-  Widget build(BuildContext context) => SafeArea(
-    top: false,
-    child: FractionallySizedBox(
-      heightFactor: 0.78,
-      widthFactor: 1,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 20),
+  Widget build(BuildContext context) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'AI connections',
-                  style: widget.atTable
-                      ? AtTable.display(context, 37)
-                      : Theme.of(context).textTheme.headlineSmall,
-                ),
-              ),
-              IconButton(
-                tooltip: 'Close AI connections',
-                onPressed: _busy ? null : () => Navigator.pop(context),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
           const Text(
             'Give a named AI agent read-only access to the data you select.',
           ),
@@ -279,9 +256,7 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
             },
           ),
         ],
-      ),
-    ),
-  );
+      );
 
   Widget _connectionCard(Map<String, dynamic> connection) {
     final label = connection['label'] as String;

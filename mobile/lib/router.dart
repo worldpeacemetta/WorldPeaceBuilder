@@ -17,6 +17,7 @@ import 'screens/profile/badges_screen.dart';
 import 'screens/profile/general_screen.dart';
 import 'screens/profile/daily_goals_screen.dart';
 import 'screens/profile/body_stats_screen.dart';
+import 'widgets/weekly_report_sheet.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authNotifier = ref.watch(authStateProvider.notifier);
@@ -73,6 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const BadgesScreen(),
       ),
       // Profile sub-screens — above shell so they have no nav bar
+      GoRoute(
+        path: '/profile/weekly-reports',
+        builder: (context, state) => const WeeklyReportsScreen(),
+      ),
       GoRoute(
         path: '/profile/general',
         builder: (context, state) => const GeneralScreen(),
