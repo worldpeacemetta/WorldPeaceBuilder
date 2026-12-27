@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
-import '../core/open_food_facts.dart';
+import '../core/barcode_lookup.dart';
 import '../theme.dart';
 
 Future<Map<String, dynamic>?> showBarcodeScannerSheet(BuildContext context) {
@@ -64,7 +64,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
 
     final Map<String, dynamic>? food;
     try {
-      food = await fetchFoodByBarcode(code);
+      food = await lookupScannedFood(code);
     } catch (_) {
       if (mounted && route?.isCurrent == true) {
         setState(() => _state = _ScanState.lookupFailed);

@@ -1,0 +1,6 @@
+{
+  "version": "1.0.14",
+  "code": 16,
+  "en": "When Open Food Facts has no usable barcode match, À Table also checks USDA FoodData Central for nutrition information.",
+  "fr": "Lorsqu’Open Food Facts ne trouve pas de résultat exploitable pour un code-barres, À Table recherche aussi les informations nutritionnelles dans FoodData Central de l’USDA."
+}

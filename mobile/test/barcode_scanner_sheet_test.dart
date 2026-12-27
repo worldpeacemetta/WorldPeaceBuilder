@@ -6,10 +6,20 @@ import 'package:http/testing.dart';
 import 'package:macrotracker_mobile/theme.dart';
 import 'package:macrotracker_mobile/widgets/barcode_scanner_sheet.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
   testWidgets('a miss keeps the camera running and allows another lookup',
       (tester) async {
+    await Supabase.initialize(
+      url: 'https://example.test',
+      anonKey: 'test-key',
+      authOptions: const FlutterAuthClientOptions(
+        autoRefreshToken: false,
+        localStorage: EmptyLocalStorage(),
+      ),
+    );
+    addTearDown(() => Supabase.instance.dispose());
     const channelPrefix = 'dev.steenbakker.mobile_scanner/scanner';
     final messenger = tester.binding.defaultBinaryMessenger;
     var starts = 0;
