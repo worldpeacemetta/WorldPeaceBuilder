@@ -1,0 +1,6 @@
+{
+  "version": "1.0.15",
+  "code": 17,
+  "en": "Barcode scanning now checks USDA FoodData Central when an Open Food Facts product has no protein, carbohydrate, or fat values.",
+  "fr": "Le lecteur de codes-barres consulte désormais FoodData Central de l’USDA lorsqu’un produit Open Food Facts ne contient aucune valeur de protéines, de glucides ou de lipides."
+}
