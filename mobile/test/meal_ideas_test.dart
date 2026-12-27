@@ -137,6 +137,35 @@ void main() {
       ).map((item) => item.food.id),
       ['Side 0'],
     );
+    expect(
+        complete(settings: settings.copyWith(mealCompletion: false)), isEmpty);
+  });
+
+  test('completion stays quiet for typical or poorly documented meals', () {
+    expect(complete(), hasLength(2));
+    expect(complete(rice: 200), isEmpty);
+    final mostlyRice = completionHistory
+        .where(
+          (e) => !e.foodId.startsWith('Side') || e.loggedAt!.day <= 5,
+        )
+        .toList();
+    expect(complete(history: mostlyRice), isEmpty);
+    final sparse = completionHistory
+        .where(
+          (e) => e.meal == 'breakfast' || e.loggedAt!.day <= 4,
+        )
+        .toList();
+    expect(complete(history: sparse), isEmpty);
+    expect(
+        complete(entries: [entry(15, 'Large lunch', 'lunch', 1200)]), isEmpty);
+  });
+
+  test('well-covered near-target days break a tie between frequent pairings',
+      () {
+    const settings = AppSettings(
+      maintenanceGoals: MacroGoals(kcal: 450, protein: 30, carbs: 45, fat: 15),
+    );
+    expect(complete().first.food.id, 'Side 0');
     expect(complete(settings: settings).first.food.id, 'Side 1');
   });
 
