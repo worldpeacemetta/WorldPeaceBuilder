@@ -1,0 +1,6 @@
+{
+  "version": "1.0.13",
+  "code": 15,
+  "en": "The barcode scanner keeps the camera open while looking up products. A green frame confirms a match. If a lookup fails, you can retry or scan another barcode without reopening the camera.",
+  "fr": "La caméra reste active pendant la recherche du produit. Un cadre vert confirme que le produit a été trouvé. En cas d’échec, vous pouvez réessayer ou scanner un autre code-barres sans rouvrir la caméra."
+}

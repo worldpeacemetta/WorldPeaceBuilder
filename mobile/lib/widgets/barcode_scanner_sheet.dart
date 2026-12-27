@@ -1,4 +1,5 @@
-import 'package:flutter/foundation.dart';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -14,11 +15,9 @@ Future<Map<String, dynamic>?> showBarcodeScannerSheet(BuildContext context) {
   );
 }
 
-enum _ScanState { scanning, loading, found, error }
+enum _ScanState { scanning, loading, found, notFound, lookupFailed }
 
-/// Bottom sheet that activates the camera to scan a barcode,
-/// then resolves the product via Open Food Facts.
-/// Pops with a pre-filled food Map on success.
+/// Scans a barcode and returns the product to the caller for review.
 class BarcodeScannerSheet extends StatefulWidget {
   const BarcodeScannerSheet({super.key});
 
@@ -27,12 +26,10 @@ class BarcodeScannerSheet extends StatefulWidget {
 }
 
 class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
-  final _controller = MobileScannerController(
-    detectionSpeed: DetectionSpeed.noDuplicates,
-  );
+  final _controller = MobileScannerController();
   _ScanState _state = _ScanState.scanning;
-  String? _errorMessage;
-  bool _processed = false;
+  final _attemptedCodes = <String>{};
+  String? _lastCode;
 
   @override
   void dispose() {
@@ -41,184 +38,169 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
   }
 
   Future<void> _onDetect(BarcodeCapture capture) async {
-    if (_processed) return;
-    final barcode = capture.barcodes.firstOrNull;
-    if (barcode?.rawValue == null) return;
-    _processed = true;
-
-    setState(() => _state = _ScanState.loading);
-    await _controller.stop();
-
-    final code = barcode!.rawValue!;
-    final food = await fetchFoodByBarcode(code);
-
-    if (!mounted) return;
-    if (food != null) {
-      Navigator.pop(context, food);
-    } else {
-      setState(() {
-        _state = _ScanState.error;
-        _errorMessage = 'Product "$code" not found in Open Food Facts.';
-      });
+    if (_state == _ScanState.loading || _state == _ScanState.found) return;
+    for (final barcode in capture.barcodes) {
+      final code = barcode.rawValue?.trim();
+      if (code == null || code.isEmpty || _attemptedCodes.contains(code)) {
+        continue;
+      }
+      await _lookup(code);
+      return;
     }
   }
 
-  void _retry() {
-    _processed = false;
-    _controller.start();
-    setState(() { _state = _ScanState.scanning; _errorMessage = null; });
+  Future<void> _lookup(String code) async {
+    final route = ModalRoute.of(context);
+    if (route?.isCurrent != true ||
+        _state == _ScanState.loading ||
+        _state == _ScanState.found) {
+      return;
+    }
+    setState(() {
+      _attemptedCodes.add(code);
+      _lastCode = code;
+      _state = _ScanState.loading;
+    });
+
+    final Map<String, dynamic>? food;
+    try {
+      food = await fetchFoodByBarcode(code);
+    } catch (_) {
+      if (mounted && route?.isCurrent == true) {
+        setState(() => _state = _ScanState.lookupFailed);
+      }
+      return;
+    }
+
+    if (!mounted || route?.isCurrent != true) return;
+    if (food == null) {
+      setState(() => _state = _ScanState.notFound);
+      return;
+    }
+
+    setState(() => _state = _ScanState.found);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (mounted && route?.isCurrent == true) Navigator.pop(context, food);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      height: MediaQuery.of(context).size.height * 0.72,
-      decoration: const BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      child: Column(
-        children: [
-          // Handle + header
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            child: Row(
-              children: [
-                const SizedBox(width: 40),
-                const Spacer(),
-                const Text('Scan Barcode',
-                    style: TextStyle(
+    final canRetry =
+        _state == _ScanState.notFound || _state == _ScanState.lookupFailed;
+    final frameColor = switch (_state) {
+      _ScanState.found => AppColors.success,
+      _ScanState.notFound || _ScanState.lookupFailed => AppColors.danger,
+      _ScanState.loading => AppColors.protein,
+      _ScanState.scanning => Colors.white70,
+    };
+    final message = switch (_state) {
+      _ScanState.scanning => 'Point the camera at a product barcode.',
+      _ScanState.loading => 'Barcode read. Looking up product…',
+      _ScanState.found => 'Product found.',
+      _ScanState.notFound =>
+        'Product not found. Aim at another barcode or retry.',
+      _ScanState.lookupFailed => 'Lookup failed. Try again.',
+    };
+
+    return SafeArea(
+      top: false,
+      child: Container(
+        height: MediaQuery.sizeOf(context).height * 0.72,
+        decoration: const BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        ),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              child: Row(
+                children: [
+                  const SizedBox(width: 48),
+                  const Expanded(
+                    child: Text(
+                      'Scan Barcode',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
-                        fontSize: 16)),
-                const Spacer(),
-                IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white70),
-                  onPressed: () => Navigator.pop(context),
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close scanner',
+                    icon: const Icon(Icons.close, color: Colors.white70),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final frame = Rect.fromCenter(
+                    center: constraints.biggest.center(Offset.zero),
+                    width: math.min(220, constraints.maxWidth),
+                    height: math.min(140, constraints.maxHeight),
+                  );
+                  return Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      MobileScanner(
+                        controller: _controller,
+                        onDetect: _onDetect,
+                        scanWindow: frame,
+                      ),
+                      Positioned.fromRect(
+                        rect: frame,
+                        child: IgnorePointer(
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 150),
+                            decoration: BoxDecoration(
+                              border: Border.all(color: frameColor, width: 3),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: _state == _ScanState.loading
+                                ? const CircularProgressIndicator(
+                                    color: AppColors.protein,
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  message,
+                  style: const TextStyle(color: Colors.white, fontSize: 13),
+                  textAlign: TextAlign.center,
                 ),
-              ],
+              ),
             ),
-          ),
-
-          // Camera view
-          Expanded(
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (_state == _ScanState.scanning || _state == _ScanState.loading)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: MobileScanner(
-                      controller: _controller,
-                      onDetect: _onDetect,
-                    ),
-                  ),
-
-                // Scan frame overlay
-                if (_state == _ScanState.scanning)
-                  _ScanFrame(),
-
-                // Loading indicator
-                if (_state == _ScanState.loading)
-                  Container(
-                    color: Colors.black54,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: const [
-                        CircularProgressIndicator(color: AppColors.protein),
-                        SizedBox(height: 12),
-                        Text('Looking up product…',
-                            style: TextStyle(color: Colors.white)),
-                      ],
-                    ),
-                  ),
-
-                // Error state
-                if (_state == _ScanState.error)
-                  Padding(
-                    padding: const EdgeInsets.all(32),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.search_off,
-                            color: AppColors.danger, size: 52),
-                        const SizedBox(height: 12),
-                        Text(
-                          _errorMessage ?? 'Product not found',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              color: Colors.white70, fontSize: 14),
-                        ),
-                        const SizedBox(height: 20),
-                        ElevatedButton.icon(
-                          onPressed: _retry,
-                          icon: const Icon(Icons.qr_code_scanner),
-                          label: const Text('Scan Again'),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
+            SizedBox(
+              height: 48,
+              child: canRetry
+                  ? TextButton(
+                      onPressed: () => _lookup(_lastCode!),
+                      child: const Text(
+                        'Retry barcode lookup',
+                        style: TextStyle(color: AppColors.protein),
+                      ),
+                    )
+                  : null,
             ),
-          ),
-
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              _state == _ScanState.scanning
-                  ? 'Point camera at a product barcode'
-                  : '',
-              style: const TextStyle(color: Colors.white54, fontSize: 13),
-              textAlign: TextAlign.center,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
-}
-
-/// Animated corner-bracket scan frame.
-class _ScanFrame extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 220,
-      height: 140,
-      child: CustomPaint(painter: _FramePainter()),
-    );
-  }
-}
-
-class _FramePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = AppColors.protein
-      ..strokeWidth = 3
-      ..style = PaintingStyle.stroke
-      ..strokeCap = StrokeCap.round;
-    const r = 10.0;
-    const len = 30.0;
-    final corners = [
-      Offset(0, 0), Offset(size.width, 0),
-      Offset(size.width, size.height), Offset(0, size.height),
-    ];
-    final dirs = [
-      [Offset(len, 0), Offset(0, len)],
-      [Offset(-len, 0), Offset(0, len)],
-      [Offset(-len, 0), Offset(0, -len)],
-      [Offset(len, 0), Offset(0, -len)],
-    ];
-    for (int i = 0; i < 4; i++) {
-      final c = corners[i];
-      final h = dirs[i][0];
-      final v = dirs[i][1];
-      canvas.drawLine(c + h, c, paint);
-      canvas.drawLine(c, c + v, paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(_) => false;
 }
