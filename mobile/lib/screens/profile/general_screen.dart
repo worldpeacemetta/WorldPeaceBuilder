@@ -6,14 +6,14 @@ import '../../providers/settings_provider.dart';
 import '../../theme.dart';
 import '../../updates/update_ui.dart';
 import '../../widgets/biometric_lock.dart';
+import '../../widgets/profile_drawer.dart';
 import 'profile_appearance.dart';
 
-enum ProfileSettingsSection { account, appearance, language, releaseNotes, about }
 
 class GeneralScreen extends ConsumerStatefulWidget {
-  const GeneralScreen({super.key, this.section, this.onSignOut});
+  const GeneralScreen({super.key, this.accountOnly = false, this.onSignOut});
 
-  final ProfileSettingsSection? section;
+  final bool accountOnly;
   final Future<void> Function(BuildContext)? onSignOut;
 
   @override
@@ -346,137 +346,168 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
       ),
     ]);
 
-    final appearance = _SettingsCard(children: [
-      _ThemeRow(
-        value: 'system',
-        icon: Icons.brightness_auto_outlined,
-        label: 'System default',
-        current: settings.theme,
-        onTap: () => ref
-            .read(settingsProvider.notifier)
-            .update(settings.copyWith(theme: 'system')),
-      ),
-      const Divider(height: 1, indent: 56),
-      _ThemeRow(
-        value: 'dark',
-        icon: Icons.dark_mode_outlined,
-        label: 'Dark',
-        current: settings.theme,
-        onTap: () => ref
-            .read(settingsProvider.notifier)
-            .update(settings.copyWith(theme: 'dark')),
-      ),
-      const Divider(height: 1, indent: 56),
-      _ThemeRow(
-        value: 'light',
-        icon: Icons.light_mode_outlined,
-        label: 'Light',
-        current: settings.theme,
-        onTap: () => ref
-            .read(settingsProvider.notifier)
-            .update(settings.copyWith(theme: 'light')),
-        isLast: true,
-      ),
-    ]);
-
-    final language = _SettingsCard(children: [
-      _LanguageRow(
-        flag: '🇬🇧',
-        atTable: atTable,
-        label: 'English',
-        code: 'en',
-        current: settings.language,
-        onTap: () => ref
-            .read(settingsProvider.notifier)
-            .update(settings.copyWith(language: 'en')),
-      ),
-      const Divider(height: 1, indent: 56),
-      _LanguageRow(
-        flag: '🇫🇷',
-        atTable: atTable,
-        label: 'Français',
-        code: 'fr',
-        current: settings.language,
-        onTap: () => ref
-            .read(settingsProvider.notifier)
-            .update(settings.copyWith(language: 'fr')),
-        isLast: true,
-      ),
-    ]);
-
-    final section = widget.section;
-    if (section != null) {
-      final french = settings.language == 'fr';
+    if (widget.accountOnly) {
       final userId = _supabase.auth.currentUser?.id;
-      final (title, children) = switch (section) {
-        ProfileSettingsSection.account => ('Manage account', <Widget>[
-            ProfileSectionLabel('Account details', atTable: atTable),
-            account,
-            if (supportsBiometricLock && userId != null) ...[
-              const SizedBox(height: 24),
-              ProfileSectionLabel('Security', atTable: atTable),
-              _SettingsCard(children: [BiometricSetting(userId: userId)]),
-            ],
-            if (widget.onSignOut != null)
-              TextButton.icon(
-                onPressed: () => widget.onSignOut!(context),
-                icon: const Icon(Icons.logout),
-                label: const Text('Sign out'),
-              ),
-          ]),
-        ProfileSettingsSection.appearance => ('Appearance', <Widget>[appearance]),
-        ProfileSettingsSection.language => ('Language', <Widget>[language]),
-        ProfileSettingsSection.releaseNotes => (
-            french ? 'Nouveautés' : 'What’s New',
-            <Widget>[_SettingsCard(children: [InstalledReleaseNotesTile(french: french)])],
-          ),
-        ProfileSettingsSection.about => (
-            french ? 'À propos' : 'About',
-            <Widget>[const _SettingsCard(children: [
-              ListTile(title: Text('À Table'), subtitle: Text('Food & Macro Journal')),
-            ])],
-          ),
-      };
-      return ProfileSettingsPage(title: title, atTable: atTable, children: children);
+      return ProfileSettingsPage(
+        title: 'Manage account',
+        atTable: atTable,
+        children: [
+          ProfileSectionLabel('Account details', atTable: atTable),
+          account,
+          if (supportsBiometricLock && userId != null) ...[
+            const SizedBox(height: 24),
+            ProfileSectionLabel('Security', atTable: atTable),
+            _SettingsCard(children: [BiometricSetting(userId: userId)]),
+          ],
+          if (widget.onSignOut != null)
+            TextButton.icon(
+              onPressed: () => widget.onSignOut!(context),
+              icon: const Icon(Icons.logout),
+              label: const Text('Sign out'),
+            ),
+        ],
+      );
     }
-
+    final french = settings.language == 'fr';
     return ProfileSettingsPage(
       title: 'General',
       atTable: atTable,
       children: [
-        if (atTable) ...[
-          const ProfileSectionLabel('Appearance', atTable: true),
-          appearance,
-          const SizedBox(height: 24),
-          const ProfileSectionLabel('Account', atTable: true),
-          account,
-        ] else ...[
-          const ProfileSectionLabel('Account', atTable: false),
-          account,
-          const SizedBox(height: 24),
-          const ProfileSectionLabel('Appearance', atTable: false),
-          appearance,
-        ],
+        ProfileSectionLabel('Account', atTable: atTable),
+        account,
         const SizedBox(height: 24),
-        ProfileSectionLabel('Language', atTable: atTable),
-        language,
+        ProfileSectionLabel('Preferences', atTable: atTable),
+        _SettingsCard(
+          children: [
+            ListTile(
+              title: const Text('Appearance'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showProfilePreference(
+                context,
+                atTable: atTable,
+                appearance: true,
+              ),
+            ),
+            ListTile(
+              title: const Text('Language'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showProfilePreference(
+                context,
+                atTable: atTable,
+                appearance: false,
+              ),
+            ),
+          ],
+        ),
         if (supportsAppUpdates) ...[
           const SizedBox(height: 24),
-          ProfileSectionLabel(
-            settings.language == 'fr' ? 'À propos' : 'About',
-            atTable: atTable,
+          ProfileSectionLabel('À Table', atTable: atTable),
+          _SettingsCard(
+            children: [
+              UpdateTile(french: french),
+              ListTile(
+                title: Text(french ? 'Nouveautés' : 'What’s New'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => showInstalledReleaseNotes(
+                  context,
+                  atTable: atTable,
+                  french: french,
+                ),
+              ),
+            ],
           ),
-          _SettingsCard(children: [
-            UpdateTile(french: settings.language == 'fr'),
-            const Divider(height: 1, indent: 56),
-            InstalledReleaseNotesTile(french: settings.language == 'fr'),
-          ]),
         ],
         const SizedBox(height: 32),
       ],
     );
   }
 }
+
+void showProfilePreference(
+  BuildContext context, {
+  required bool atTable,
+  required bool appearance,
+}) {
+  showProfileDrawer(
+    context,
+    title: appearance ? 'Appearance' : 'Language',
+    atTable: atTable,
+    builder: (_) => Consumer(
+      builder: (context, ref, _) {
+        final settings = ref.watch(settingsProvider);
+        return SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: appearance
+              ? _appearanceOptions(ref, settings)
+              : _languageOptions(ref, settings, atTable),
+        );
+      },
+    ),
+  );
+}
+
+Widget _appearanceOptions(WidgetRef ref, AppSettings settings) => _SettingsCard(
+  children: [
+    _ThemeRow(
+      value: 'system',
+      icon: Icons.brightness_auto_outlined,
+      label: 'System default',
+      current: settings.theme,
+      onTap: () => ref
+          .read(settingsProvider.notifier)
+          .update(settings.copyWith(theme: 'system')),
+    ),
+    const Divider(height: 1, indent: 56),
+    _ThemeRow(
+      value: 'dark',
+      icon: Icons.dark_mode_outlined,
+      label: 'Dark',
+      current: settings.theme,
+      onTap: () => ref
+          .read(settingsProvider.notifier)
+          .update(settings.copyWith(theme: 'dark')),
+    ),
+    const Divider(height: 1, indent: 56),
+    _ThemeRow(
+      value: 'light',
+      icon: Icons.light_mode_outlined,
+      label: 'Light',
+      current: settings.theme,
+      onTap: () => ref
+          .read(settingsProvider.notifier)
+          .update(settings.copyWith(theme: 'light')),
+      isLast: true,
+    ),
+  ],
+);
+
+Widget _languageOptions(WidgetRef ref, AppSettings settings, bool atTable) =>
+    _SettingsCard(
+      children: [
+        _LanguageRow(
+          flag: '🇬🇧',
+          atTable: atTable,
+          label: 'English',
+          code: 'en',
+          current: settings.language,
+          onTap: () => ref
+              .read(settingsProvider.notifier)
+              .update(settings.copyWith(language: 'en')),
+        ),
+        const Divider(height: 1, indent: 56),
+        _LanguageRow(
+          flag: '🇫🇷',
+          atTable: atTable,
+          label: 'Français',
+          code: 'fr',
+          current: settings.language,
+          onTap: () => ref
+              .read(settingsProvider.notifier)
+              .update(settings.copyWith(language: 'fr')),
+          isLast: true,
+        ),
+      ],
+    );
 
 class _SettingsCard extends StatelessWidget {
   const _SettingsCard({required this.children});

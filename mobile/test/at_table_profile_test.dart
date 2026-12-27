@@ -1,6 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:macrotracker_mobile/core/utils.dart';
@@ -12,6 +14,7 @@ import 'package:macrotracker_mobile/screens/profile/general_screen.dart';
 import 'package:macrotracker_mobile/screens/profile/profile_screen.dart';
 import 'package:macrotracker_mobile/providers/foods_provider.dart';
 import 'package:macrotracker_mobile/theme.dart';
+import 'package:macrotracker_mobile/widgets/at_table.dart';
 import 'package:macrotracker_mobile/widgets/mode_pill.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -78,10 +81,65 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Appearance'), findsWidgets);
+    final appearance = find.text('Appearance');
+    await tester.ensureVisible(appearance);
+    await tester.tap(appearance);
+    await tester.pumpAndSettle();
     expect(find.text('Classic'), findsNothing);
     expect(find.text('System default'), findsOneWidget);
+    final drawer = find.byType(BottomSheet);
+    final cream = AtTable.theme(AppTheme.light).extension<AppColorScheme>()!.bg;
+    expect(tester.widget<BottomSheet>(drawer).backgroundColor, cream);
+    await tester.fling(find.text('Appearance').last, const Offset(0, 240), 900);
+    await tester.pumpAndSettle();
+    expect(drawer, findsNothing);
+
+    final language = find.text('Language');
+    await tester.ensureVisible(language);
+    await tester.tap(language);
+    await tester.pumpAndSettle();
+    expect(find.text('Français'), findsOneWidget);
+    await tester.tap(find.byTooltip('Close'));
+    await tester.pumpAndSettle();
+    expect(drawer, findsNothing);
     expect(container.read(visualStyleProvider), VisualStyle.atTable);
+  });
+
+  testWidgets('Android Profile shows the installed build and opens release notes in a drawer',
+      (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.android;
+    const channel = MethodChannel('atable/updates');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      expect(call.method, 'installed');
+      return {'version': '1.0.10', 'code': 12};
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+
+    try {
+      await tester.pumpWidget(ProviderScope(
+        child: MaterialApp(theme: AppTheme.light, home: const ProfileScreen()),
+      ));
+      await tester.pumpAndSettle();
+      final footer = find.text('À Table · Food & Macro Journal\n1.0.10 · Build 12');
+      await tester.scrollUntilVisible(footer, 250);
+      await tester.pumpAndSettle();
+      expect(footer, findsOneWidget);
+      expect(find.text('About'), findsNothing);
+
+      await tester.ensureVisible(find.text('What’s New'));
+      await tester.tap(find.text('What’s New'));
+      await tester.pumpAndSettle();
+      final drawer = find.byType(BottomSheet);
+      expect(find.descendant(of: drawer, matching: find.text('What’s New')),
+          findsOneWidget);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(drawer, findsNothing);
+      expect(footer, findsOneWidget);
+    } finally {
+      debugDefaultTargetPlatformOverride = null;
+    }
   });
 
   testWidgets('Daily Goals applies today and preserves past and future modes',

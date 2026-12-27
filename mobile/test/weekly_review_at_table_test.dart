@@ -85,9 +85,13 @@ void main() {
               body: Column(
                 children: [
                   WeeklyReviewNotice(mondayISO: report.weekStart),
-                  Consumer(
-                    builder: (context, ref, _) => TextButton(
-                      onPressed: () => showWeeklyReportsListSheet(context, ref),
+                  Builder(
+                    builder: (context) => TextButton(
+                      onPressed: () => Navigator.of(context).push<void>(
+                        MaterialPageRoute(
+                          builder: (_) => const WeeklyReportsScreen(),
+                        ),
+                      ),
                       child: const Text('Open history'),
                     ),
                   ),
@@ -120,6 +124,8 @@ void main() {
 
       await tap(find.text('Open history'));
       expect(find.text('Weekly Reports'), findsOneWidget);
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(find.byType(BackButton), findsOneWidget);
       expect(find.text('Latest review'), findsOneWidget);
       expect(find.text('2/7 days logged · 2025'), findsOneWidget);
       expect(find.byType(WeeklyReviewCover), findsOneWidget);

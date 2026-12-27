@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/profile_drawer.dart';
 import 'android_updates.dart';
 
 bool get supportsAppUpdates =>
@@ -118,7 +119,6 @@ class UpdateTile extends StatefulWidget {
 }
 
 class _UpdateTileState extends State<UpdateTile> {
-  late final _version = _updates.installed();
   bool checking = false;
 
   @override
@@ -127,15 +127,6 @@ class _UpdateTileState extends State<UpdateTile> {
         title: Text(widget.french
             ? 'Rechercher des mises à jour'
             : 'Check for updates'),
-        subtitle: FutureBuilder<Installed>(
-          future: _version,
-          builder: (_, snapshot) {
-            final v = snapshot.data;
-            return Text(v == null
-                ? 'À Table'
-                : 'À Table ${v.version} · Build ${v.code}');
-          },
-        ),
         trailing: checking
             ? const SizedBox.square(
                 dimension: 20, child: CircularProgressIndicator(strokeWidth: 2))
@@ -151,43 +142,63 @@ class _UpdateTileState extends State<UpdateTile> {
       );
 }
 
-class InstalledReleaseNotesTile extends StatefulWidget {
-  const InstalledReleaseNotesTile({super.key, required this.french});
+void showInstalledReleaseNotes(
+  BuildContext context, {
+  required bool french,
+  required bool atTable,
+}) {
+  showProfileDrawer(
+    context,
+    title: french ? 'Nouveautés' : 'What’s New',
+    closeLabel: french ? 'Fermer' : 'Close',
+    atTable: atTable,
+    builder: (_) => SingleChildScrollView(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: _InstalledReleaseNotesTile(french: french),
+    ),
+  );
+}
+
+class _InstalledReleaseNotesTile extends StatefulWidget {
+  const _InstalledReleaseNotesTile({required this.french});
 
   final bool french;
 
   @override
-  State<InstalledReleaseNotesTile> createState() =>
+  State<_InstalledReleaseNotesTile> createState() =>
       _InstalledReleaseNotesTileState();
 }
 
 class _InstalledReleaseNotesTileState
-    extends State<InstalledReleaseNotesTile> {
+    extends State<_InstalledReleaseNotesTile> {
   late Future<Release> _notes = AndroidUpdates().installedReleaseNotes();
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Release>(
-        future: _notes,
-        builder: (context, snapshot) {
-          final release = snapshot.data;
-          final french = widget.french;
-          return ListTile(
-            leading: const Icon(Icons.new_releases_outlined),
-            title: Text(french ? 'Nouveautés' : 'What’s New'),
-            subtitle: Text(
-              release != null
-                  ? '${release.version} · ${french ? "Version" : "Build"} ${release.code}\n'
-                      '${french ? release.fr : release.en}'
-                  : snapshot.hasError
-                      ? (french ? 'Notes indisponibles. Touchez pour réessayer.' : 'Release notes unavailable. Tap to retry.')
-                      : (french ? 'Chargement des notes de version…' : 'Loading release notes…'),
-            ),
-            onTap: snapshot.hasError
-                ? () => setState(() {
-                      _notes = AndroidUpdates().installedReleaseNotes();
-                    })
-                : null,
-          );
-        },
+    future: _notes,
+    builder: (context, snapshot) {
+      final release = snapshot.data;
+      final french = widget.french;
+      return ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+        subtitle: Text(
+          release != null
+              ? '${release.version} · ${french ? "Version" : "Build"} ${release.code}\n'
+                    '${french ? release.fr : release.en}'
+              : snapshot.hasError
+              ? (french
+                    ? 'Notes indisponibles. Touchez pour réessayer.'
+                    : 'Release notes unavailable. Tap to retry.')
+              : (french
+                    ? 'Chargement des notes de version…'
+                    : 'Loading release notes…'),
+        ),
+        onTap: snapshot.hasError
+            ? () => setState(() {
+                _notes = AndroidUpdates().installedReleaseNotes();
+              })
+            : null,
       );
+    },
+  );
 }

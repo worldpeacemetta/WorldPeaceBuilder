@@ -15,10 +15,11 @@ import '../../providers/badges_provider.dart';
 import '../../providers/foods_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme.dart';
-import '../../widgets/at_table.dart';
-import '../../widgets/agent_connections_sheet.dart';
-import '../../widgets/weekly_report_sheet.dart';
+import '../../updates/android_updates.dart';
 import '../../updates/update_ui.dart';
+import '../../widgets/agent_connections_sheet.dart';
+import '../../widgets/at_table.dart';
+import '../../widgets/profile_drawer.dart';
 import 'general_screen.dart';
 import 'profile_appearance.dart';
 
@@ -35,6 +36,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   String? _avatarUrl;
   bool _uploading = false;
+  late final _installedBuild = AndroidUpdates().installed().then<Installed?>(
+    (build) => build,
+    onError: (Object _) => null,
+  );
 
   @override
   void initState() {
@@ -140,61 +145,44 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
   // ── Bottom sheet ──────────────────────────────────────────────────────────
 
-  void _showAvatarSheet(BuildContext context) {
-    final cs = Theme.of(context).extension<AppColorScheme>()!;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: cs.card,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              // Handle bar
-              Container(
-                width: 36,
-                height: 4,
-                margin: const EdgeInsets.only(bottom: 12),
-                decoration: BoxDecoration(
-                  color: cs.border,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-              _SheetOption(
-                icon: Icons.camera_alt_outlined,
-                label: 'Take Photo',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickAndUpload(ImageSource.camera);
-                },
-              ),
-              _SheetOption(
-                icon: Icons.photo_library_outlined,
-                label: 'Choose from Gallery',
-                onTap: () {
-                  Navigator.pop(ctx);
-                  _pickAndUpload(ImageSource.gallery);
-                },
-              ),
-              if (_avatarUrl != null) ...[
-                const Divider(indent: 16, endIndent: 16),
-                _SheetOption(
-                  icon: Icons.delete_outline,
-                  label: 'Remove Photo',
-                  color: AppColors.danger,
-                  onTap: () {
-                    Navigator.pop(ctx);
-                    _removeAvatar();
-                  },
-                ),
-              ],
-            ],
+  void _showAvatarSheet(BuildContext context, {required bool atTable}) {
+    showProfileDrawer(
+      context,
+      title: 'Profile photo',
+      atTable: atTable,
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.only(bottom: 8),
+        children: [
+          _SheetOption(
+            icon: Icons.camera_alt_outlined,
+            label: 'Take Photo',
+            onTap: () {
+              Navigator.pop(context);
+              _pickAndUpload(ImageSource.camera);
+            },
           ),
-        ),
+          _SheetOption(
+            icon: Icons.photo_library_outlined,
+            label: 'Choose from Gallery',
+            onTap: () {
+              Navigator.pop(context);
+              _pickAndUpload(ImageSource.gallery);
+            },
+          ),
+          if (_avatarUrl != null) ...[
+            const Divider(indent: 16, endIndent: 16),
+            _SheetOption(
+              icon: Icons.delete_outline,
+              label: 'Remove Photo',
+              color: AppColors.danger,
+              onTap: () {
+                Navigator.pop(context);
+                _removeAvatar();
+              },
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -241,7 +229,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             child: Column(
               children: [
                 GestureDetector(
-                  onTap: _uploading ? null : () => _showAvatarSheet(context),
+                  onTap: _uploading
+                      ? null
+                      : () => _showAvatarSheet(context, atTable: atTable),
                   child: Stack(
                     children: [
                       // Avatar circle
@@ -367,7 +357,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 iconBg: AppColors.kcal.withValues(alpha: 0.12),
                 title: 'Weekly Reports',
                 subtitle: 'Insights & history from past weeks',
-                onTap: () => showWeeklyReportsListSheet(context, ref),
+                onTap: () => context.push('/profile/weekly-reports'),
               ),
               _CategoryRow(
                 icon: Icons.link_rounded,
@@ -396,7 +386,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               minimumSize: const Size.fromHeight(48),
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 20),
+          _buildFooter(
+            context,
+            french: ref.watch(settingsProvider).language == 'fr',
+          ),
+          const SizedBox(height: 12),
         ],
       ),
     );
@@ -430,12 +425,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       atTable: true,
     );
 
-    void openSettings(ProfileSettingsSection section) {
+    void openAccount() {
       Navigator.of(context, rootNavigator: true).push<void>(
-        MaterialPageRoute(builder: (_) => GeneralScreen(
-          section: section,
-          onSignOut: _confirmSignOut,
-        )),
+        MaterialPageRoute(
+          builder: (_) =>
+              GeneralScreen(accountOnly: true, onSignOut: _confirmSignOut),
+        ),
       );
     }
 
@@ -465,7 +460,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     button: true,
                     label: 'Change profile photo',
                     child: InkWell(
-                      onTap: _uploading ? null : () => _showAvatarSheet(context),
+                      onTap: _uploading
+                          ? null
+                          : () => _showAvatarSheet(context, atTable: true),
                       customBorder: const CircleBorder(),
                       child: SizedBox.square(
                         dimension: 68,
@@ -516,7 +513,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       title: Text(name, style: AtTable.display(context, 34)),
                       subtitle: const Text('Manage account'),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: () => openSettings(ProfileSettingsSection.account),
+                      onTap: openAccount,
                     ),
                   ),
                 ],
@@ -538,12 +535,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ink: colors.fatColor,
               title: 'Suggestions',
               subtitle: 'Meal ideas & meal completion',
-              onTap: () => showModalBottomSheet<void>(
-                context: context,
-                backgroundColor: colors.card,
-                isScrollControlled: true,
-                useSafeArea: true,
-                builder: (_) => Theme(data: Theme.of(context), child: const _Suggestions()),
+              onTap: () => showProfileDrawer(
+                context,
+                title: 'Suggestions',
+                atTable: true,
+                builder: (_) => const _Suggestions(),
               ),
               isLast: true,
             ),
@@ -556,7 +552,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ink: colors.kcalColor,
               title: 'Weekly Reports',
               subtitle: 'Insights & history from past weeks',
-              onTap: () => showWeeklyReportsListSheet(context, ref),
+              onTap: () => context.push('/profile/weekly-reports'),
             ),
             row(
               icon: Icons.monitor_weight_outlined,
@@ -584,14 +580,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               ink: colors.carbsColor,
               title: 'Appearance',
               subtitle: 'Theme',
-              onTap: () => openSettings(ProfileSettingsSection.appearance),
+              onTap: () => showProfilePreference(
+                context,
+                atTable: true,
+                appearance: true,
+              ),
             ),
             row(
               icon: Icons.language,
               ink: colors.kcalColor,
               title: 'Language',
               subtitle: settings.language == 'fr' ? 'Français' : 'English',
-              onTap: () => openSettings(ProfileSettingsSection.language),
+              onTap: () => showProfilePreference(
+                context,
+                atTable: true,
+                appearance: false,
+              ),
             ),
             row(
               icon: Icons.link_rounded,
@@ -603,30 +607,51 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ]),
           const SizedBox(height: 21),
-          const ProfileSectionLabel('À Table', atTable: true),
-          _CategoryCard(rows: [
-            if (supportsAppUpdates) ...[
+          if (supportsAppUpdates) ...[
+            const ProfileSectionLabel('À Table', atTable: true),
+            _CategoryCard(rows: [
               UpdateTile(french: settings.language == 'fr'),
               const Divider(height: 1),
               row(
                 icon: Icons.new_releases_outlined,
                 ink: colors.fatColor,
-                title: settings.language == 'fr' ? 'Nouveautés' : 'What’s New',
+                title: settings.language == 'fr'
+                    ? 'Nouveautés'
+                    : 'What’s New',
                 subtitle: 'Release notes for your installed build',
-                onTap: () => openSettings(ProfileSettingsSection.releaseNotes),
+                onTap: () => showInstalledReleaseNotes(
+                  context,
+                  french: settings.language == 'fr',
+                  atTable: true,
+                ),
+                isLast: true,
               ),
-            ],
-            row(
-              icon: Icons.info_outline,
-              ink: colors.proteinColor,
-              title: settings.language == 'fr' ? 'À propos' : 'About',
-              subtitle: 'App information',
-              onTap: () => openSettings(ProfileSettingsSection.about),
-              isLast: true,
-            ),
-          ]),
+            ]),
+            const SizedBox(height: 20),
+          ],
+          _buildFooter(context, french: settings.language == 'fr'),
         ],
       ),
+    );
+  }
+
+  Widget _buildFooter(BuildContext context, {required bool french}) {
+    return FutureBuilder<Installed?>(
+      future: supportsAppUpdates ? _installedBuild : null,
+      builder: (context, snapshot) {
+        final build = snapshot.data;
+        final buildLabel = french ? 'Version' : 'Build';
+        return Text(
+          [
+            '$appName · $appSubtitle',
+            if (build != null) '${build.version} · $buildLabel ${build.code}',
+          ].join('\n'),
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(
+            color: AppColorScheme.of(context).textMuted,
+          ),
+        );
+      },
     );
   }
 
@@ -1083,62 +1108,55 @@ class _Suggestions extends ConsumerWidget {
             for (final food in ref.watch(foodListProvider))
               food.id: food.displayName,
           };
-    return SafeArea(
-      child: ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.all(20),
-        children: [
-          AtTableSheetTitle(
-            title: 'Suggestions',
-            closeLabel: 'Close suggestions',
-            onClose: () => Navigator.pop(context),
+    return ListView(
+      shrinkWrap: true,
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      children: [
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Personalized meal ideas'),
+          subtitle: const Text(
+            'Use your journal and daily goals on Today. Turn off to see daily meal inspiration.',
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Personalized meal ideas'),
-            subtitle: const Text(
-              'Use your journal and daily goals on Today. Turn off to see daily meal inspiration.',
-            ),
-            value: settings.mealIdeas,
-            onChanged: (v) => editor.setSuggestions(ideas: v),
+          value: settings.mealIdeas,
+          onChanged: (v) => editor.setSuggestions(ideas: v),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Meal completion'),
+          subtitle: const Text(
+            'Suggest a food to round out a meal while you log it.',
           ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Meal completion'),
-            subtitle: const Text(
-              'Suggest a food to round out a meal while you log it.',
-            ),
-            value: settings.mealCompletion,
-            onChanged: (v) => editor.setSuggestions(completion: v),
-          ),
-          const Text(
-            'Suggestions use 14 or more logged days in the past 90 days. Preferences are saved on this device.',
-          ),
-          if (hidden.isNotEmpty) ...[
-            const Divider(height: 32),
-            Text('Your feedback', style: AtTable.display(context, 26)),
-            for (final key in hidden)
-              ListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(
-                  key
-                      .split('::')
-                      .last
-                      .split('|')
-                      .map((id) => names[id] ?? 'Unavailable food')
-                      .join(', '),
-                ),
-                subtitle: Text(
-                  '${key.split("::").first} · ${settings.blockedCombos.contains(key) ? "Hidden" : "Less often"}',
-                ),
-                trailing: TextButton(
-                  onPressed: () => editor.restoreCombo(key),
-                  child: const Text('Restore'),
-                ),
+          value: settings.mealCompletion,
+          onChanged: (v) => editor.setSuggestions(completion: v),
+        ),
+        const Text(
+          'Suggestions use 14 or more logged days in the past 90 days. Preferences are saved on this device.',
+        ),
+        if (hidden.isNotEmpty) ...[
+          const Divider(height: 32),
+          Text('Your feedback', style: AtTable.display(context, 26)),
+          for (final key in hidden)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                key
+                    .split('::')
+                    .last
+                    .split('|')
+                    .map((id) => names[id] ?? 'Unavailable food')
+                    .join(', '),
               ),
-          ],
+              subtitle: Text(
+                '${key.split("::").first} · ${settings.blockedCombos.contains(key) ? "Hidden" : "Less often"}',
+              ),
+              trailing: TextButton(
+                onPressed: () => editor.restoreCombo(key),
+                child: const Text('Restore'),
+              ),
+            ),
         ],
-      ),
+      ],
     );
   }
 }
