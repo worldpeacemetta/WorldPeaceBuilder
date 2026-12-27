@@ -2,6 +2,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'badges_provider.dart';
+import 'entries_provider.dart';
+import 'foods_provider.dart';
+import 'log_history_provider.dart';
+import 'settings_provider.dart';
+
 final _supabase = Supabase.instance.client;
 
 // ---------------------------------------------------------------------------
@@ -66,3 +72,14 @@ Future<AuthResponse> signUp({
 }
 
 Future<void> signOut() => _supabase.auth.signOut();
+
+
+Future<void> signOutAndClearData(WidgetRef ref) async {
+  await ref.read(settingsProvider.notifier).clearLocalCache();
+  await signOut();
+  if (!ref.context.mounted) return;
+  ref.invalidate(foodsProvider);
+  ref.invalidate(entriesProvider);
+  ref.invalidate(loggedDatesProvider);
+  ref.invalidate(badgesProvider);
+}
