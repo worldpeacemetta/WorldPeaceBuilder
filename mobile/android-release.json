@@ -1,6 +1,6 @@
 {
-  "version": "1.0.7",
-  "code": 9,
-  "en": "About now shows the release notes for your installed build. Today labels personalized meal suggestions and explains that they fit your daily goals.",
-  "fr": "À propos affiche désormais les notes de la version installée. Aujourd’hui présente les suggestions de repas personnalisées et précise qu’elles sont adaptées à vos objectifs du jour."
+  "version": "1.0.8",
+  "code": 10,
+  "en": "Profile now groups Nutrition, Progress, Preferences and À Table. Find AI Connections in Preferences and check for updates directly from Profile. In Manage account → Security, you can optionally require Android biometric unlock when opening À Table with a saved session.",
+  "fr": "Le profil regroupe désormais Nutrition, Progression, Préférences et À Table. Les connexions IA se trouvent dans Préférences et les mises à jour sont accessibles directement depuis le profil. Dans Gérer le compte → Sécurité, vous pouvez activer le déverrouillage biométrique au lancement d’À Table sur Android lorsqu’une session est déjà ouverte."
 }
