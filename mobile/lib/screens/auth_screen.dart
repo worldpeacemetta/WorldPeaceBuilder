@@ -1,4 +1,8 @@
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +15,8 @@ import '../providers/foods_provider.dart';
 import '../providers/log_history_provider.dart';
 import '../providers/settings_provider.dart';
 import '../theme.dart';
+import '../updates/android_updates.dart';
+import '../widgets/at_table.dart';
 
 enum _AuthMode { signIn, signUp }
 
@@ -27,9 +33,32 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   String? _error;
 
   final _usernameCtrl = TextEditingController();
-  final _emailCtrl    = TextEditingController();
+  final _emailCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   bool _obscurePw = true;
+  late final _buildInfo = _loadBuildInfo();
+
+  Future<Installed?> _loadBuildInfo() async {
+    try {
+      if (kIsWeb) {
+        final response = await http
+            .get(Uri.base.resolve('version.json'))
+            .timeout(const Duration(seconds: 5));
+        if (response.statusCode != 200) return null;
+        final data = jsonDecode(response.body) as Map<String, dynamic>;
+        final version = data['version'];
+        final code = int.tryParse('${data['build_number']}');
+        if (version is String && version.isNotEmpty && code != null) {
+          return (version: version, code: code);
+        }
+      } else if (defaultTargetPlatform == TargetPlatform.android) {
+        return await AndroidUpdates().installed();
+      }
+    } on Exception {
+      // The form is usable when build metadata is unavailable.
+    }
+    return null;
+  }
 
   @override
   void dispose() {
@@ -40,7 +69,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
   }
 
   Future<void> _submit() async {
-    setState(() { _loading = true; _error = null; });
+    if (_loading) return;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       if (_mode == _AuthMode.signIn) {
         await signInWithUsername(_usernameCtrl.text, _passwordCtrl.text);
@@ -63,9 +96,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         );
       }
     } on AuthException catch (e) {
-      setState(() => _error = e.message);
+      if (mounted) setState(() => _error = e.message);
     } catch (e) {
-      setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = e.toString());
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -73,127 +106,197 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cs = AppColorScheme.of(context);
+    return Theme(
+      data: AtTable.theme(Theme.of(context)),
+      child: Builder(builder: _buildAtTable),
+    );
+  }
+
+  Widget _buildAtTable(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = AppColorScheme.of(context);
     final isSignIn = _mode == _AuthMode.signIn;
+    final action = isSignIn ? 'Sign In' : 'Create Account';
 
     return Scaffold(
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 40),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                // Logo / header
-                Icon(Icons.local_fire_department_rounded,
-                    size: 56, color: AppColorScheme.of(context).kcalColor),
-                const SizedBox(height: 12),
-                Text(
-                  appName,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: cs.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  isSignIn ? 'Sign in to continue' : 'Create your account',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: cs.textMuted, fontSize: 14),
-                ),
-                const SizedBox(height: 36),
-
-                // Username field — shown only for sign-in (used for lookup)
-                if (isSignIn) ...[
-                  TextField(
-                    controller: _usernameCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Username or email',
-                      prefixIcon: Icon(Icons.person_outline),
-                    ),
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                  ),
-                  const SizedBox(height: 14),
-                ],
-
-                // Email (sign-up only)
-                if (!isSignIn) ...[
-                  TextField(
-                    controller: _emailCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.email_outlined),
-                    ),
-                    keyboardType: TextInputType.emailAddress,
-                    textInputAction: TextInputAction.next,
-                    autocorrect: false,
-                  ),
-                  const SizedBox(height: 14),
-                ],
-
-                // Password field
-                TextField(
-                  controller: _passwordCtrl,
-                  decoration: InputDecoration(
-                    labelText: 'Password',
-                    prefixIcon: const Icon(Icons.lock_outline),
-                    suffixIcon: IconButton(
-                      icon: Icon(_obscurePw
-                          ? Icons.visibility_off_outlined
-                          : Icons.visibility_outlined),
-                      onPressed: () => setState(() => _obscurePw = !_obscurePw),
+            padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: ShaderMask(
+                      blendMode: BlendMode.dstIn,
+                      shaderCallback: (bounds) => const RadialGradient(
+                        colors: [Colors.white, Colors.transparent],
+                        stops: [.77, 1],
+                      ).createShader(bounds),
+                      child: Image.asset(
+                        'assets/at_table/onboarding-logo.png',
+                        width: 58,
+                        height: 58,
+                        excludeFromSemantics: true,
+                      ),
                     ),
                   ),
-                  obscureText: _obscurePw,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) => _submit(),
-                ),
-
-                if (_error != null) ...[
-                  const SizedBox(height: 14),
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppColors.danger.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.danger.withValues(alpha: 0.4)),
-                    ),
+                  Semantics(
+                    header: true,
                     child: Text(
-                      _error!,
-                      style: const TextStyle(color: AppColors.danger, fontSize: 13),
+                      appName,
+                      textAlign: TextAlign.center,
+                      style: AtTable.display(context, 56),
                     ),
                   ),
-                ],
-
-                const SizedBox(height: 24),
-
-                ElevatedButton(
-                  onPressed: _loading ? null : _submit,
-                  child: _loading
-                      ? const SizedBox(
-                          height: 20, width: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(isSignIn ? 'Sign In' : 'Create Account'),
-                ),
-
-                const SizedBox(height: 20),
-
-                TextButton(
-                  onPressed: () => setState(() {
-                    _mode = isSignIn ? _AuthMode.signUp : _AuthMode.signIn;
-                    _error = null;
-                  }),
-                  child: Text(
-                    isSignIn
-                        ? "Don't have an account? Sign up"
-                        : 'Already have an account? Sign in',
-                    style: TextStyle(color: cs.textMuted, fontSize: 13),
+                  const SizedBox(height: 6),
+                  Text(
+                    appSubtitle,
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.textMuted,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 18),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: Image.asset(
+                      'assets/at_table/meal_inspiration/avocado-egg-toast.jpg',
+                      height: 136,
+                      fit: BoxFit.cover,
+                      alignment: const Alignment(0, .1),
+                      excludeFromSemantics: true,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: colors.card,
+                      border: Border.all(color: colors.border),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: AutofillGroup(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextField(
+                              key: ValueKey(_mode),
+                              controller: isSignIn ? _usernameCtrl : _emailCtrl,
+                              decoration: InputDecoration(
+                                labelText:
+                                    isSignIn ? 'Username or email' : 'Email',
+                                prefixIcon: Icon(
+                                  isSignIn
+                                      ? Icons.person_outline
+                                      : Icons.email_outlined,
+                                ),
+                              ),
+                              autofillHints: isSignIn
+                                  ? const [AutofillHints.username]
+                                  : const [AutofillHints.email],
+                              keyboardType: TextInputType.emailAddress,
+                              textInputAction: TextInputAction.next,
+                              autocorrect: false,
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              controller: _passwordCtrl,
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                prefixIcon: const Icon(Icons.lock_outline),
+                                suffixIcon: IconButton(
+                                  tooltip: _obscurePw
+                                      ? 'Show password'
+                                      : 'Hide password',
+                                  icon: Icon(_obscurePw
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined),
+                                  onPressed: () =>
+                                      setState(() => _obscurePw = !_obscurePw),
+                                ),
+                              ),
+                              autofillHints: isSignIn
+                                  ? const [AutofillHints.password]
+                                  : const [AutofillHints.newPassword],
+                              obscureText: _obscurePw,
+                              autocorrect: false,
+                              enableSuggestions: false,
+                              textInputAction: TextInputAction.done,
+                              onSubmitted: (_) => _submit(),
+                            ),
+                            if (_error case final error?) ...[
+                              const SizedBox(height: 12),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  error,
+                                  style:
+                                      TextStyle(color: theme.colorScheme.error),
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 16),
+                            FilledButton(
+                              onPressed: _loading ? null : _submit,
+                              style: FilledButton.styleFrom(
+                                minimumSize: const Size.fromHeight(48),
+                              ),
+                              child: _loading
+                                  ? SizedBox.square(
+                                      dimension: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        semanticsLabel: action,
+                                      ),
+                                    )
+                                  : Text(action),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _loading
+                        ? null
+                        : () => setState(() {
+                              _mode = isSignIn
+                                  ? _AuthMode.signUp
+                                  : _AuthMode.signIn;
+                              _error = null;
+                            }),
+                    child: Text(
+                      isSignIn
+                          ? "Don't have an account? Sign up"
+                          : 'Already have an account? Sign in',
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                  FutureBuilder<Installed?>(
+                    future: _buildInfo,
+                    builder: (context, snapshot) {
+                      final build = snapshot.data;
+                      if (build == null) return const SizedBox.shrink();
+                      return Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Text(
+                          'Version ${build.version} · Build ${build.code}',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.textMuted,
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ),
         ),
