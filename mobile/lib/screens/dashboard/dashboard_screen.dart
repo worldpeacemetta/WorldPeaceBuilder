@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/app_brand.dart';
 import '../../core/utils.dart';
@@ -32,7 +33,10 @@ class DashboardScreen extends ConsumerStatefulWidget {
 
 class _DashboardScreenState extends ConsumerState<DashboardScreen>
     with WidgetsBindingObserver {
+  static const _energyRingsKey = 'dashboard.dailyEnergy.showRings';
+
   String _today = todayISO();
+  bool? _showEnergyRings;
   Timer? _midnight;
 
   @override
@@ -40,6 +44,20 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _scheduleMidnight();
+    unawaited(_restoreEnergyDisplay());
+  }
+
+  Future<void> _restoreEnergyDisplay() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (mounted && _showEnergyRings == null) {
+      setState(() => _showEnergyRings = prefs.getBool(_energyRingsKey) ?? false);
+    }
+  }
+
+  Future<void> _setEnergyDisplay(bool showRings) async {
+    setState(() => _showEnergyRings = showRings);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_energyRingsKey, showRings);
   }
 
   @override
@@ -91,6 +109,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
           reportMonday: reportMonday,
           totals: totals,
           goals: goals,
+          showEnergyRings: _showEnergyRings ?? false,
+          onEnergyDisplayChanged: _setEnergyDisplay,
         ),
       );
     }
@@ -181,6 +201,8 @@ class _AtTableDashboard extends ConsumerWidget {
     required this.reportMonday,
     required this.totals,
     required this.goals,
+    required this.showEnergyRings,
+    required this.onEnergyDisplayChanged,
   });
 
   final String date;
@@ -188,16 +210,14 @@ class _AtTableDashboard extends ConsumerWidget {
   final String reportMonday;
   final MacroValues totals;
   final MacroGoals goals;
+  final bool showEnergyRings;
+  final ValueChanged<bool> onEnergyDisplayChanged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = AppColorScheme.of(context);
     final entries = ref.watch(entriesProvider(date));
     final dateState = ref.read(dashboardDateProvider.notifier);
-    final ringsShape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(21),
-      side: BorderSide(color: colors.border),
-    );
 
     void shiftDate(int days) {
       final current = DateTime.parse(date);
@@ -286,7 +306,29 @@ class _AtTableDashboard extends ConsumerWidget {
             const SizedBox(height: 17),
           ],
           entries.when(
-            data: (_) => AtTableEnergy(totals: totals, goals: goals),
+            data: (_) => AtTableEnergy(
+              totals: totals,
+              goals: goals,
+              displaySelector: SegmentedButton<bool>(
+                segments: const [
+                  ButtonSegment(value: false, label: Text('Bars')),
+                  ButtonSegment(value: true, label: Text('Rings')),
+                ],
+                selected: {showEnergyRings},
+                showSelectedIcon: false,
+                style: const ButtonStyle(visualDensity: VisualDensity.compact),
+                onSelectionChanged: (value) =>
+                    onEnergyDisplayChanged(value.single),
+              ),
+              progressDisplay: showEnergyRings
+                  ? ActivityRingsPanel(
+                      totals: totals,
+                      goals: goals,
+                      atTable: true,
+                      embeddedInEnergy: true,
+                    )
+                  : null,
+            ),
             loading: () => const Padding(
               padding: EdgeInsets.symmetric(vertical: 22),
               child: LinearProgressIndicator(),
@@ -310,22 +352,6 @@ class _AtTableDashboard extends ConsumerWidget {
               child: const Text('Open this day in the journal'),
             ),
           const SizedBox(height: 20),
-          // Store expansion state separately from the ListView scroll offset.
-          ExpansionTile(
-            key: const PageStorageKey('at-table-dashboard-activity-rings'),
-            title: Text('Daily activity rings', style: AtTable.display(context, 29)),
-            tilePadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-            childrenPadding: const EdgeInsets.only(bottom: 5),
-            backgroundColor: colors.card,
-            collapsedBackgroundColor: colors.card,
-            shape: ringsShape,
-            collapsedShape: ringsShape,
-            clipBehavior: Clip.antiAlias,
-            children: [
-              ActivityRingsPanel(totals: totals, goals: goals, atTable: true),
-            ],
-          ),
-          const SizedBox(height: 16),
           Text('Your trends', style: AtTable.display(context, 39)),
           const SizedBox(height: 11),
           WeeklyNutritionChart(date: date, atTable: true),

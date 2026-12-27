@@ -55,6 +55,16 @@ void main() {
     final breakfast = find.text('Breakfast');
     final calories = find.text('460 kcal');
     final protein = find.text('Protein 28 g', findRichText: true);
+    final macroBreakdown = find.text('Macro Breakdown');
+    expect(find.text('Daily energy'), findsNothing);
+    expect(
+      tester.getTopLeft(find.text('Log food')).dy,
+      lessThan(tester.getTopLeft(macroBreakdown).dy),
+    );
+    expect(
+      tester.getTopLeft(macroBreakdown).dy,
+      lessThan(tester.getTopLeft(breakfast).dy),
+    );
     expect(protein, findsOneWidget);
     expect(find.text('·  Carbs 54 g', findRichText: true), findsOneWidget);
     expect(find.text('·  Fat 14 g', findRichText: true), findsOneWidget);
@@ -67,6 +77,14 @@ void main() {
       tester.getTopLeft(calories).dx,
       greaterThan(tester.getTopLeft(breakfast).dx),
     );
+
+    for (final title in ['Meal Breakdown', 'Top Contributors', 'Macro Split']) {
+      await tester.drag(find.byType(PageView), const Offset(-400, 0));
+      await tester.pumpAndSettle();
+      expect(find.text(title), findsOneWidget);
+    }
+    expect(find.text('Logged'), findsOneWidget);
+    expect(find.text('Today'), findsNothing);
 
     expect(tester.takeException(), isNull);
     await tester.binding.setSurfaceSize(const Size(780, 960));
