@@ -1,3 +1,6 @@
+import 'package:intl/intl.dart';
+import '../l10n/food_localization.dart';
+import '../l10n/localization.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -150,6 +153,15 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     _qtyCtrl = TextEditingController(text: defaultQty);
   }
 
+  bool _localizedInputs = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_localizedInputs) return;
+    _localizedInputs = true;
+    context.localizeInputs([_qtyCtrl]);
+  }
+
   @override
   void dispose() {
     _qtyCtrl.dispose();
@@ -157,12 +169,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     super.dispose();
   }
 
-  static String _formatQty(double qty) {
-    if (qty == qty.roundToDouble()) return qty.round().toString();
-    return qty
-        .toStringAsFixed(2)
-        .replaceAll(RegExp(r'0+$'), '')
-        .replaceAll(RegExp(r'\.$'), '');
+  static String _formatQty(double qty, {String locale = 'en'}) {
+    return NumberFormat('0.##', locale).format(qty);
   }
 
   MacroValues get _preview {
@@ -172,7 +180,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
   }
 
   double? get _validQuantity {
-    final qty = double.tryParse(_qtyCtrl.text);
+    final qty = parseDecimal(_qtyCtrl.text);
     return qty != null && qty.isFinite && qty > 0 ? qty : null;
   }
 
@@ -194,7 +202,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     } else {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to add entry. Try again.')),
+        SnackBar(content: Text(context.l10n.failedToAddEntryTryAgain)),
       );
     }
   }
@@ -225,7 +233,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     setState(() {
       _editingIndex = index;
       _selectedFood = item.food;
-      _qtyCtrl.text = _formatQty(item.qty);
+      _qtyCtrl.text = _formatQty(item.qty, locale: context.l10n.localeName);
       _reviewing = false;
     });
   }
@@ -279,7 +287,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     return DropdownButtonFormField<String>(
       initialValue: _meal,
       isExpanded: true,
-      decoration: const InputDecoration(labelText: 'Meal'),
+      decoration: InputDecoration(labelText: context.l10n.meal),
       items: [
         for (final meal in mealOrder)
           DropdownMenuItem(
@@ -291,13 +299,13 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          mealLabels[meal]!,
+                          localizedMealLabels(context)[meal]!,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
                     ],
                   )
-                : Text(mealLabels[meal]!),
+                : Text(localizedMealLabels(context)[meal]!),
           ),
       ],
       onChanged: enabled ? (meal) => setState(() => _meal = meal!) : null,
@@ -309,13 +317,13 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     final idea = options[_ideaIndex];
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Text(idea.occurrences == 1
-          ? 'Logged once before'
-          : 'Logged ${idea.occurrences} times before'),
+          ? context.l10n.loggedOnceBefore
+          : context.l10n.loggedValueTimesBefore((idea.occurrences).toString())),
       Wrap(spacing: 6, children: [
         for (final slot in kSmartInsightMealSlots)
           if (widget.ideas![slot]?.isNotEmpty == true)
             ChoiceChip(
-                label: Text(mealLabels[slot]!),
+                label: Text(localizedMealLabels(context)[slot]!),
                 selected: slot == _meal,
                 showCheckmark: false,
                 onSelected: (_) => setState(() => _selectIdea(slot, 0))),
@@ -323,7 +331,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
       Row(children: [
         Expanded(
             child: Semantics(
-                label: 'Idea ${_ideaIndex + 1} of ${options.length}',
+                label: context.l10n.ideaValueOfValue(
+                    (_ideaIndex + 1).toString(), (options.length).toString()),
                 child: Row(children: [
                   for (int i = 0; i < options.length; i++)
                     Icon(Icons.circle,
@@ -336,9 +345,9 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
           TextButton(
               onPressed: () =>
                   setState(() => _selectIdea(_meal, _ideaIndex + 1)),
-              child: const Text('Another idea →')),
+              child: Text(context.l10n.anotherIdea)),
         PopupMenuButton<String>(
-            tooltip: 'Suggestion feedback',
+            tooltip: context.l10n.suggestionFeedback,
             onSelected: (action) {
               final editor = ref.read(settingsProvider.notifier);
               if (action == 'hide') {
@@ -348,11 +357,13 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
               }
               Navigator.pop(context);
             },
-            itemBuilder: (_) => const [
+            itemBuilder: (_) => [
                   PopupMenuItem(
-                      value: 'less', child: Text('Suggest less often')),
+                      value: 'less',
+                      child: Text(context.l10n.suggestLessOften)),
                   PopupMenuItem(
-                      value: 'hide', child: Text("Don’t suggest again")),
+                      value: 'hide',
+                      child: Text(context.l10n.donTSuggestAgain)),
                 ]),
       ]),
     ]);
@@ -374,7 +385,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                 children: [
                   Text(label),
                   Text(
-                      '${AtTable.number(from)} → ${AtTable.number(to)} / ${AtTable.number(target)} $unit')
+                      '${context.number(from)} → ${context.number(to)} / ${context.number(target)} $unit')
                 ]));
     return Container(
         margin: const EdgeInsets.only(top: 12),
@@ -384,11 +395,18 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
             borderRadius: BorderRadius.circular(14)),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('After $_meal', style: AtTable.display(context, 24)),
-          line('Energy', before.kcal, after.kcal, goals.kcal, 'kcal'),
-          line('Protein', before.protein, after.protein, goals.protein, 'g'),
-          line('Carbs', before.carbs, after.carbs, goals.carbs, 'g'),
-          line('Fat', before.fat, after.fat, goals.fat, 'g'),
+          Text(
+              context.l10n.afterValue((context.l10n.localeName.startsWith('fr')
+                      ? localizedMeal(context, _meal)
+                      : _meal)
+                  .toString()),
+              style: AtTable.display(context, 24)),
+          line(
+              context.l10n.energy, before.kcal, after.kcal, goals.kcal, 'kcal'),
+          line(context.l10n.protein, before.protein, after.protein,
+              goals.protein, 'g'),
+          line(context.l10n.carbs, before.carbs, after.carbs, goals.carbs, 'g'),
+          line(context.l10n.fat, before.fat, after.fat, goals.fat, 'g'),
         ]));
   }
 
@@ -428,22 +446,22 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(
-            child: Text('To round out your meal',
+            child: Text(context.l10n.toRoundOutYourMeal,
                 style: AtTable.display(context, 26)),
           ),
           IconButton(
-            tooltip: 'Dismiss suggestion',
+            tooltip: context.l10n.dismissSuggestion,
             onPressed: () => setState(() => _dismissed = true),
             icon: const Icon(Icons.close, size: 18),
           ),
         ]),
-        Text(item.food.displayName,
+        Text(foodDisplayName(context, item.food),
             style: const TextStyle(fontWeight: FontWeight.w700)),
         const SizedBox(height: 4),
         Text(
-          '${_formatQty(item.qty)} ${item.food.unit == "perServing" ? "serv." : "g"}'
-          ' · +${AtTable.number(item.macros.kcal)} kcal'
-          ' · +${AtTable.number(item.macros.protein)} g protein',
+          '${_formatQty(item.qty, locale: context.l10n.localeName)} ${item.food.unit == "perServing" ? context.l10n.serv : "g"}'
+          ' · +${context.number(item.macros.kcal)} kcal'
+          ' · +${context.number(item.macros.protein)} g protein',
           style: TextStyle(color: colors.textMuted, fontSize: 13),
         ),
         const SizedBox(height: 8),
@@ -466,12 +484,12 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                   });
                 },
                 icon: const Icon(Icons.add, size: 16),
-                label: const Text('Add to meal'),
+                label: Text(context.l10n.addToMeal),
               ),
               if (options.length > 1)
                 TextButton(
                   onPressed: () => setState(() => _extraIndex++),
-                  child: const Text('Another idea →'),
+                  child: Text(context.l10n.anotherIdea),
                 ),
             ]),
       ]),
@@ -505,18 +523,18 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                 children: [
                   if (widget.atTable)
                     AtTableSheetTitle(
-                      title: 'Review meal',
-                      closeLabel: 'Close meal draft',
+                      title: context.l10n.reviewMeal,
+                      closeLabel: context.l10n.closeMealDraft,
                       onClose: () => Navigator.pop(context),
                     )
                   else
                     Row(
                       children: [
                         Expanded(
-                            child: Text('Review meal',
+                            child: Text(context.l10n.reviewMeal,
                                 style: Theme.of(context).textTheme.titleLarge)),
                         IconButton(
-                          tooltip: 'Close meal draft',
+                          tooltip: context.l10n.closeMealDraft,
                           onPressed: () => Navigator.pop(context),
                           icon: const Icon(Icons.close),
                         ),
@@ -528,21 +546,21 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                   else
                     _mealField(enabled: canEdit),
                   if (_browsing)
-                    Text(
-                        'From your journal · Tap a food to adjust its portion.',
+                    Text(context.l10n.fromYourJournalTapAFoodToAdjustIts,
                         style: TextStyle(color: colors.textMuted)),
                   const SizedBox(height: 10),
                   for (final (index, item) in _draft.indexed) ...[
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      title: Text(item.food.displayName),
+                      title: Text(foodDisplayName(context, item.food)),
                       subtitle: Text(
-                        '${_formatQty(item.qty)} ${item.food.unit == 'perServing' ? 'serv.' : 'g'}',
+                        '${_formatQty(item.qty, locale: context.l10n.localeName)} ${item.food.unit == 'perServing' ? context.l10n.serv : 'g'}',
                       ),
                       onTap: canEdit ? () => _editPortion(index) : null,
                       trailing: canEdit
                           ? IconButton(
-                              tooltip: 'Remove ${item.food.name}',
+                              tooltip: context.l10n.removeValue(
+                                  (foodName(context, item.food)).toString()),
                               icon: const Icon(Icons.remove_circle_outline),
                               onPressed: () => setState(() {
                                 _customized = true;
@@ -556,7 +574,9 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                   ],
                   const SizedBox(height: 12),
                   Text(
-                    '${AtTable.number(totals.kcal)} kcal · ${AtTable.number(totals.protein)} g protein',
+                    context.l10n.valueKcalValueGProtein(
+                        (context.number(totals.kcal)).toString(),
+                        (context.number(totals.protein)).toString()),
                     style: TextStyle(
                         color: colors.kcalColor, fontWeight: FontWeight.w700),
                   ),
@@ -566,37 +586,40 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                     TextButton.icon(
                       onPressed: () => setState(() => _reviewing = false),
                       icon: const Icon(Icons.add),
-                      label: const Text('Add another food'),
+                      label: Text(context.l10n.addAnotherFood),
                     ),
                   if (_saveFailed)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 10),
-                      child: Text(
-                          'Could not confirm the save. Retry to finish logging this meal.'),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Text(context
+                          .l10n.couldNotConfirmTheSaveRetryToFinishLogging),
                     ),
                   const SizedBox(height: 8),
                   if (widget.atTable)
                     AtTableCommitButton(
                       label: _saveFailed
-                          ? 'Retry save'
+                          ? context.l10n.retrySave
                           : widget.ideas != null
-                              ? 'Log $_meal · ${AtTable.number(totals.kcal)} kcal'
-                              : 'Log ${_draft.length} ${_draft.length == 1 ? 'food' : 'foods'}',
+                              ? context.l10n.logValueValueKcal(
+                                  (localizedMeal(context, _meal)).toString(),
+                                  (context.number(totals.kcal)).toString())
+                              : context.l10n.foodCount(_draft.length),
                       onPressed: _saveMeal,
                       saving: _saving,
                       confirmed: _confirmed,
                       logging: true,
-                      confirmationLabel:
-                          _draft.length == 1 ? 'Food logged' : 'Meal logged',
+                      confirmationLabel: _draft.length == 1
+                          ? context.l10n.foodLogged
+                          : context.l10n.mealLogged,
                     )
                   else
                     FilledButton(
                       onPressed: _saving ? null : _saveMeal,
                       child: Text(_saving
-                          ? 'Logging…'
+                          ? context.l10n.logging
                           : _saveFailed
-                              ? 'Retry save'
-                              : 'Log ${_draft.length} ${_draft.length == 1 ? 'food' : 'foods'}'),
+                              ? context.l10n.retrySave
+                              : context.l10n.foodCount(_draft.length)),
                     ),
                 ],
               ),
@@ -610,7 +633,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
           FocusScope.of(context).unfocus();
           setState(() => _reviewing = true);
         },
-        child: Text('Review meal (${_draft.length})'),
+        child: Text(context.l10n.reviewMealValue((_draft.length).toString())),
       );
 
   void _selectFood(Food food) {
@@ -650,7 +673,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
         ? foods
         : foods
             .where((f) =>
-                f.name.toLowerCase().contains(query) ||
+                foodName(context, f).toLowerCase().contains(query) ||
                 (f.brand?.toLowerCase().contains(query) ?? false))
             .toList();
     final bottom = MediaQuery.of(context).viewInsets.bottom;
@@ -682,8 +705,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: AtTableSheetTitle(
-              title: 'Log food',
-              closeLabel: 'Close food log',
+              title: context.l10n.logFood,
+              closeLabel: context.l10n.closeFoodLog,
               onClose: () => Navigator.pop(context),
             ),
           )
@@ -693,7 +716,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
             child: Row(
               children: [
                 Text(
-                  'Log Food',
+                  context.l10n.logFood2,
                   style: Theme.of(context)
                       .textTheme
                       .titleMedium
@@ -702,13 +725,13 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                 const Spacer(),
                 IconButton(
                   onPressed: _scan,
-                  tooltip: 'Scan barcode',
+                  tooltip: context.l10n.scanBarcode,
                   icon: const Icon(Icons.qr_code_scanner_rounded, size: 20),
                 ),
                 TextButton.icon(
                   onPressed: _newFood,
                   icon: const Icon(Icons.add, size: 16),
-                  label: const Text('New Food'),
+                  label: Text(context.l10n.newFood),
                   style: TextButton.styleFrom(
                     foregroundColor: cs.proteinColor,
                     padding:
@@ -729,9 +752,9 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
             child: TextField(
               controller: _searchCtrl,
               autofocus: true,
-              decoration: const InputDecoration(
-                hintText: 'Search foods…',
-                prefixIcon: Icon(Icons.search, size: 18),
+              decoration: InputDecoration(
+                hintText: context.l10n.searchFoods,
+                prefixIcon: const Icon(Icons.search, size: 18),
               ),
               onChanged: (v) => setState(() => _search = v),
             ),
@@ -743,7 +766,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                   ? Padding(
                       padding: const EdgeInsets.all(24),
                       child: Center(
-                        child: Text('No foods found',
+                        child: Text(context.l10n.noFoodsFound,
                             style: TextStyle(color: cs.textMuted)),
                       ),
                     )
@@ -756,10 +779,12 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                         final f = filtered[i];
                         return ListTile(
                           dense: true,
-                          title: Text(f.displayName,
+                          title: Text(foodDisplayName(context, f),
                               style: const TextStyle(fontSize: 14)),
                           subtitle: Text(
-                            '${f.kcal.round()} kcal · P ${f.protein.round()}g',
+                            context.l10n.valueKcalPValueg(
+                                (f.kcal.round()).toString(),
+                                (f.protein.round()).toString()),
                             style: TextStyle(fontSize: 11, color: cs.textMuted),
                           ),
                           onTap: () => _selectFood(f),
@@ -776,14 +801,14 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
               children: [
                 Expanded(
                   child: Text(
-                    _selectedFood!.displayName,
+                    foodDisplayName(context, _selectedFood!),
                     style: const TextStyle(
                         fontWeight: FontWeight.w600, fontSize: 15),
                   ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close, size: 18),
-                  tooltip: 'Change selected food',
+                  tooltip: context.l10n.changeSelectedFood,
                   onPressed: _saving
                       ? null
                       : () => setState(() {
@@ -808,8 +833,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                         const TextInputType.numberWithOptions(decimal: true),
                     decoration: InputDecoration(
                       labelText: _selectedFood!.unit == 'per100g'
-                          ? 'Grams'
-                          : 'Servings',
+                          ? context.l10n.grams
+                          : context.l10n.servings,
                     ),
                     onChanged: (_) => setState(() {}),
                   ),
@@ -836,9 +861,11 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                 children: [
                   _PreviewMacro('Kcal', _preview.kcal,
                       AppColorScheme.of(context).kcalColor),
-                  _PreviewMacro('Protein', _preview.protein, cs.proteinColor),
-                  _PreviewMacro('Carbs', _preview.carbs, cs.carbsColor),
-                  _PreviewMacro('Fat', _preview.fat, cs.fatColor),
+                  _PreviewMacro(
+                      context.l10n.protein, _preview.protein, cs.proteinColor),
+                  _PreviewMacro(
+                      context.l10n.carbs, _preview.carbs, cs.carbsColor),
+                  _PreviewMacro(context.l10n.fat, _preview.fat, cs.fatColor),
                 ],
               ),
             ),
@@ -854,15 +881,15 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                 if (widget.atTable && _draft.isEmpty)
                   AtTableCommitButton(
                     label: _selectedFood!.isRecipe
-                        ? 'Log recipe'
-                        : 'Log this food',
+                        ? context.l10n.logRecipe
+                        : context.l10n.logThisFood,
                     onPressed: _validQuantity == null ? null : _save,
                     saving: _saving,
                     confirmed: _confirmed,
                     logging: true,
                     confirmationLabel: _selectedFood!.isRecipe
-                        ? 'Recipe logged'
-                        : 'Food logged',
+                        ? context.l10n.recipeLogged
+                        : context.l10n.foodLogged,
                   )
                 else
                   ElevatedButton(
@@ -873,12 +900,12 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                             : () => _stageFood(review: true),
                     child: Text(
                       _saving
-                          ? 'Logging…'
+                          ? context.l10n.logging
                           : _editingIndex != null
-                              ? 'Update portion'
+                              ? context.l10n.updatePortion
                               : _draft.isEmpty
-                                  ? 'Add to Log'
-                                  : 'Add to meal',
+                                  ? context.l10n.addToLog
+                                  : context.l10n.addToMeal,
                     ),
                   ),
                 if (_editingIndex == null)
@@ -887,7 +914,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                         ? null
                         : () => _stageFood(review: false),
                     icon: const Icon(Icons.playlist_add_rounded),
-                    label: const Text('Add another food'),
+                    label: Text(context.l10n.addAnotherFood),
                   ),
               ],
             ),
@@ -940,8 +967,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                     ),
                     const SizedBox(height: 13),
                     AtTableSheetTitle(
-                      title: 'Log food',
-                      closeLabel: 'Close food log',
+                      title: context.l10n.logFood,
+                      closeLabel: context.l10n.closeFoodLog,
                       onClose: () => Navigator.pop(context),
                     ),
                     const SizedBox(height: 14),
@@ -949,12 +976,12 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                       controller: _searchCtrl,
                       textInputAction: TextInputAction.search,
                       decoration: InputDecoration(
-                        hintText: 'Search foods & recipes',
+                        hintText: context.l10n.searchFoodsRecipes,
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: _search.isEmpty
                             ? null
                             : IconButton(
-                                tooltip: 'Clear search',
+                                tooltip: context.l10n.clearSearch,
                                 onPressed: () {
                                   _searchCtrl.clear();
                                   setState(() => _search = '');
@@ -978,7 +1005,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                             onPressed: _scan,
                             icon: const Icon(Icons.qr_code_scanner_rounded,
                                 size: 20),
-                            label: const Text('Scan barcode'),
+                            label: Text(context.l10n.scanBarcode),
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -993,7 +1020,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                             ),
                             onPressed: _newFood,
                             icon: const Icon(Icons.add, size: 20),
-                            label: const Text('New food'),
+                            label: Text(context.l10n.newFood2),
                           ),
                         ),
                       ],
@@ -1002,8 +1029,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                     const SizedBox(height: 21),
                     Text(
                         _search.trim().isEmpty
-                            ? 'Your foods'
-                            : 'Search results',
+                            ? context.l10n.yourFoods
+                            : context.l10n.searchResults,
                         style: AtTable.display(context, 31)),
                     const SizedBox(height: 7),
                   ],
@@ -1018,8 +1045,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                           ? const CircularProgressIndicator()
                           : Text(
                               _search.trim().isEmpty
-                                  ? 'Your food library is empty.'
-                                  : 'No foods found',
+                                  ? context.l10n.yourFoodLibraryIsEmpty
+                                  : context.l10n.noFoodsFound,
                               style: TextStyle(color: colors.textMuted),
                             ),
                     ),
@@ -1034,10 +1061,8 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                         const Divider(height: 1, indent: 54),
                     itemBuilder: (_, index) {
                       final food = foods[index];
-                      final basis =
-                          food.unit == 'perServing' ? 'serving' : '100 g';
-                      final protein =
-                          '${AtTable.number(food.protein)} g protein';
+                      final protein = context.l10n.valueGProtein(
+                          (context.number(food.protein)).toString());
                       return ListTile(
                         contentPadding:
                             const EdgeInsets.symmetric(horizontal: 3),
@@ -1046,7 +1071,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                         leading:
                             AtTableFoodMark(category: food.category, size: 40),
                         title: Text(
-                          food.name,
+                          foodName(context, food),
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                         subtitle: Text(
@@ -1065,11 +1090,14 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
-                                Text('${AtTable.number(food.kcal)} kcal',
+                                Text('${context.number(food.kcal)} kcal',
                                     style: TextStyle(
                                         color: colors.kcalColor,
                                         fontWeight: FontWeight.w700)),
-                                Text('per $basis',
+                                Text(
+                                    food.unit == 'perServing'
+                                        ? context.l10n.perServing
+                                        : context.l10n.per100G,
                                     style: theme.textTheme.bodySmall),
                               ],
                             ),

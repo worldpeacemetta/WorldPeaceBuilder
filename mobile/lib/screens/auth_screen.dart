@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -96,9 +97,13 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         );
       }
     } on AuthException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) {
+        setState(() => _error = e.message.startsWith('Username not found.')
+            ? context.l10n.usernameNotFoundTrySigningInWithYourEmail
+            : context.l10n.authenticationFailed);
+      }
     } catch (e) {
-      if (mounted) setState(() => _error = e.toString());
+      if (mounted) setState(() => _error = context.l10n.authenticationFailed);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -116,7 +121,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     final theme = Theme.of(context);
     final colors = AppColorScheme.of(context);
     final isSignIn = _mode == _AuthMode.signIn;
-    final action = isSignIn ? 'Sign In' : 'Create Account';
+    final action = isSignIn ? context.l10n.signIn : context.l10n.createAccount;
 
     return Scaffold(
       body: SafeArea(
@@ -153,7 +158,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    appSubtitle,
+                    context.l10n.foodMacroJournal,
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: colors.textMuted,
@@ -188,8 +193,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               key: ValueKey(_mode),
                               controller: isSignIn ? _usernameCtrl : _emailCtrl,
                               decoration: InputDecoration(
-                                labelText:
-                                    isSignIn ? 'Username or email' : 'Email',
+                                labelText: isSignIn
+                                    ? context.l10n.usernameOrEmail
+                                    : context.l10n.email,
                                 prefixIcon: Icon(
                                   isSignIn
                                       ? Icons.person_outline
@@ -207,12 +213,12 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             TextField(
                               controller: _passwordCtrl,
                               decoration: InputDecoration(
-                                labelText: 'Password',
+                                labelText: context.l10n.password,
                                 prefixIcon: const Icon(Icons.lock_outline),
                                 suffixIcon: IconButton(
                                   tooltip: _obscurePw
-                                      ? 'Show password'
-                                      : 'Hide password',
+                                      ? context.l10n.showPassword
+                                      : context.l10n.hidePassword,
                                   icon: Icon(_obscurePw
                                       ? Icons.visibility_off_outlined
                                       : Icons.visibility_outlined),
@@ -273,8 +279,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                             }),
                     child: Text(
                       isSignIn
-                          ? "Don't have an account? Sign up"
-                          : 'Already have an account? Sign in',
+                          ? context.l10n.donTHaveAnAccountSignUp
+                          : context.l10n.alreadyHaveAnAccountSignIn,
                       textAlign: TextAlign.center,
                     ),
                   ),
@@ -286,7 +292,9 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                       return Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          'Version ${build.version} · Build ${build.code}',
+                          context.l10n.versionValueBuildValue(
+                              (build.version).toString(),
+                              (build.code).toString()),
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.textMuted,

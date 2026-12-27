@@ -1,3 +1,4 @@
+import '../../l10n/localization.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -50,7 +51,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
   Future<void> _restoreEnergyDisplay() async {
     final prefs = await SharedPreferences.getInstance();
     if (mounted && _showEnergyRings == null) {
-      setState(() => _showEnergyRings = prefs.getBool(_energyRingsKey) ?? false);
+      setState(
+          () => _showEnergyRings = prefs.getBool(_energyRingsKey) ?? false);
     }
   }
 
@@ -84,16 +86,18 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
     if (today != _today) {
       final wasViewingToday = ref.read(dashboardDateProvider) == _today;
       setState(() => _today = today);
-      if (wasViewingToday) ref.read(dashboardDateProvider.notifier).state = today;
+      if (wasViewingToday) {
+        ref.read(dashboardDateProvider.notifier).state = today;
+      }
     }
     _scheduleMidnight();
   }
 
   @override
   Widget build(BuildContext context) {
-    final date    = ref.watch(dashboardDateProvider);
-    final totals  = ref.watch(macroTotalsProvider(date));
-    final goals   = ref.watch(settingsProvider).goalsForDate(date);
+    final date = ref.watch(dashboardDateProvider);
+    final totals = ref.watch(macroTotalsProvider(date));
+    final goals = ref.watch(settingsProvider).goalsForDate(date);
     final isToday = date == _today;
     final today = DateTime.parse(_today);
     final reportMonday = isoDate(
@@ -121,12 +125,15 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Dashboard'),
+            Text(context.l10n.dashboard),
             Row(
               children: [
                 Text(
-                  formatDateFull(date),
-                  style: TextStyle(fontSize: 12, color: cs.textMuted, fontWeight: FontWeight.w400),
+                  context.dateFull(date),
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: cs.textMuted,
+                      fontWeight: FontWeight.w400),
                 ),
                 const SizedBox(width: 8),
                 ModePill(date: date),
@@ -140,22 +147,25 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen>
             onPressed: () {
               final dt = DateTime.parse(date).subtract(const Duration(days: 1));
               ref.read(dashboardDateProvider.notifier).state =
-                  '${dt.year.toString().padLeft(4,'0')}-${dt.month.toString().padLeft(2,'0')}-${dt.day.toString().padLeft(2,'0')}';
+                  '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
             },
           ),
           if (!isToday)
             TextButton(
-              onPressed: () => ref.read(dashboardDateProvider.notifier).state = todayISO(),
-              child: const Text('Today', style: TextStyle(fontSize: 12)),
+              onPressed: () =>
+                  ref.read(dashboardDateProvider.notifier).state = todayISO(),
+              child: Text(context.l10n.today,
+                  style: const TextStyle(fontSize: 12)),
             ),
           IconButton(
             icon: const Icon(Icons.chevron_right),
             onPressed: isToday
                 ? null
                 : () {
-                    final dt = DateTime.parse(date).add(const Duration(days: 1));
+                    final dt =
+                        DateTime.parse(date).add(const Duration(days: 1));
                     ref.read(dashboardDateProvider.notifier).state =
-                        '${dt.year.toString().padLeft(4,'0')}-${dt.month.toString().padLeft(2,'0')}-${dt.day.toString().padLeft(2,'0')}';
+                        '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
                   },
           ),
         ],
@@ -240,7 +250,7 @@ class _AtTableDashboard extends ConsumerWidget {
               style: AtTable.display(context, 31),
             ),
             Text(
-              appSubtitle,
+              context.l10n.foodMacroJournal,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -255,8 +265,8 @@ class _AtTableDashboard extends ConsumerWidget {
       ),
       body: ListView(
         key: const PageStorageKey('at-table-dashboard-scroll'),
-        padding: EdgeInsets.fromLTRB(20, 6, 20,
-            24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+            20, 6, 20, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
           WeeklyReviewNotice(
             key: ValueKey(reportMonday),
@@ -266,17 +276,17 @@ class _AtTableDashboard extends ConsumerWidget {
             children: [
               Expanded(
                 child: Text(
-                  formatDateFull(date),
+                  context.dateFull(date),
                   style: TextStyle(color: colors.textMuted),
                 ),
               ),
               IconButton(
-                tooltip: 'Previous day',
+                tooltip: context.l10n.previousDay,
                 onPressed: () => shiftDate(-1),
                 icon: const Icon(Icons.chevron_left),
               ),
               IconButton(
-                tooltip: 'Next day',
+                tooltip: context.l10n.nextDay,
                 onPressed: isToday ? null : () => shiftDate(1),
                 icon: const Icon(Icons.chevron_right),
               ),
@@ -288,13 +298,13 @@ class _AtTableDashboard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: Text(
-                    formatDateDisplay(date),
+                    context.dateDisplay(date),
                     style: AtTable.display(context, 58),
                   ),
                 ),
                 TextButton(
                   onPressed: () => dateState.state = todayISO(),
-                  child: const Text('Today'),
+                  child: Text(context.l10n.today),
                 ),
               ],
             ),
@@ -310,9 +320,9 @@ class _AtTableDashboard extends ConsumerWidget {
               totals: totals,
               goals: goals,
               displaySelector: SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: false, label: Text('Bars')),
-                  ButtonSegment(value: true, label: Text('Rings')),
+                segments: [
+                  ButtonSegment(value: false, label: Text(context.l10n.bars)),
+                  ButtonSegment(value: true, label: Text(context.l10n.rings)),
                 ],
                 selected: {showEnergyRings},
                 showSelectedIcon: false,
@@ -335,24 +345,24 @@ class _AtTableDashboard extends ConsumerWidget {
             ),
             error: (_, __) => TextButton(
               onPressed: () => ref.read(entriesProvider(date).notifier).fetch(),
-              child: const Text('Could not load daily totals. Retry'),
+              child: Text(context.l10n.couldNotLoadDailyTotalsRetry),
             ),
           ),
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: () => showAddEntrySheet(context, ref, date),
             icon: const Icon(Icons.add),
-            label: const Text('Log food'),
+            label: Text(context.l10n.logFood),
             style:
                 FilledButton.styleFrom(minimumSize: const Size.fromHeight(49)),
           ),
           if (!isToday)
             TextButton(
               onPressed: () => context.push('/log/$date'),
-              child: const Text('Open this day in the journal'),
+              child: Text(context.l10n.openThisDayInTheJournal),
             ),
           const SizedBox(height: 20),
-          Text('Your trends', style: AtTable.display(context, 39)),
+          Text(context.l10n.yourTrends, style: AtTable.display(context, 39)),
           const SizedBox(height: 11),
           WeeklyNutritionChart(date: date, atTable: true),
           const SizedBox(height: 16),

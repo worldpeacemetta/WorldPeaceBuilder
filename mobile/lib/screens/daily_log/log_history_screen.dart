@@ -1,3 +1,5 @@
+import '../../l10n/food_localization.dart';
+import '../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -83,17 +85,7 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
         .subtract(Duration(days: now.weekday - 1));
   }
 
-  String _weekLabel() {
-    final end = _weekStart.add(const Duration(days: 6));
-    const months = [
-      '', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-    ];
-    if (_weekStart.month == end.month) {
-      return '${months[_weekStart.month]} ${_weekStart.day}–${end.day}';
-    }
-    return '${months[_weekStart.month]} ${_weekStart.day} – ${months[end.month]} ${end.day}';
-  }
+  String _weekLabel() => context.weekRange(isoDate(_weekStart));
 
   @override
   Widget build(BuildContext context) {
@@ -120,8 +112,8 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
     return Scaffold(
       appBar: AppBar(
         elevation: 0,
-        title: const Text(
-          'Log',
+        title: Text(
+          context.l10n.log,
         ),
       ),
       body: Column(
@@ -137,8 +129,8 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
             today: today,
             todayNorm: todayNorm,
             isoFor: _isoFromDT,
-            onPrev: () => setState(
-                () => _weekStart = _weekStart.subtract(const Duration(days: 7))),
+            onPrev: () => setState(() =>
+                _weekStart = _weekStart.subtract(const Duration(days: 7))),
             onNext: () => setState(
                 () => _weekStart = _weekStart.add(const Duration(days: 7))),
           ),
@@ -150,14 +142,16 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
                 child: CircularProgressIndicator(color: AppColors.protein),
               ),
               error: (_, __) => Center(
-                child: Text('Failed to load history',
-                    style: TextStyle(color: AppColorScheme.of(context).textMuted)),
+                child: Text(context.l10n.failedToLoadHistory,
+                    style:
+                        TextStyle(color: AppColorScheme.of(context).textMuted)),
               ),
               data: (dates) {
                 if (dates.isEmpty) {
                   return Center(
-                    child: Text('No logged days yet',
-                        style: TextStyle(color: AppColorScheme.of(context).textMuted)),
+                    child: Text(context.l10n.noLoggedDaysYet,
+                        style: TextStyle(
+                            color: AppColorScheme.of(context).textMuted)),
                   );
                 }
                 return ListView.builder(
@@ -198,14 +192,16 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(formatDateFull(today),
+                  Text(context.dateFull(today),
                       style: TextStyle(color: colors.textMuted)),
                   const SizedBox(height: 7),
-                  Text('My journal.', style: AtTable.display(context, 54)),
+                  Text(context.l10n.myJournal2,
+                      style: AtTable.display(context, 54)),
                   const SizedBox(height: 17),
                   _TodayJournal(date: today),
                   const SizedBox(height: 22),
-                  Text('This week', style: AtTable.display(context, 35)),
+                  Text(context.l10n.thisWeek,
+                      style: AtTable.display(context, 35)),
                   const SizedBox(height: 8),
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
@@ -231,7 +227,8 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
                     child: _StatsPanel(dates: loggedDates, atTable: true),
                   ),
                   const SizedBox(height: 22),
-                  Text('Log history', style: AtTable.display(context, 35)),
+                  Text(context.l10n.logHistory,
+                      style: AtTable.display(context, 35)),
                 ],
               ),
             ),
@@ -243,7 +240,7 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
             error: (_, __) => SliverToBoxAdapter(
               child: TextButton(
                 onPressed: () => ref.invalidate(loggedDatesProvider),
-                child: const Text('Could not load history. Retry'),
+                child: Text(context.l10n.couldNotLoadHistoryRetry),
               ),
             ),
             data: (dates) {
@@ -253,7 +250,7 @@ class _LogHistoryScreenState extends ConsumerState<LogHistoryScreen> {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 3, 20, 24),
                     child: Text(
-                      'Earlier days will appear here once you log them.',
+                      context.l10n.earlierDaysWillAppearHereOnceYouLogThem,
                       style: TextStyle(color: colors.textMuted),
                     ),
                   ),
@@ -305,7 +302,8 @@ class _TodayJournal extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                    child: Text('Today', style: AtTable.display(context, 34))),
+                    child: Text(context.l10n.today,
+                        style: AtTable.display(context, 34))),
                 ModePill(date: date),
               ],
             ),
@@ -318,13 +316,13 @@ class _TodayJournal extends ConsumerWidget {
               error: (_, __) => TextButton(
                 onPressed: () =>
                     ref.read(entriesProvider(date).notifier).fetch(),
-                child: const Text('Could not load meals. Retry'),
+                child: Text(context.l10n.couldNotLoadMealsRetry),
               ),
               data: (list) {
                 if (list.isEmpty) {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 9),
-                    child: Text('Nothing logged yet.',
+                    child: Text(context.l10n.nothingLoggedYet,
                         style: TextStyle(color: colors.textMuted)),
                   );
                 }
@@ -352,11 +350,11 @@ class _TodayJournal extends ConsumerWidget {
                 FilledButton.icon(
                   onPressed: () => showAddEntrySheet(context, ref, date),
                   icon: const Icon(Icons.add, size: 19),
-                  label: const Text('Log food'),
+                  label: Text(context.l10n.logFood),
                 ),
                 TextButton(
                   onPressed: () => context.push('/log/$date'),
-                  child: const Text('View full day'),
+                  child: Text(context.l10n.viewFullDay),
                 ),
               ],
             ),
@@ -382,8 +380,9 @@ class _JournalMealRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorScheme.of(context);
     final totals = MacroValues.sum(entries.map((entry) => entry.macros));
-    final names =
-        entries.map((entry) => entry.food?.displayName ?? 'Food entry');
+    final names = entries.map((entry) =>
+        (entry.food == null ? null : foodDisplayName(context, entry.food!)) ??
+        context.l10n.foodEntry);
     return Column(
       children: [
         const Divider(),
@@ -395,13 +394,13 @@ class _JournalMealRow extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  mealLabels[meal] ?? meal,
+                  localizedMealLabels(context)[meal] ?? meal,
                   style: const TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
               const SizedBox(width: 8),
               Text(
-                '${AtTable.number(totals.kcal)} kcal',
+                '${context.number(totals.kcal)} kcal',
                 style: TextStyle(
                   color: colors.kcalColor,
                   fontSize: 13,
@@ -452,7 +451,8 @@ class _StatsPanel extends StatelessWidget {
           // Days logged
           Expanded(
             child: _StatCell(
-              label: atTable ? 'Days logged' : 'DAYS LOGGED',
+              label:
+                  atTable ? context.l10n.daysLogged : context.l10n.daysLogged2,
               value: '${dates.length}',
             ),
           ),
@@ -460,18 +460,22 @@ class _StatsPanel extends StatelessWidget {
           // Current streak
           Expanded(
             child: _StatCell(
-              label: atTable ? 'Streak' : 'STREAK',
+              label: atTable
+                  ? context.l10n.streak
+                  : context.l10n.streak.toUpperCase(),
               value: streak == 0 ? '—' : '$streak',
-              unit: streak > 0 ? (streak == 1 ? 'day' : 'days') : null,
+              unit: streak > 0
+                  ? (streak == 1 ? context.l10n.day : context.l10n.days)
+                  : null,
             ),
           ),
           _Divider(),
           // This week
           Expanded(
             child: _StatCell(
-              label: atTable ? 'This week' : 'THIS WEEK',
+              label: atTable ? context.l10n.thisWeek : context.l10n.thisWeek2,
               value: '$weekCount/$daysThisWeekSoFar',
-              unit: 'days',
+              unit: context.l10n.days,
             ),
           ),
           _Divider(),
@@ -542,8 +546,8 @@ class _BadgesCell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = AppColorScheme.of(context);
     final recent = ref.watch(recentBadgesProvider);
-    final count  = ref.watch(earnedBadgeCountProvider);
-    final label = atTable ? 'Badges' : 'BADGES';
+    final count = ref.watch(earnedBadgeCountProvider);
+    final label = atTable ? context.l10n.badges : 'BADGES';
     final size = atTable ? 18.0 : 22.0;
 
     return GestureDetector(
@@ -585,8 +589,7 @@ class _BadgesCell extends ConsumerWidget {
                   alignment: WrapAlignment.center,
                   children: recent
                       .map((b) => Padding(
-                            padding:
-                                const EdgeInsets.symmetric(horizontal: 2),
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
                             child: atTable
                                 ? AtTableBadge(def: b, size: size)
                                 : BadgeWidget(def: b, size: size),
@@ -638,7 +641,9 @@ class _WeekStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = AppColorScheme.of(context);
     final settings = ref.watch(settingsProvider);
-    const dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+    final dayLetters = context.l10n.localeName.startsWith('fr')
+        ? const ['L', 'M', 'M', 'J', 'V', 'S', 'D']
+        : const ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
     final loggedSet = loggedDates.toSet();
 
     return Container(
@@ -656,12 +661,15 @@ class _WeekStrip extends ConsumerWidget {
                 constraints: const BoxConstraints(),
                 iconSize: 20,
               ),
-              Text(
-                weekLabel,
-                style: TextStyle(
-                  color: cs.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
+              Expanded(
+                child: Text(
+                  weekLabel,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: cs.textPrimary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
               IconButton(
@@ -684,18 +692,24 @@ class _WeekStrip extends ConsumerWidget {
 
               // Achievement ring
               final totals = ref.watch(macroTotalsProvider(iso));
-              final goals  = settings.goalsForDate(iso);
-              final proteinHit = goals.protein > 0 && totals.protein >= goals.protein;
-              final isPerfect  = proteinHit &&
-                  goals.kcal > 0 && goals.carbs > 0 && goals.fat > 0 &&
-                  totals.kcal  >= goals.kcal  * 0.95 && totals.kcal  <= goals.kcal  * 1.05 &&
-                  totals.carbs >= goals.carbs * 0.95 && totals.carbs <= goals.carbs * 1.05 &&
-                  totals.fat   >= goals.fat   * 0.95 && totals.fat   <= goals.fat   * 1.05;
+              final goals = settings.goalsForDate(iso);
+              final proteinHit =
+                  goals.protein > 0 && totals.protein >= goals.protein;
+              final isPerfect = proteinHit &&
+                  goals.kcal > 0 &&
+                  goals.carbs > 0 &&
+                  goals.fat > 0 &&
+                  totals.kcal >= goals.kcal * 0.95 &&
+                  totals.kcal <= goals.kcal * 1.05 &&
+                  totals.carbs >= goals.carbs * 0.95 &&
+                  totals.carbs <= goals.carbs * 1.05 &&
+                  totals.fat >= goals.fat * 0.95 &&
+                  totals.fat <= goals.fat * 1.05;
 
               final ringColor = isPerfect
-                  ? const Color(0xFFFBBF24)   // gold — all macros in range
+                  ? const Color(0xFFFBBF24) // gold — all macros in range
                   : proteinHit
-                      ? AppColors.protein      // green — protein goal hit
+                      ? AppColors.protein // green — protein goal hit
                       : null;
 
               return GestureDetector(
@@ -707,7 +721,8 @@ class _WeekStrip extends ConsumerWidget {
                       style: TextStyle(
                         color: isToday ? cs.textPrimary : cs.textMuted,
                         fontSize: 11,
-                        fontWeight: isToday ? FontWeight.w600 : FontWeight.normal,
+                        fontWeight:
+                            isToday ? FontWeight.w600 : FontWeight.normal,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -727,7 +742,8 @@ class _WeekStrip extends ConsumerWidget {
                         style: TextStyle(
                           color: isToday ? cs.bg : cs.textPrimary,
                           fontSize: 13,
-                          fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
+                          fontWeight:
+                              isToday ? FontWeight.w700 : FontWeight.normal,
                         ),
                       ),
                     ),
@@ -770,8 +786,8 @@ class _TimelineDayCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final dotColor = modeColor(
-        ref.watch(settingsProvider).modeLabelForDate(date), context);
+    final dotColor =
+        modeColor(ref.watch(settingsProvider).modeLabelForDate(date), context);
     return IntrinsicHeight(
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -832,9 +848,15 @@ class _DayCard extends ConsumerWidget {
     final goals = settings.goalsForDate(date);
     // Goal achievements
     final proteinHit = totals.protein >= goals.protein;
-    final kcalOk = goals.kcal > 0 && totals.kcal >= goals.kcal * 0.95 && totals.kcal <= goals.kcal * 1.05;
-    final carbsOk = goals.carbs > 0 && totals.carbs >= goals.carbs * 0.95 && totals.carbs <= goals.carbs * 1.05;
-    final fatOk = goals.fat > 0 && totals.fat >= goals.fat * 0.95 && totals.fat <= goals.fat * 1.05;
+    final kcalOk = goals.kcal > 0 &&
+        totals.kcal >= goals.kcal * 0.95 &&
+        totals.kcal <= goals.kcal * 1.05;
+    final carbsOk = goals.carbs > 0 &&
+        totals.carbs >= goals.carbs * 0.95 &&
+        totals.carbs <= goals.carbs * 1.05;
+    final fatOk = goals.fat > 0 &&
+        totals.fat >= goals.fat * 0.95 &&
+        totals.fat <= goals.fat * 1.05;
     final perfectDay = proteinHit && kcalOk && carbsOk && fatOk;
 
     if (atTable) {
@@ -855,11 +877,12 @@ class _DayCard extends ConsumerWidget {
                     children: [
                       Expanded(
                           child: Text(
-                        formatDateDisplay(date),
+                        context.dateDisplay(date),
                         style: AtTable.display(context, 30),
                       )),
                       if (perfectDay)
-                        const Text('🔥', semanticsLabel: 'All macro goals met'),
+                        Text('🔥',
+                            semanticsLabel: context.l10n.allMacroGoalsMet),
                       const SizedBox(width: 4),
                       ModePill(date: date),
                       Icon(Icons.chevron_right, color: cs.textMuted),
@@ -872,21 +895,21 @@ class _DayCard extends ConsumerWidget {
                     children: [
                       _MacroStat(
                           label: 'KCAL',
-                          value: AtTable.number(totals.kcal),
+                          value: context.number(totals.kcal),
                           color: cs.kcalColor,
                           hit: kcalOk),
                       _MacroStat(
-                          label: 'PROTEIN',
+                          label: context.l10n.protein2,
                           value: '${totals.protein.round()}g',
                           color: cs.proteinColor,
                           hit: proteinHit),
                       _MacroStat(
-                          label: 'CARBS',
+                          label: context.l10n.carbs2,
                           value: '${totals.carbs.round()}g',
                           color: cs.carbsColor,
                           hit: carbsOk),
                       _MacroStat(
-                          label: 'FAT',
+                          label: context.l10n.fat2,
                           value: '${totals.fat.round()}g',
                           color: cs.fatColor,
                           hit: fatOk),
@@ -894,7 +917,7 @@ class _DayCard extends ConsumerWidget {
                   ),
                   const SizedBox(height: 7),
                   Text(
-                    '$mealCount meal${mealCount == 1 ? '' : 's'}',
+                    context.l10n.mealCount(mealCount),
                     style: TextStyle(color: cs.textMuted, fontSize: 11),
                   ),
                 ],
@@ -923,7 +946,7 @@ class _DayCard extends ConsumerWidget {
                   // Date
                   Expanded(
                     child: Text(
-                      formatDateFull(date),
+                      context.dateFull(date),
                       style: TextStyle(
                         color: cs.textPrimary,
                         fontSize: 14,
@@ -938,8 +961,7 @@ class _DayCard extends ConsumerWidget {
                   ],
                   ModePill(date: date),
                   const SizedBox(width: 4),
-                  Icon(Icons.chevron_right,
-                      size: 16, color: cs.textMuted),
+                  Icon(Icons.chevron_right, size: 16, color: cs.textMuted),
                 ],
               ),
             ),
@@ -958,30 +980,29 @@ class _DayCard extends ConsumerWidget {
                   ),
                   const SizedBox(width: 16),
                   _MacroStat(
-                    label: 'PROTEIN',
+                    label: context.l10n.protein2,
                     value: '${totals.protein.round()}g',
                     color: AppColors.protein,
                     hit: proteinHit,
                   ),
                   const SizedBox(width: 16),
                   _MacroStat(
-                    label: 'CARBS',
+                    label: context.l10n.carbs2,
                     value: '${totals.carbs.round()}g',
                     color: AppColors.carbs,
                     hit: carbsOk,
                   ),
                   const SizedBox(width: 16),
                   _MacroStat(
-                    label: 'FAT',
+                    label: context.l10n.fat2,
                     value: '${totals.fat.round()}g',
                     color: AppColors.fat,
                     hit: fatOk,
                   ),
                   const Spacer(),
                   Text(
-                    '$mealCount meal${mealCount == 1 ? '' : 's'}',
-                    style: TextStyle(
-                        fontSize: 11, color: cs.textMuted),
+                    context.l10n.mealCount(mealCount),
+                    style: TextStyle(fontSize: 11, color: cs.textMuted),
                   ),
                 ],
               ),

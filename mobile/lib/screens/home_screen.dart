@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
@@ -33,12 +34,28 @@ class _NavItem {
 }
 
 const _leftItems = [
-  _NavItem(icon: Icons.bar_chart_outlined, activeIcon: Icons.bar_chart_rounded,   label: 'Dashboard', index: 1),
-  _NavItem(icon: Icons.edit_note_outlined, activeIcon: Icons.edit_note_rounded,   label: 'Log',       index: 0),
+  _NavItem(
+      icon: Icons.bar_chart_outlined,
+      activeIcon: Icons.bar_chart_rounded,
+      label: 'Dashboard',
+      index: 1),
+  _NavItem(
+      icon: Icons.edit_note_outlined,
+      activeIcon: Icons.edit_note_rounded,
+      label: 'Log',
+      index: 0),
 ];
 const _rightItems = [
-  _NavItem(icon: Icons.restaurant_menu_outlined, activeIcon: Icons.restaurant_menu_rounded, label: 'Foods',   index: 2),
-  _NavItem(icon: Icons.person_outline_rounded,   activeIcon: Icons.person_rounded,           label: 'Profile', index: 3),
+  _NavItem(
+      icon: Icons.restaurant_menu_outlined,
+      activeIcon: Icons.restaurant_menu_rounded,
+      label: 'Foods',
+      index: 2),
+  _NavItem(
+      icon: Icons.person_outline_rounded,
+      activeIcon: Icons.person_rounded,
+      label: 'Profile',
+      index: 3),
 ];
 
 // ── Screen ────────────────────────────────────────────────────────────────────
@@ -157,15 +174,15 @@ class _TableNavBar extends StatelessWidget {
                         padding: const EdgeInsets.all(6),
                         child: Row(
                           children: [
-                            _tab(context, _leftItems[0], 'Today',
+                            _tab(context, _leftItems[0], context.l10n.today,
                                 Icons.light_mode_outlined),
-                            _tab(context, _leftItems[1], 'Journal',
+                            _tab(context, _leftItems[1], context.l10n.journal,
                                 Icons.menu_book_outlined),
                             Expanded(
                               child: Center(
                                 child: IconButton.filled(
                                   onPressed: onAddFood,
-                                  tooltip: 'Log food for today',
+                                  tooltip: context.l10n.logFoodForToday,
                                   icon: const Icon(Icons.add),
                                   style: IconButton.styleFrom(
                                     minimumSize: const Size.square(48),
@@ -174,9 +191,9 @@ class _TableNavBar extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            _tab(context, _rightItems[0], 'Foods',
+                            _tab(context, _rightItems[0], context.l10n.foods,
                                 Icons.restaurant_outlined),
-                            _tab(context, _rightItems[1], 'Profile',
+                            _tab(context, _rightItems[1], context.l10n.profile,
                                 Icons.person_outline_rounded),
                           ],
                         ),
@@ -267,10 +284,10 @@ class _ArchNavBar extends StatelessWidget {
   final bool hasInsight;
   final VoidCallback onInsightTap;
 
-  static const _archRise   = 22.0;  // how much center lifts above edges
-  static const _barH       = 62.0;  // nav content height (excl. safe area)
-  static const _fabD       = 52.0;  // FAB diameter
-  static const _fabHalf    = _fabD / 2;
+  static const _archRise = 22.0; // how much center lifts above edges
+  static const _barH = 62.0; // nav content height (excl. safe area)
+  static const _fabD = 52.0; // FAB diameter
+  static const _fabHalf = _fabD / 2;
 
   @override
   Widget build(BuildContext context) {
@@ -303,22 +320,22 @@ class _ArchNavBar extends StatelessWidget {
                   children: [
                     // Left items
                     ..._leftItems.map((item) => Expanded(
-                      child: _NavBtn(
-                        item: item,
-                        selected: currentIndex == item.index,
-                        onTap: () => onTabSelected(item.index),
-                      ),
-                    )),
+                          child: _NavBtn(
+                            item: item,
+                            selected: currentIndex == item.index,
+                            onTap: () => onTabSelected(item.index),
+                          ),
+                        )),
                     // Centre gap for FAB
                     const SizedBox(width: _fabD + 16),
                     // Right items
                     ..._rightItems.map((item) => Expanded(
-                      child: _NavBtn(
-                        item: item,
-                        selected: currentIndex == item.index,
-                        onTap: () => onTabSelected(item.index),
-                      ),
-                    )),
+                          child: _NavBtn(
+                            item: item,
+                            selected: currentIndex == item.index,
+                            onTap: () => onTabSelected(item.index),
+                          ),
+                        )),
                   ],
                 ),
               ),
@@ -341,7 +358,7 @@ class _ArchNavBar extends StatelessWidget {
                       SpinningSparkle(size: 26, color: cs.smartInsightColor),
                       const SizedBox(height: 3),
                       Text(
-                        'Smart Insight',
+                        context.l10n.smartInsight,
                         style: TextStyle(
                           fontSize: 9,
                           fontWeight: FontWeight.w600,
@@ -414,7 +431,7 @@ class _NavBtn extends StatelessWidget {
           Icon(selected ? item.activeIcon : item.icon, color: color, size: 22),
           const SizedBox(height: 2),
           Text(
-            item.label,
+            localizedLabel(context, item.label),
             style: TextStyle(
               color: color,
               fontSize: 10,
@@ -444,8 +461,10 @@ class _ArchPainter extends CustomPainter {
       // Quadratic bezier: control at (width/2, -archRise) ensures the peak
       // passes exactly through (width/2, 0) — i.e. the very top of the area.
       ..quadraticBezierTo(
-        size.width / 2, -archRise,
-        size.width, archRise,
+        size.width / 2,
+        -archRise,
+        size.width,
+        archRise,
       )
       ..lineTo(size.width, size.height)
       ..close();
@@ -463,5 +482,6 @@ class _ArchPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ArchPainter old) => old.archRise != archRise || old.cardColor != cardColor;
+  bool shouldRepaint(_ArchPainter old) =>
+      old.archRise != archRise || old.cardColor != cardColor;
 }

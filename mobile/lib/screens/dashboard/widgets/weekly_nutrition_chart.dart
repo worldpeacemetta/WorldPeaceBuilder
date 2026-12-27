@@ -1,3 +1,4 @@
+import '../../../l10n/localization.dart';
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,40 +16,55 @@ import '../../../widgets/at_table.dart';
 // ── Layout constants ─────────────────────────────────────────────────────────
 
 /// Height of each macro row (bar track).
-const _barRowH  = 82.0;
+const _barRowH = 82.0;
+
 /// Vertical gap between macro rows.
-const _rowGap   = 10.0;
+const _rowGap = 10.0;
+
 /// Width of each individual pill bar.
-const _barW     = 22.0;
+const _barW = 22.0;
+
 /// The track represents goal × _scale so bars can visually overflow the
 /// goal-line when consumption exceeds target (no red-color trick needed).
-const _scale    = 1.30;
+const _scale = 1.30;
+
 /// Pill corner radius.
-const _radius   = Radius.circular(6);
+const _radius = Radius.circular(6);
 
 // ── Macro config ─────────────────────────────────────────────────────────────
 
-const _keys   = ['kcal', 'protein', 'carbs', 'fat'];
-const _names  = {'kcal': 'Calories', 'protein': 'Protein',
-                 'carbs': 'Carbs',   'fat': 'Fat'};
-const _units  = {'kcal': 'kcal', 'protein': 'g', 'carbs': 'g', 'fat': 'g'};
-Map<String, Color> _colorsFor(BuildContext context) => {
-  for (final key in _keys) key: AppColorScheme.of(context).macroColor(key),
+const _keys = ['kcal', 'protein', 'carbs', 'fat'];
+const _names = {
+  'kcal': 'Calories',
+  'protein': 'Protein',
+  'carbs': 'Carbs',
+  'fat': 'Fat'
 };
+const _units = {'kcal': 'kcal', 'protein': 'g', 'carbs': 'g', 'fat': 'g'};
+Map<String, Color> _colorsFor(BuildContext context) => {
+      for (final key in _keys) key: AppColorScheme.of(context).macroColor(key),
+    };
 
-double _actual(MacroValues t, String k) =>
-    switch (k) { 'kcal' => t.kcal, 'protein' => t.protein,
-                 'fat'  => t.fat,  _ => t.carbs };
-double _goal(MacroGoals g, String k) =>
-    switch (k) { 'kcal' => g.kcal, 'protein' => g.protein,
-                 'fat'  => g.fat,  _ => g.carbs };
+double _actual(MacroValues t, String k) => switch (k) {
+      'kcal' => t.kcal,
+      'protein' => t.protein,
+      'fat' => t.fat,
+      _ => t.carbs
+    };
+double _goal(MacroGoals g, String k) => switch (k) {
+      'kcal' => g.kcal,
+      'protein' => g.protein,
+      'fat' => g.fat,
+      _ => g.carbs
+    };
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Widget
 // ─────────────────────────────────────────────────────────────────────────────
 
 class WeeklyNutritionChart extends ConsumerStatefulWidget {
-  const WeeklyNutritionChart({super.key, required this.date, this.atTable = false});
+  const WeeklyNutritionChart(
+      {super.key, required this.date, this.atTable = false});
   final bool atTable;
   final String date;
 
@@ -57,8 +73,7 @@ class WeeklyNutritionChart extends ConsumerStatefulWidget {
       _WeeklyNutritionChartState();
 }
 
-class _WeeklyNutritionChartState
-    extends ConsumerState<WeeklyNutritionChart> {
+class _WeeklyNutritionChartState extends ConsumerState<WeeklyNutritionChart> {
   late String _sel;
   String _macro = 'kcal';
   bool _rem = false; // false = Consumed, true = Remaining
@@ -105,22 +120,23 @@ class _WeeklyNutritionChartState
               runSpacing: 4,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Text('Weekly Nutrition', style: AtTable.display(context, 32)),
+                Text(context.l10n.weeklyNutrition,
+                    style: AtTable.display(context, 32)),
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     IconButton.outlined(
-                      tooltip: 'Previous week',
+                      tooltip: context.l10n.previousWeek,
                       onPressed: () => _moveWeek(-7),
                       icon: const Icon(Icons.chevron_left, size: 18),
                       visualDensity: VisualDensity.compact,
                     ),
                     Text(
-                      weekRangeLabel(widget.date),
+                      context.weekRange(widget.date),
                       style: TextStyle(fontSize: 11, color: cs.textMuted),
                     ),
                     IconButton.outlined(
-                      tooltip: 'Next week',
+                      tooltip: context.l10n.nextWeek,
                       onPressed: weekDates(today).first == days.first
                           ? null
                           : () => _moveWeek(7),
@@ -139,7 +155,7 @@ class _WeeklyNutritionChartState
                 for (final key in _keys)
                   ChoiceChip(
                     label: Text(
-                      _names[key]!,
+                      localizedLabel(context, _names[key]!),
                       style: Theme.of(
                         context,
                       ).textTheme.labelMedium?.copyWith(fontSize: 11),
@@ -179,7 +195,7 @@ class _WeeklyNutritionChartState
                 Container(width: 12, height: 2, color: cs.textMuted),
                 const SizedBox(width: 6),
                 Text(
-                  'Daily goal',
+                  context.l10n.dailyGoal,
                   style: TextStyle(fontSize: 10, color: cs.textMuted),
                 ),
               ],
@@ -204,13 +220,18 @@ class _WeeklyNutritionChartState
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              DateFormat('EEE, MMM d').format(selectedDate),
+                              context
+                                  .dateFormat('EEE, MMM d')
+                                  .format(selectedDate),
                               style: AtTable.display(context, 23),
                             ),
                             Text(
                               days[selectedIndex].compareTo(today) > 0
-                                  ? '${modes[selectedIndex]} · Upcoming'
-                                  : modes[selectedIndex],
+                                  ? context.l10n.valueUpcoming((localizedLabel(
+                                          context, modes[selectedIndex]))
+                                      .toString())
+                                  : localizedLabel(
+                                      context, modes[selectedIndex]),
                               style: TextStyle(
                                 color: cs.textMuted,
                                 fontSize: 11,
@@ -219,7 +240,7 @@ class _WeeklyNutritionChartState
                           ],
                         ),
                         Semantics(
-                          label: 'Weekly amounts',
+                          label: context.l10n.weeklyAmounts,
                           child: SegmentedButton<bool>(
                             showSelectedIcon: false,
                             style: const ButtonStyle(
@@ -231,14 +252,14 @@ class _WeeklyNutritionChartState
                                 EdgeInsets.symmetric(horizontal: 8),
                               ),
                             ),
-                            segments: const [
+                            segments: [
                               ButtonSegment(
                                 value: false,
-                                label: Text('Consumed'),
+                                label: Text(context.l10n.consumed),
                               ),
                               ButtonSegment(
                                 value: true,
-                                label: Text('Remaining'),
+                                label: Text(context.l10n.remaining),
                               ),
                             ],
                             selected: {_rem},
@@ -253,8 +274,7 @@ class _WeeklyNutritionChartState
                     LayoutBuilder(
                       builder: (context, constraints) {
                         final statWidth = constraints.maxWidth / 4;
-                        final columns =
-                            statWidth < 68 ||
+                        final columns = statWidth < 68 ||
                                 MediaQuery.textScalerOf(context).scale(12) > 16
                             ? 2
                             : 4;
@@ -302,15 +322,17 @@ class _WeeklyNutritionChartState
 
   @override
   Widget build(BuildContext context) {
-    final cs       = AppColorScheme.of(context);
-    final colors   = _colorsFor(context);
-    final days     = weekDates(widget.date);
+    final cs = AppColorScheme.of(context);
+    final colors = _colorsFor(context);
+    final days = weekDates(widget.date);
     final settings = ref.watch(settingsProvider);
-    final totals   = days.map((d) => ref.watch(macroTotalsProvider(d))).toList();
-    final goals    = days.map((d) => settings.goalsForDate(d)).toList();
-    final dotColors = days.map((d) => modeColor(settings.modeLabelForDate(d), context)).toList();
+    final totals = days.map((d) => ref.watch(macroTotalsProvider(d))).toList();
+    final goals = days.map((d) => settings.goalsForDate(d)).toList();
+    final dotColors = days
+        .map((d) => modeColor(settings.modeLabelForDate(d), context))
+        .toList();
 
-    final selIdx    = days.indexOf(_sel).clamp(0, 6);
+    final selIdx = days.indexOf(_sel).clamp(0, 6);
     if (widget.atTable) {
       return _buildAtTable(
         context,
@@ -322,7 +344,7 @@ class _WeeklyNutritionChartState
       );
     }
     final selTotals = totals[selIdx];
-    final selGoals  = goals[selIdx];
+    final selGoals = goals[selIdx];
 
     // ── total chart height (used by KPI rows to align with bars) ──────────
     final gridH = _keys.length * _barRowH + (_keys.length - 1) * _rowGap;
@@ -333,12 +355,12 @@ class _WeeklyNutritionChartState
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-
             // ── Header ─────────────────────────────────────────────────────
             Row(
               children: [
-                const Text('Weekly Nutrition',
-                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                Text(context.l10n.weeklyNutrition,
+                    style:
+                        TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
                 const Spacer(),
                 _NavBtn(
                   icon: Icons.chevron_left,
@@ -350,9 +372,10 @@ class _WeeklyNutritionChartState
                   },
                 ),
                 const SizedBox(width: 4),
-                Text(weekRangeLabel(widget.date),
+                Text(context.weekRange(widget.date),
                     style: TextStyle(
-                        fontSize: 11, color: AppColorScheme.of(context).textMuted)),
+                        fontSize: 11,
+                        color: AppColorScheme.of(context).textMuted)),
                 const SizedBox(width: 4),
                 _NavBtn(
                   icon: Icons.chevron_right,
@@ -399,12 +422,12 @@ class _WeeklyNutritionChartState
                       for (int i = 0; i < _keys.length; i++) ...[
                         if (i > 0) const SizedBox(height: _rowGap),
                         _KpiCell(
-                          macroKey : _keys[i],
-                          actual   : _actual(selTotals, _keys[i]),
-                          goal     : _goal(selGoals, _keys[i]),
-                          color    : colors[_keys[i]]!,
-                          showRem  : _rem,
-                          height   : _barRowH,
+                          macroKey: _keys[i],
+                          actual: _actual(selTotals, _keys[i]),
+                          goal: _goal(selGoals, _keys[i]),
+                          color: colors[_keys[i]]!,
+                          showRem: _rem,
+                          height: _barRowH,
                         ),
                       ],
                     ],
@@ -425,9 +448,9 @@ class _WeeklyNutritionChartState
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _ToggleBtn('Consumed', !_rem,
+                    _ToggleBtn(context.l10n.consumed, !_rem,
                         () => setState(() => _rem = false)),
-                    _ToggleBtn('Remaining', _rem,
+                    _ToggleBtn(context.l10n.remaining, _rem,
                         () => setState(() => _rem = true)),
                   ],
                 ),
@@ -462,14 +485,14 @@ class _AtTableWeekDay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
-    final day = DateFormat('EEE').format(date);
+    final day = context.dateFormat('EEE').format(date);
     const height = 94.0;
     final radius = BorderRadius.circular(11);
     return Semantics(
       button: true,
       selected: selected,
       label:
-          '${DateFormat('EEE, MMM d').format(date)}, ${AtTable.number(amount)} $unit',
+          '${context.dateFormat('EEE, MMM d').format(date)}, ${context.number(amount)} $unit',
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,
@@ -584,9 +607,8 @@ class _AtTableWeekStat extends StatelessWidget {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(9),
             side: BorderSide(
-              color: selected
-                  ? accent.withValues(alpha: 0.6)
-                  : Colors.transparent,
+              color:
+                  selected ? accent.withValues(alpha: 0.6) : Colors.transparent,
             ),
           ),
           clipBehavior: Clip.antiAlias,
@@ -600,7 +622,8 @@ class _AtTableWeekStat extends StatelessWidget {
                 children: [
                   Text.rich(
                     TextSpan(
-                      text: remaining && !hasGoal ? '—' : AtTable.number(display),
+                      text:
+                          remaining && !hasGoal ? '—' : context.number(display),
                       children: [
                         if (!remaining || hasGoal)
                           TextSpan(
@@ -614,19 +637,20 @@ class _AtTableWeekStat extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _names[macro]!,
+                    localizedLabel(context, _names[macro]!),
                     style: TextStyle(
                       fontSize: 10,
                       color: selected ? accent : cs.textMuted,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.normal,
+                      fontWeight:
+                          selected ? FontWeight.w700 : FontWeight.normal,
                     ),
                   ),
                   Text(
                     hasGoal
                         ? remaining && balance < 0
-                              ? 'over goal'
-                              : '${AtTable.number(target)} $unit goal'
-                        : 'No goal',
+                            ? context.l10n.overGoal
+                            : '${context.number(target)} $unit goal'
+                        : context.l10n.noGoal,
                     style: TextStyle(fontSize: 9, color: cs.textMuted),
                   ),
                 ],
@@ -654,12 +678,12 @@ class _Grid extends StatelessWidget {
     required this.onDayTap,
   });
 
-  final List<String>      days;
+  final List<String> days;
   final List<MacroValues> totals;
-  final List<MacroGoals>  goals;
-  final List<Color>       dotColors;
-  final String            selectedDay;
-  final bool              showRemaining;
+  final List<MacroGoals> goals;
+  final List<Color> dotColors;
+  final String selectedDay;
+  final bool showRemaining;
   final ValueChanged<String> onDayTap;
 
   @override
@@ -671,18 +695,20 @@ class _Grid extends StatelessWidget {
     // shared scale instead of always at the same static fraction.
     final weekMax = <String, double>{
       for (final k in _keys)
-        k: List.generate(7, (i) => max(
-              _actual(totals[i], k),
-              _goal(goals[i], k) * _scale,
-            )).fold(0.0, max),
+        k: List.generate(
+            7,
+            (i) => max(
+                  _actual(totals[i], k),
+                  _goal(goals[i], k) * _scale,
+                )).fold(0.0, max),
     };
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: List.generate(7, (col) {
-        final day   = days[col];
+        final day = days[col];
         final isSel = day == selectedDay;
-        final dt    = DateTime.parse(day);
+        final dt = DateTime.parse(day);
         final isToday = day == todayISO();
 
         return Expanded(
@@ -693,13 +719,15 @@ class _Grid extends StatelessWidget {
               decoration: isSel
                   ? BoxDecoration(
                       border: Border.all(
-                          color: AppColorScheme.of(context).textMuted.withValues(alpha: 0.6),
+                          color: AppColorScheme.of(context)
+                              .textMuted
+                              .withValues(alpha: 0.6),
                           width: 1.5),
                       borderRadius: BorderRadius.circular(14),
                     )
                   : null,
-              padding: EdgeInsets.symmetric(
-                  horizontal: isSel ? 1 : 2, vertical: 4),
+              padding:
+                  EdgeInsets.symmetric(horizontal: isSel ? 1 : 2, vertical: 4),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -708,10 +736,10 @@ class _Grid extends StatelessWidget {
                     if (r > 0) SizedBox(height: _rowGap),
                     Center(
                       child: _BarCell(
-                        actual       : _actual(totals[col], _keys[r]),
-                        goal         : _goal(goals[col], _keys[r]),
-                        weekMax      : weekMax[_keys[r]]!,
-                        color        : colors[_keys[r]]!,
+                        actual: _actual(totals[col], _keys[r]),
+                        goal: _goal(goals[col], _keys[r]),
+                        weekMax: weekMax[_keys[r]]!,
+                        color: colors[_keys[r]]!,
                         showRemaining: showRemaining,
                       ),
                     ),
@@ -721,21 +749,19 @@ class _Grid extends StatelessWidget {
                   Builder(builder: (ctx) {
                     final cs = AppColorScheme.of(ctx);
                     return Text(
-                      DateFormat('E').format(dt).substring(0, 1),
+                      context.dateFormat('E').format(dt).substring(0, 1),
                       style: TextStyle(
                         fontSize: 10,
-                        fontWeight:
-                            isToday ? FontWeight.w700 : FontWeight.w400,
-                        color: isToday
-                            ? cs.textPrimary
-                            : cs.textMuted,
+                        fontWeight: isToday ? FontWeight.w700 : FontWeight.w400,
+                        color: isToday ? cs.textPrimary : cs.textMuted,
                       ),
                     );
                   }),
                   const SizedBox(height: 3),
                   // Mode-color dot
                   Container(
-                    width: 4, height: 4,
+                    width: 4,
+                    height: 4,
                     decoration: BoxDecoration(
                       color: dotColors[col],
                       shape: BoxShape.circle,
@@ -769,8 +795,8 @@ class _BarCell extends StatelessWidget {
   // Shared absolute scale for the whole week — makes bars visually comparable
   // across days that have different goals (e.g. train vs rest days).
   final double weekMax;
-  final Color  color;
-  final bool   showRemaining;
+  final Color color;
+  final bool showRemaining;
 
   @override
   Widget build(BuildContext context) {
@@ -793,10 +819,10 @@ class _BarCell extends StatelessWidget {
       height: _barRowH,
       child: CustomPaint(
         painter: _BarPainter(
-          fillFrac    : fillFrac,
+          fillFrac: fillFrac,
           goalLineFrac: goalLineFrac,
-          color       : color,
-          trackColor  : cs.card,
+          color: color,
+          trackColor: cs.card,
         ),
       ),
     );
@@ -817,8 +843,8 @@ class _BarPainter extends CustomPainter {
 
   final double fillFrac;
   final double goalLineFrac;
-  final Color  color;
-  final Color  trackColor;
+  final Color color;
+  final Color trackColor;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -829,7 +855,7 @@ class _BarPainter extends CustomPainter {
 
     // ── Filled portion (grows from bottom) ────────────────────────────────
     if (fillFrac > 0) {
-      final fillH   = size.height * fillFrac;
+      final fillH = size.height * fillFrac;
       final fillTop = size.height - fillH;
       final fillRect = Rect.fromLTWH(0, fillTop, size.width, fillH);
 
@@ -889,15 +915,14 @@ class _KpiCell extends StatelessWidget {
   final String macroKey;
   final double actual;
   final double goal;
-  final Color  color;
-  final bool   showRem;
+  final Color color;
+  final bool showRem;
   final double height;
 
   @override
   Widget build(BuildContext context) {
-    final displayVal = showRem
-        ? (goal - actual).clamp(0.0, double.infinity)
-        : actual;
+    final displayVal =
+        showRem ? (goal - actual).clamp(0.0, double.infinity) : actual;
     final unit = _units[macroKey]!;
 
     return SizedBox(
@@ -907,7 +932,7 @@ class _KpiCell extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            _names[macroKey]!,
+            localizedLabel(context, _names[macroKey]!),
             style: TextStyle(
               fontSize: 10,
               fontWeight: FontWeight.w600,
@@ -920,7 +945,8 @@ class _KpiCell extends StatelessWidget {
             text: TextSpan(
               children: [
                 TextSpan(
-                  text: formatNum(displayVal, decimals: macroKey == 'kcal' ? 0 : 1),
+                  text: context.formatNumber(displayVal,
+                      decimals: macroKey == 'kcal' ? 0 : 1),
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -941,7 +967,7 @@ class _KpiCell extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            'goal ${goal.round()} $unit',
+            context.l10n.goalAmount(context.number(goal), unit),
             style: TextStyle(
                 fontSize: 9, color: AppColorScheme.of(context).textMuted),
           ),
@@ -957,7 +983,7 @@ class _KpiCell extends StatelessWidget {
 
 class _NavBtn extends StatelessWidget {
   const _NavBtn({required this.icon, this.onPressed});
-  final IconData     icon;
+  final IconData icon;
   final VoidCallback? onPressed;
 
   @override
@@ -979,8 +1005,8 @@ class _NavBtn extends StatelessWidget {
 
 class _ToggleBtn extends StatelessWidget {
   const _ToggleBtn(this.label, this.active, this.onTap);
-  final String       label;
-  final bool         active;
+  final String label;
+  final bool active;
   final VoidCallback onTap;
 
   @override

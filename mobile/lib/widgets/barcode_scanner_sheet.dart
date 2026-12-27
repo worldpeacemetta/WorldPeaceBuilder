@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -64,7 +65,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
 
     final Map<String, dynamic>? food;
     try {
-      food = await lookupScannedFood(code);
+      food = await lookupScannedFood(code, language: context.l10n.localeName);
     } catch (_) {
       if (mounted && route?.isCurrent == true) {
         setState(() => _state = _ScanState.lookupFailed);
@@ -94,12 +95,12 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
       _ScanState.scanning => Colors.white70,
     };
     final message = switch (_state) {
-      _ScanState.scanning => 'Point the camera at a product barcode.',
-      _ScanState.loading => 'Barcode read. Looking up product…',
-      _ScanState.found => 'Product found.',
+      _ScanState.scanning => context.l10n.pointTheCameraAtAProductBarcode,
+      _ScanState.loading => context.l10n.barcodeReadLookingUpProduct,
+      _ScanState.found => context.l10n.productFound,
       _ScanState.notFound =>
-        'Product not found. Aim at another barcode or retry.',
-      _ScanState.lookupFailed => 'Lookup failed. Try again.',
+        context.l10n.productNotFoundAimAtAnotherBarcodeOrRetry,
+      _ScanState.lookupFailed => context.l10n.lookupFailedTryAgain,
     };
 
     return SafeArea(
@@ -117,11 +118,11 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
               child: Row(
                 children: [
                   const SizedBox(width: 48),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'Scan Barcode',
+                      context.l10n.scanBarcode2,
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w600,
                         fontSize: 16,
@@ -129,7 +130,7 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Close scanner',
+                    tooltip: context.l10n.closeScanner,
                     icon: const Icon(Icons.close, color: Colors.white70),
                     onPressed: () => Navigator.pop(context),
                   ),
@@ -191,9 +192,9 @@ class _BarcodeScannerSheetState extends State<BarcodeScannerSheet> {
               child: canRetry
                   ? TextButton(
                       onPressed: () => _lookup(_lastCode!),
-                      child: const Text(
-                        'Retry barcode lookup',
-                        style: TextStyle(color: AppColors.protein),
+                      child: Text(
+                        context.l10n.retryBarcodeLookup,
+                        style: const TextStyle(color: AppColors.protein),
                       ),
                     )
                   : null,

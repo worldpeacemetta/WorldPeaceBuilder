@@ -1,7 +1,7 @@
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../core/constants.dart';
 import '../core/utils.dart';
 import '../providers/settings_provider.dart';
 import '../providers/visual_style_provider.dart';
@@ -56,7 +56,7 @@ class ModePill extends ConsumerWidget {
             Icon(modeIcon(label), size: 11, color: color),
             const SizedBox(width: 4),
             Text(
-              label,
+              localizedLabel(context, label),
               style: TextStyle(
                 fontSize: 11,
                 fontWeight: FontWeight.w600,
@@ -140,10 +140,10 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
         setState(() {
           _saving = false;
           _saveError = result == SettingsSaveResult.savedLocally
-              ? 'Applied on this device. Could not sync. Try again.'
+              ? context.l10n.appliedOnThisDeviceCouldNotSyncTryAgain
               : removing
-                  ? 'Could not remove the scheduled change. Try again.'
-                  : 'Could not save your goal mode. Try again.';
+                  ? context.l10n.couldNotRemoveTheScheduledChangeTryAgain
+                  : context.l10n.couldNotSaveYourGoalModeTryAgain;
         });
         return;
       }
@@ -184,13 +184,14 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
             ),
           ),
           Text(
-            'Goal Mode — ${formatDateFull(widget.date)}',
+            context.l10n
+                .goalModeValue((context.dateFull(widget.date)).toString()),
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 4),
           if (!isToday)
             Text(
-              'Sets the goal mode for this day only',
+              context.l10n.setsTheGoalModeForThisDayOnly,
               style: TextStyle(fontSize: 12, color: cs.textMuted),
             ),
           const SizedBox(height: 16),
@@ -221,7 +222,7 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        setupModeLabels[mode] ?? mode,
+                        localizedSetupModeLabels(context)[mode] ?? mode,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: _setup == mode
@@ -243,9 +244,10 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
           if (_setup == 'dual') ...[
             const SizedBox(height: 4),
             SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'train', label: Text('Train Day')),
-                ButtonSegment(value: 'rest', label: Text('Rest Day')),
+              segments: [
+                ButtonSegment(
+                    value: 'train', label: Text(context.l10n.trainDay)),
+                ButtonSegment(value: 'rest', label: Text(context.l10n.restDay)),
               ],
               selected: {_profile},
               onSelectionChanged: (v) => setState(() => _profile = v.first),
@@ -257,7 +259,7 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
           // Save
           ElevatedButton(
             onPressed: _save,
-            child: const Text('Save'),
+            child: Text(context.l10n.save),
           ),
 
           // Clear override (only if there is one)
@@ -266,7 +268,7 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
             TextButton(
               onPressed: _clear,
               child: Text(
-                'Clear override (use default)',
+                context.l10n.clearOverrideUseDefault,
                 style: TextStyle(color: cs.textMuted, fontSize: 13),
               ),
             ),
@@ -309,11 +311,11 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              Text('Goal mode',
+                              Text(context.l10n.goalMode2,
                                   style: AtTable.display(context, 44)),
                               const SizedBox(height: 7),
                               Text(
-                                formatDateFull(widget.date),
+                                context.dateFull(widget.date),
                                 style: TextStyle(
                                     color: colors.kcalColor,
                                     fontWeight: FontWeight.w600),
@@ -322,7 +324,7 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
                           ),
                         ),
                         IconButton(
-                          tooltip: 'Close goal mode',
+                          tooltip: context.l10n.closeGoalMode,
                           onPressed: () => Navigator.pop(context),
                           style:
                               IconButton.styleFrom(backgroundColor: colors.bg),
@@ -332,7 +334,8 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                        'Applies from this date until the next scheduled change.',
+                        context.l10n
+                            .appliesFromThisDateUntilTheNextScheduledChange,
                         style: TextStyle(color: colors.textMuted)),
                     const SizedBox(height: 15),
                     AbsorbPointer(
@@ -350,11 +353,13 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
                       SizedBox(
                         width: double.infinity,
                         child: SegmentedButton<String>(
-                          segments: const [
+                          segments: [
                             ButtonSegment(
-                                value: 'train', label: Text('Train Day')),
+                                value: 'train',
+                                label: Text(context.l10n.trainDay)),
                             ButtonSegment(
-                                value: 'rest', label: Text('Rest Day')),
+                                value: 'rest',
+                                label: Text(context.l10n.restDay)),
                           ],
                           selected: {_profile},
                           onSelectionChanged: _saving
@@ -377,8 +382,8 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
                 ),
               ),
             AtTableCommitButton(
-              label: 'Save goal mode',
-              confirmationLabel: 'Goal mode saved',
+              label: context.l10n.saveGoalMode,
+              confirmationLabel: context.l10n.goalModeSaved,
               oliveConfirmation: true,
               saving: _saving && !_removing,
               confirmed: _confirmed && !_removing,
@@ -386,9 +391,9 @@ class _ModeSheetState extends ConsumerState<_ModeSheet> {
             ),
             if (hasOverride || _removing)
               AtTableCommitButton(
-                label: 'Remove scheduled change',
-                progressLabel: 'Removing…',
-                confirmationLabel: 'Scheduled change removed',
+                label: context.l10n.removeScheduledChange,
+                progressLabel: context.l10n.removing,
+                confirmationLabel: context.l10n.scheduledChangeRemoved,
                 secondary: true,
                 oliveConfirmation: true,
                 saving: _saving && _removing,
@@ -407,7 +412,7 @@ String _labelFor(String mode, String? profile) {
   return switch (mode) {
     'bulking' => 'Bulking',
     'cutting' => 'Cutting',
-    _ => 'Maintenance',
+    _ => 'Maintenance'
   };
 }
 
@@ -482,7 +487,7 @@ class AtTableGoalModeOptions extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    setupModeLabels[mode] ?? mode,
+                    localizedSetupModeLabels(context)[mode] ?? mode,
                     style: TextStyle(
                       color: isSelected ? colors.kcalColor : colors.textPrimary,
                       fontWeight:

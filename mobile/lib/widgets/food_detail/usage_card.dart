@@ -1,8 +1,8 @@
+import '../../l10n/localization.dart';
 import 'dart:math';
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 
 import '../../models/entry.dart';
 import '../../models/food.dart';
@@ -28,7 +28,11 @@ const _mealEmojis = {
 };
 
 class UsageCard extends StatelessWidget {
-  const UsageCard({super.key, required this.entries, required this.food, this.atTable = false});
+  const UsageCard(
+      {super.key,
+      required this.entries,
+      required this.food,
+      this.atTable = false});
   final List<Entry> entries;
   final Food food;
   final bool atTable;
@@ -37,7 +41,7 @@ class UsageCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     final addedLabel = food.createdAt != null
-        ? DateFormat('MMM d, yyyy').format(food.createdAt!.toLocal())
+        ? context.dateFormat('MMM d, yyyy').format(food.createdAt!.toLocal())
         : null;
 
     if (atTable) {
@@ -53,10 +57,10 @@ class UsageCard extends StatelessWidget {
     if (entries.isEmpty) {
       if (addedLabel == null) return const SizedBox.shrink();
       return SectionCard(
-        title: 'History',
+        title: context.l10n.history,
         child: Row(
           children: [
-            _StatPill(label: 'Added', value: addedLabel),
+            _StatPill(label: context.l10n.added, value: addedLabel),
             const Expanded(child: SizedBox()),
             const Expanded(child: SizedBox()),
           ],
@@ -82,23 +86,25 @@ class UsageCard extends StatelessWidget {
     };
 
     final isPer100g = food.unit == 'per100g';
-    final avgLabel =
-        isPer100g ? '${avgQty.round()} g' : avgQty.toStringAsFixed(1);
+    final avgLabel = isPer100g
+        ? '${avgQty.round()} g'
+        : context.formatNumber(avgQty, decimals: 1, trimZeros: false);
 
     return SectionCard(
-      title: 'History',
+      title: context.l10n.history,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              _StatPill(label: 'Logged', value: '${count}×'),
+              _StatPill(label: context.l10n.logged, value: '${count}×'),
               const SizedBox(width: 8),
-              _StatPill(label: 'Avg qty', value: avgLabel),
+              _StatPill(label: context.l10n.avgQty, value: avgLabel),
               const SizedBox(width: 8),
               _StatPill(
-                label: 'Fav meal',
-                value: '$favEmoji ${_cap(favMeal)}',
+                label: context.l10n.favMeal,
+                value:
+                    '$favEmoji ${(localizedMealLabels(context)[favMeal] ?? favMeal)}',
                 valueColor: favColor,
               ),
             ],
@@ -106,7 +112,7 @@ class UsageCard extends StatelessWidget {
           if (addedLabel != null) ...[
             const SizedBox(height: 8),
             Text(
-              'Added $addedLabel',
+              context.l10n.addedValue((addedLabel).toString()),
               style: TextStyle(fontSize: 11, color: cs.textMuted),
             ),
           ],
@@ -118,9 +124,6 @@ class UsageCard extends StatelessWidget {
       ),
     );
   }
-
-  static String _cap(String s) =>
-      s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 }
 
 class _AtTableHistory extends StatefulWidget {
@@ -144,9 +147,9 @@ class _AtTableHistoryState extends State<_AtTableHistory> {
   int _visibleCount = _pageSize;
 
   String _quantity(double value) {
-    final amount = NumberFormat('#,##0.##').format(value);
+    final amount = context.formatNumber(value, decimals: 2);
     if (widget.food.unit == 'per100g') return '$amount g';
-    return '$amount ${value == 1 ? 'serving' : 'servings'}';
+    return context.l10n.portionCount(value, amount);
   }
 
   @override
@@ -159,7 +162,9 @@ class _AtTableHistoryState extends State<_AtTableHistory> {
     final counts = <String, int>{};
     var quantityTotal = 0.0;
     for (final entry in entries) {
-      final meal = mealLabels.containsKey(entry.meal) ? entry.meal : 'other';
+      final meal = localizedMealLabels(context).containsKey(entry.meal)
+          ? entry.meal
+          : 'other';
       counts.update(meal, (value) => value + 1, ifAbsent: () => 1);
       quantityTotal += entry.qty;
     }
@@ -167,21 +172,21 @@ class _AtTableHistoryState extends State<_AtTableHistory> {
       ..sort((a, b) => b.value.compareTo(a.value));
 
     return SectionCard(
-      title: 'History',
+      title: context.l10n.history,
       atTable: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (addedLabel != null) ...[
             Text(
-              'Added $addedLabel',
+              context.l10n.addedValue((addedLabel).toString()),
               style: TextStyle(fontSize: 12, color: cs.textMuted),
             ),
             const SizedBox(height: 10),
           ],
           if (count == 0)
             Text(
-              'No portions logged yet.',
+              context.l10n.noPortionsLoggedYet,
               style: TextStyle(color: cs.textMuted),
             )
           else ...[
@@ -196,16 +201,18 @@ class _AtTableHistoryState extends State<_AtTableHistory> {
                 spacing: 24,
                 runSpacing: 12,
                 children: [
-                  _HistoryStat(value: '$count', label: 'Times logged'),
+                  _HistoryStat(
+                      value: '$count', label: context.l10n.timesLogged),
                   _HistoryStat(
                     value: _quantity(quantityTotal / count),
-                    label: 'Average portion',
+                    label: context.l10n.averagePortion,
                   ),
                 ],
               ),
             ),
             const SizedBox(height: 18),
-            Text('Logged portions', style: AtTable.display(context, 25)),
+            Text(context.l10n.loggedPortions,
+                style: AtTable.display(context, 25)),
             const SizedBox(height: 4),
             for (final entry in entries.take(_visibleCount))
               _HistoryLogRow(entry: entry, quantity: _quantity(entry.qty)),
@@ -213,16 +220,18 @@ class _AtTableHistoryState extends State<_AtTableHistory> {
               TextButton.icon(
                 onPressed: () => setState(() => _visibleCount += _pageSize),
                 icon: const Icon(Icons.expand_more, size: 18),
-                label: Text('Show more (${count - _visibleCount})'),
+                label: Text(context.l10n
+                    .showMoreValue((count - _visibleCount).toString())),
               )
             else if (_visibleCount > _pageSize && count > _pageSize)
               TextButton.icon(
                 onPressed: () => setState(() => _visibleCount = _pageSize),
                 icon: const Icon(Icons.expand_less, size: 18),
-                label: const Text('Show fewer'),
+                label: Text(context.l10n.showFewer),
               ),
             const SizedBox(height: 14),
-            Text('When you log it', style: AtTable.display(context, 25)),
+            Text(context.l10n.whenYouLogIt,
+                style: AtTable.display(context, 25)),
             const SizedBox(height: 7),
             for (final meal in meals)
               _HistoryMealRow(
@@ -273,7 +282,7 @@ class _HistoryLogRow extends StatelessWidget {
     final date = DateTime.tryParse(entry.date);
     final dateLabel = date == null
         ? entry.date
-        : DateFormat('MMM d, yyyy').format(date);
+        : context.dateFormat('MMM d, yyyy').format(date);
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
@@ -288,7 +297,8 @@ class _HistoryLogRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  mealLabels[entry.meal] ?? 'Other',
+                  localizedMealLabels(context)[entry.meal] ??
+                      context.l10n.other,
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
@@ -341,7 +351,8 @@ class _HistoryMealRow extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(mealLabels[meal]!, style: const TextStyle(fontSize: 12)),
+                Text(localizedMealLabels(context)[meal]!,
+                    style: const TextStyle(fontSize: 12)),
                 const SizedBox(height: 4),
                 LinearProgressIndicator(
                   value: fraction,
@@ -446,8 +457,13 @@ class _ScatterPlot extends StatelessWidget {
 
     final xRange = max(maxX - minX, 14.0);
     final xPad = xRange * 0.08;
-    final interval =
-        xRange > 365 ? 90.0 : xRange > 90 ? 30.0 : xRange > 30 ? 14.0 : 7.0;
+    final interval = xRange > 365
+        ? 90.0
+        : xRange > 90
+            ? 30.0
+            : xRange > 30
+                ? 14.0
+                : 7.0;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -470,12 +486,12 @@ class _ScatterPlot extends StatelessWidget {
               ),
               borderData: FlBorderData(show: false),
               titlesData: FlTitlesData(
-                leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false)),
-                rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false)),
-                topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false)),
+                leftTitles:
+                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                rightTitles:
+                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                topTitles:
+                    const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                 bottomTitles: AxisTitles(
                   sideTitles: SideTitles(
                     showTitles: true,
@@ -487,9 +503,8 @@ class _ScatterPlot extends StatelessWidget {
                       return Padding(
                         padding: const EdgeInsets.only(top: 4),
                         child: Text(
-                          DateFormat('MMM d').format(dt),
-                          style:
-                              TextStyle(fontSize: 9, color: cs.textMuted),
+                          context.dateFormat('MMM d').format(dt),
+                          style: TextStyle(fontSize: 9, color: cs.textMuted),
                         ),
                       );
                     },
@@ -501,7 +516,7 @@ class _ScatterPlot extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          isPer100g ? 'y-axis: grams' : 'y-axis: servings',
+          isPer100g ? context.l10n.yAxisGrams : context.l10n.yAxisServings,
           style: TextStyle(fontSize: 9, color: cs.textMuted),
         ),
       ],
@@ -510,8 +525,7 @@ class _ScatterPlot extends StatelessWidget {
 }
 
 class _MealDistribution extends StatelessWidget {
-  const _MealDistribution(
-      {required this.mealCounts, required this.total});
+  const _MealDistribution({required this.mealCounts, required this.total});
   final Map<String, int> mealCounts;
   final int total;
 
@@ -564,7 +578,7 @@ class _MealDistribution extends StatelessWidget {
                   ),
                   const SizedBox(width: 4),
                   Text(
-                    '$emoji ${_cap(e.key)}  $pct%',
+                    '$emoji ${(localizedMealLabels(context)[e.key] ?? e.key)}  $pct%',
                     style: TextStyle(fontSize: 11, color: cs.textMuted),
                   ),
                 ],
@@ -575,7 +589,4 @@ class _MealDistribution extends StatelessWidget {
       ],
     );
   }
-
-  static String _cap(String s) =>
-      s.isEmpty ? s : '${s[0].toUpperCase()}${s.substring(1)}';
 }

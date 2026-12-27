@@ -1,10 +1,11 @@
+import '../../l10n/food_localization.dart';
+import '../../l10n/localization.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/constants.dart';
-import '../../core/utils.dart';
 import '../../models/entry.dart';
 import '../../models/food.dart';
 import '../../providers/entries_provider.dart';
@@ -87,7 +88,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                   totals: totals,
                   goals: goals,
                   atTable: atTable,
-                  dateLabel: atTable ? null : formatDateFull(widget.date),
+                  dateLabel: atTable ? null : context.dateFull(widget.date),
                 ),
                 // 2 — Meal breakdown (stacked bar + rows)
                 _MealBreakdownPanel(entries: entries, atTable: atTable),
@@ -100,7 +101,8 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                   onMacroChanged: (m) => setState(() => _topFoodsMacro = m),
                 ),
                 // 4 — Macro split: logged vs target
-                _MacroSplitPanel(totals: totals, goals: goals, atTable: atTable),
+                _MacroSplitPanel(
+                    totals: totals, goals: goals, atTable: atTable),
               ],
             ),
           ),
@@ -129,10 +131,11 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
           if (atTable)
             SliverAppBar(
               pinned: true,
-              title: Text('My journal', style: AtTable.display(context, 28)),
+              title: Text(context.l10n.myJournal,
+                  style: AtTable.display(context, 28)),
               actions: [
                 IconButton(
-                  tooltip: 'Log food for this day',
+                  tooltip: context.l10n.logFoodForThisDay,
                   onPressed: () => showAddEntrySheet(context, ref, widget.date),
                   icon: const Icon(Icons.add),
                 ),
@@ -149,7 +152,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Text(formatDateFull(widget.date),
+                  Text(context.dateFull(widget.date),
                       style: TextStyle(
                           color: cs.textPrimary,
                           fontSize: 14,
@@ -172,7 +175,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(formatDateFull(widget.date),
+                    Text(context.dateFull(widget.date),
                         style: AtTable.display(context, 46)),
                     const SizedBox(height: 8),
                     ModePill(date: widget.date),
@@ -181,7 +184,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                       onPressed: () =>
                           showAddEntrySheet(context, ref, widget.date),
                       icon: const Icon(Icons.add),
-                      label: const Text('Log food'),
+                      label: Text(context.l10n.logFood),
                     ),
                   ],
                 ),
@@ -197,7 +200,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
               child: TextButton(
                 onPressed: () =>
                     ref.read(entriesProvider(widget.date).notifier).fetch(),
-                child: const Text('Could not load this day. Retry'),
+                child: Text(context.l10n.couldNotLoadThisDayRetry),
               ),
             )
           else if (entries.isEmpty)
@@ -205,7 +208,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(32),
                 child: Center(
-                  child: Text('No entries for this day',
+                  child: Text(context.l10n.noEntriesForThisDay,
                       style: TextStyle(color: cs.textMuted)),
                 ),
               ),
@@ -242,13 +245,14 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                                   const SizedBox(width: 8),
                                   Expanded(
                                     child: Text(
-                                      mealLabels[meal] ?? meal,
+                                      localizedMealLabels(context)[meal] ??
+                                          meal,
                                       style: AtTable.display(context, 27),
                                     ),
                                   ),
                                 ] else ...[
                                   Text(
-                                    '${_mealEmoji(meal)}  ${(mealLabels[meal] ?? meal).toUpperCase()}',
+                                    '${_mealEmoji(meal)}  ${(localizedMealLabels(context)[meal] ?? meal).toUpperCase()}',
                                     style: TextStyle(
                                       color: cs.textMuted,
                                       fontSize: 11,
@@ -259,18 +263,24 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                                   const Spacer(),
                                 ],
                                 if (atTable)
-                                  Text('${AtTable.number(mt.kcal)} kcal',
+                                  Text('${context.number(mt.kcal)} kcal',
                                       style: TextStyle(
                                           color: cs.kcalColor,
                                           fontWeight: FontWeight.w700))
                                 else
                                   _MealHeaderMacros(macros: mt),
                                 IconButton(
-                                  tooltip: 'Add to ${mealLabels[meal]!}',
+                                  tooltip: context.l10n.addToValue(
+                                      (localizedMealLabels(context)[meal]!)
+                                          .toString()),
                                   onPressed: () => showAddEntrySheet(
-                                    context, ref, widget.date, initialMeal: meal,
+                                    context,
+                                    ref,
+                                    widget.date,
+                                    initialMeal: meal,
                                   ),
-                                  icon: Icon(Icons.add_rounded, color: cs.kcalColor),
+                                  icon: Icon(Icons.add_rounded,
+                                      color: cs.kcalColor),
                                 ),
                               ],
                             ),
@@ -300,7 +310,8 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
   }
 }
 
-String _mealEmoji(String meal) => const {
+String _mealEmoji(String meal) =>
+    const {
       'breakfast': '🌅',
       'lunch': '☀️',
       'dinner': '🌙',
@@ -325,17 +336,18 @@ class _MealHeaderMacros extends StatelessWidget {
         const SizedBox(width: 6),
         _M('P', macros.protein.round(), AppColors.protein),
         const SizedBox(width: 6),
-        _M('C', macros.carbs.round(), AppColors.carbs),
+        _M(context.macroInitial('carbs'), macros.carbs.round(),
+            AppColors.carbs),
         const SizedBox(width: 6),
-        _M('F', macros.fat.round(), AppColors.fat),
+        _M(context.macroInitial('fat'), macros.fat.round(), AppColors.fat),
       ],
     );
   }
 
   Widget _M(String label, int value, Color color) => Text(
         '$label$value',
-        style: TextStyle(
-            fontSize: 10, fontWeight: FontWeight.w600, color: color),
+        style:
+            TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color),
       );
 }
 
@@ -343,12 +355,12 @@ class _MealHeaderMacros extends StatelessWidget {
 // Chart 2 — Meal breakdown: stacked bar + compact rows
 // ---------------------------------------------------------------------------
 Map<String, Color> _mealColorsFor(BuildContext ctx) => {
-  'breakfast': const Color(0xFFFFB347),
-  'lunch'    : AppColors.protein,
-  'dinner'   : AppColorScheme.of(ctx).kcalColor,
-  'snack'    : AppColors.carbs,
-  'other'    : AppColors.fat,
-};
+      'breakfast': const Color(0xFFFFB347),
+      'lunch': AppColors.protein,
+      'dinner': AppColorScheme.of(ctx).kcalColor,
+      'snack': AppColors.carbs,
+      'other': AppColors.fat,
+    };
 
 class _MealBreakdownPanel extends StatefulWidget {
   const _MealBreakdownPanel({required this.entries, required this.atTable});
@@ -399,12 +411,13 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
     final total = values.fold(0.0, (sum, value) => sum + value);
     final expanded = entries[_expanded];
     return _AtTableBreakdownCard(
-      title: 'Meal Breakdown',
-      subtitle: 'Energy across your meals',
-      trailing: totals.isEmpty ? null : '${AtTable.number(total)} kcal',
+      title: context.l10n.mealBreakdown,
+      subtitle: context.l10n.energyAcrossYourMeals,
+      trailing: totals.isEmpty ? null : '${context.number(total)} kcal',
       children: [
         if (meals.isEmpty)
-          Text('No meals logged', style: TextStyle(color: cs.textMuted))
+          Text(context.l10n.noMealsLogged,
+              style: TextStyle(color: cs.textMuted))
         else ...[
           _BreakdownStrip(
             values: values,
@@ -429,12 +442,12 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
                     const SizedBox(width: 9),
                     Expanded(
                       child: Text(
-                        mealLabels[meal] ?? meal,
+                        localizedMealLabels(context)[meal] ?? meal,
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
                     Text(
-                      '${AtTable.number(totals[meal]!.kcal)} kcal',
+                      '${context.number(totals[meal]!.kcal)} kcal',
                       style: TextStyle(
                         color: cs.textPrimary,
                         fontWeight: FontWeight.w700,
@@ -468,15 +481,18 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
                 runSpacing: 4,
                 children: [
                   Text(
-                    'Protein ${AtTable.number(totals[meal]!.protein)} g',
+                    context.l10n.proteinValueG(
+                        (context.number(totals[meal]!.protein)).toString()),
                     style: TextStyle(color: cs.proteinColor, fontSize: 11),
                   ),
                   Text(
-                    'Carbs ${AtTable.number(totals[meal]!.carbs)} g',
+                    context.l10n.carbsValueG(
+                        (context.number(totals[meal]!.carbs)).toString()),
                     style: TextStyle(color: cs.carbsColor, fontSize: 11),
                   ),
                   Text(
-                    'Fat ${AtTable.number(totals[meal]!.fat)} g',
+                    context.l10n.fatValueG(
+                        (context.number(totals[meal]!.fat)).toString()),
                     style: TextStyle(color: cs.fatColor, fontSize: 11),
                   ),
                 ],
@@ -488,10 +504,14 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
                   padding: const EdgeInsets.only(top: 7),
                   child: Row(
                     children: [
-                      Expanded(child: Text(entry.food?.name ?? entry.foodId)),
+                      Expanded(
+                          child: Text((entry.food == null
+                                  ? null
+                                  : foodName(context, entry.food!)) ??
+                              entry.foodId)),
                       const SizedBox(width: 8),
                       Text(
-                        '${AtTable.number(entry.macros.kcal)} kcal',
+                        '${context.number(entry.macros.kcal)} kcal',
                         style: TextStyle(color: cs.textMuted),
                       ),
                     ],
@@ -521,7 +541,7 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
     }
     if (mealTotals.isEmpty) {
       return Center(
-          child: Text('No meals logged',
+          child: Text(context.l10n.noMealsLogged,
               style: TextStyle(color: cs.textMuted)));
     }
     final totalKcal = mealTotals.values.fold(0.0, (s, m) => s + m.kcal);
@@ -537,10 +557,11 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
             crossAxisAlignment: CrossAxisAlignment.baseline,
             textBaseline: TextBaseline.alphabetic,
             children: [
-              const Text('Meal Breakdown',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+              Text(context.l10n.mealBreakdown,
+                  style: const TextStyle(
+                      fontSize: 13, fontWeight: FontWeight.w700)),
               const Spacer(),
-              Text('${totalKcal.round()} kcal total',
+              Text(context.l10n.valueKcalTotal((totalKcal.round()).toString()),
                   style: TextStyle(
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
@@ -548,7 +569,7 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
             ],
           ),
           const SizedBox(height: 2),
-          Text('Tap a meal to reveal details',
+          Text(context.l10n.tapAMealToRevealDetails,
               style: TextStyle(
                   fontSize: 10,
                   color: cs.textMuted,
@@ -588,171 +609,202 @@ class _MealBreakdownPanelState extends State<_MealBreakdownPanel>
           const SizedBox(height: 10),
           // Meal rows
           AnimatedBuilder(
-           animation: _fill,
-           builder: (_, __) {
-            final t = Curves.easeOut.transform(_fill.value);
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: mealTotals.entries.map((e) {
-            final color     = mealColors[e.key] ?? cs.kcalColor;
-            final share     = (totalKcal > 0
-                ? (e.value.kcal / totalKcal).clamp(0.0, 1.0) : 0.0) * t;
-            final pct       = (share * 100).round();
-            final isExp     = _expanded == e.key;
-            // Hide progress bar on collapsed meals when another is open → frees space
-            final showBar   = isExp || _expanded == null;
-            final mt        = e.value;
-            final foods     = (mealEntries[e.key] ?? [])
-              ..sort((a, b) => b.macros.kcal.compareTo(a.macros.kcal));
+              animation: _fill,
+              builder: (_, __) {
+                final t = Curves.easeOut.transform(_fill.value);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: mealTotals.entries.map((e) {
+                    final color = mealColors[e.key] ?? cs.kcalColor;
+                    final share = (totalKcal > 0
+                            ? (e.value.kcal / totalKcal).clamp(0.0, 1.0)
+                            : 0.0) *
+                        t;
+                    final pct = (share * 100).round();
+                    final isExp = _expanded == e.key;
+                    // Hide progress bar on collapsed meals when another is open → frees space
+                    final showBar = isExp || _expanded == null;
+                    final mt = e.value;
+                    final foods = (mealEntries[e.key] ?? [])
+                      ..sort((a, b) => b.macros.kcal.compareTo(a.macros.kcal));
 
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // ── Tappable header row ────────────────────────────
-                  GestureDetector(
-                    onTap: () => _toggle(e.key),
-                    behavior: HitTestBehavior.opaque,
-                    child: Row(
-                      children: [
-                        Container(width: 5, height: 5,
-                            decoration: BoxDecoration(
-                                color: color, shape: BoxShape.circle)),
-                        const SizedBox(width: 7),
-                        Text(_mealEmoji(e.key),
-                            style: const TextStyle(fontSize: 13)),
-                        const SizedBox(width: 7),
-                        Expanded(
-                          child: Text(mealLabels[e.key] ?? e.key,
-                              style: const TextStyle(
-                                  fontSize: 12, fontWeight: FontWeight.w500)),
-                        ),
-                        Text('${mt.kcal.round()}',
-                            style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
-                                color: color)),
-                        Text(' kcal',
-                            style: TextStyle(
-                                fontSize: 11, color: cs.textMuted)),
-                        const SizedBox(width: 4),
-                        Text('· $pct%',
-                            style: TextStyle(
-                                fontSize: 10, color: cs.textMuted)),
-                        const SizedBox(width: 6),
-                        AnimatedRotation(
-                          turns: isExp ? 0.5 : 0.0,
-                          duration: const Duration(milliseconds: 200),
-                          child: Icon(Icons.keyboard_arrow_down,
-                              size: 14, color: cs.textMuted),
-                        ),
-                      ],
-                    ),
-                  ),
-                  // Mini proportion bar — hidden on collapsed meals when one is open
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeInOut,
-                    child: showBar ? Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(2),
-                        child: LinearProgressIndicator(
-                          value: share,
-                          minHeight: 3,
-                          backgroundColor: cs.border,
-                          valueColor: AlwaysStoppedAnimation<Color>(color),
-                        ),
-                      ),
-                    ) : const SizedBox.shrink(),
-                  ),
-                  // ── Expandable detail ──────────────────────────────
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 220),
-                    curve: Curves.easeInOut,
-                    child: isExp
-                        ? Padding(
-                            padding: const EdgeInsets.only(top: 8),
-                            child: AnimatedOpacity(
-                              opacity: isExp ? 1.0 : 0.0,
-                              duration: const Duration(milliseconds: 200),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  // Macro chips
-                                  Row(children: [
-                                    _MacroChip('P', mt.protein, AppColors.protein, cs),
-                                    const SizedBox(width: 6),
-                                    _MacroChip('C', mt.carbs, AppColors.carbs, cs),
-                                    const SizedBox(width: 6),
-                                    _MacroChip('F', mt.fat, AppColors.fat, cs),
-                                  ]),
-                                  const SizedBox(height: 6),
-                                  Divider(height: 1, color: cs.border),
-                                  const SizedBox(height: 4),
-                                  // Food list with fade + scroll
-                                  SizedBox(
-                                    height: 80,
-                                    child: ShaderMask(
-                                      shaderCallback: (rect) => LinearGradient(
-                                        begin: Alignment.topCenter,
-                                        end: Alignment.bottomCenter,
-                                        colors: [
-                                          Colors.white,
-                                          Colors.white,
-                                          Colors.white.withValues(alpha: 0),
-                                        ],
-                                        stops: const [0, 0.75, 1],
-                                      ).createShader(rect),
-                                      blendMode: BlendMode.dstIn,
-                                      child: ListView.builder(
-                                        padding: EdgeInsets.zero,
-                                        physics:
-                                            const ClampingScrollPhysics(),
-                                        itemCount: foods.length,
-                                        itemBuilder: (_, idx) {
-                                          final f = foods[idx];
-                                          return Padding(
-                                            padding: const EdgeInsets.only(
-                                                bottom: 5),
-                                            child: Row(children: [
-                                              Expanded(
-                                                child: Text(
-                                                  f.food?.name ?? f.foodId,
-                                                  style: TextStyle(
-                                                      fontSize: 11,
-                                                      color: cs.textPrimary),
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                ),
-                                              ),
-                                              Text(
-                                                '${f.macros.kcal.round()} kcal',
-                                                style: TextStyle(
-                                                    fontSize: 11,
-                                                    fontWeight:
-                                                        FontWeight.w600,
-                                                    color: color),
-                                              ),
-                                            ]),
-                                          );
-                                        },
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // ── Tappable header row ────────────────────────────
+                          GestureDetector(
+                            onTap: () => _toggle(e.key),
+                            behavior: HitTestBehavior.opaque,
+                            child: Row(
+                              children: [
+                                Container(
+                                    width: 5,
+                                    height: 5,
+                                    decoration: BoxDecoration(
+                                        color: color, shape: BoxShape.circle)),
+                                const SizedBox(width: 7),
+                                Text(_mealEmoji(e.key),
+                                    style: const TextStyle(fontSize: 13)),
+                                const SizedBox(width: 7),
+                                Expanded(
+                                  child: Text(
+                                      localizedMealLabels(context)[e.key] ??
+                                          e.key,
+                                      style: const TextStyle(
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w500)),
+                                ),
+                                Text('${mt.kcal.round()}',
+                                    style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w700,
+                                        color: color)),
+                                Text(' kcal',
+                                    style: TextStyle(
+                                        fontSize: 11, color: cs.textMuted)),
+                                const SizedBox(width: 4),
+                                Text('· $pct%',
+                                    style: TextStyle(
+                                        fontSize: 10, color: cs.textMuted)),
+                                const SizedBox(width: 6),
+                                AnimatedRotation(
+                                  turns: isExp ? 0.5 : 0.0,
+                                  duration: const Duration(milliseconds: 200),
+                                  child: Icon(Icons.keyboard_arrow_down,
+                                      size: 14, color: cs.textMuted),
+                                ),
+                              ],
+                            ),
+                          ),
+                          // Mini proportion bar — hidden on collapsed meals when one is open
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 180),
+                            curve: Curves.easeInOut,
+                            child: showBar
+                                ? Padding(
+                                    padding: const EdgeInsets.only(top: 4),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(2),
+                                      child: LinearProgressIndicator(
+                                        value: share,
+                                        minHeight: 3,
+                                        backgroundColor: cs.border,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                                color),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          )
-                        : const SizedBox.shrink(),
-                  ),
-                ],
-              ),
-            );
-          }).toList(),
-         ); // Column
-        }), // AnimatedBuilder
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                          // ── Expandable detail ──────────────────────────────
+                          AnimatedSize(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeInOut,
+                            child: isExp
+                                ? Padding(
+                                    padding: const EdgeInsets.only(top: 8),
+                                    child: AnimatedOpacity(
+                                      opacity: isExp ? 1.0 : 0.0,
+                                      duration:
+                                          const Duration(milliseconds: 200),
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          // Macro chips
+                                          Row(children: [
+                                            _MacroChip('P', mt.protein,
+                                                AppColors.protein, cs),
+                                            const SizedBox(width: 6),
+                                            _MacroChip(
+                                                context.macroInitial('carbs'),
+                                                mt.carbs,
+                                                AppColors.carbs,
+                                                cs),
+                                            const SizedBox(width: 6),
+                                            _MacroChip(
+                                                context.macroInitial('fat'),
+                                                mt.fat,
+                                                AppColors.fat,
+                                                cs),
+                                          ]),
+                                          const SizedBox(height: 6),
+                                          Divider(height: 1, color: cs.border),
+                                          const SizedBox(height: 4),
+                                          // Food list with fade + scroll
+                                          SizedBox(
+                                            height: 80,
+                                            child: ShaderMask(
+                                              shaderCallback: (rect) =>
+                                                  LinearGradient(
+                                                begin: Alignment.topCenter,
+                                                end: Alignment.bottomCenter,
+                                                colors: [
+                                                  Colors.white,
+                                                  Colors.white,
+                                                  Colors.white
+                                                      .withValues(alpha: 0),
+                                                ],
+                                                stops: const [0, 0.75, 1],
+                                              ).createShader(rect),
+                                              blendMode: BlendMode.dstIn,
+                                              child: ListView.builder(
+                                                padding: EdgeInsets.zero,
+                                                physics:
+                                                    const ClampingScrollPhysics(),
+                                                itemCount: foods.length,
+                                                itemBuilder: (_, idx) {
+                                                  final f = foods[idx];
+                                                  return Padding(
+                                                    padding:
+                                                        const EdgeInsets.only(
+                                                            bottom: 5),
+                                                    child: Row(children: [
+                                                      Expanded(
+                                                        child: Text(
+                                                          (f.food == null
+                                                                  ? null
+                                                                  : foodName(
+                                                                      context,
+                                                                      f.food!)) ??
+                                                              f.foodId,
+                                                          style: TextStyle(
+                                                              fontSize: 11,
+                                                              color: cs
+                                                                  .textPrimary),
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                        ),
+                                                      ),
+                                                      Text(
+                                                        '${f.macros.kcal.round()} kcal',
+                                                        style: TextStyle(
+                                                            fontSize: 11,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                            color: color),
+                                                      ),
+                                                    ]),
+                                                  );
+                                                },
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  )
+                                : const SizedBox.shrink(),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                ); // Column
+              }), // AnimatedBuilder
         ],
       ),
     );
@@ -777,9 +829,7 @@ class _MacroChip extends StatelessWidget {
       ),
       child: Text('$label  ${grams.round()}g',
           style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.w700,
-              color: color)),
+              fontSize: 10, fontWeight: FontWeight.w700, color: color)),
     );
   }
 }
@@ -859,15 +909,16 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
   ) {
     final cs = AppColorScheme.of(context);
     final accent = _color(context);
-    const filters = {
-      'kcal': 'Calories',
-      'protein': 'Protein',
-      'carbs': 'Carbs',
-      'fat': 'Fat',
+    final filters = {
+      'kcal': context.l10n.calories,
+      'protein': context.l10n.protein,
+      'carbs': context.l10n.carbs,
+      'fat': context.l10n.fat,
     };
     return _AtTableBreakdownCard(
-      title: 'Top Contributors',
-      subtitle: 'Where your ${filters[widget.macro]!.toLowerCase()} came from',
+      title: context.l10n.topContributors,
+      subtitle: context.l10n.whereYourValueCameFrom(
+          (filters[widget.macro]!.toLowerCase()).toString()),
       children: [
         Wrap(
           spacing: 5,
@@ -877,7 +928,10 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
               ChoiceChip(
                 label: Text(
                   item.value,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 11),
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelMedium
+                      ?.copyWith(fontSize: 11),
                 ),
                 selected: widget.macro == item.key,
                 showCheckmark: false,
@@ -904,13 +958,16 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   Text(
-                    '${AtTable.number(total)} $_unit',
+                    '${context.number(total)} $_unit',
                     style: AtTable.display(context, 25).copyWith(color: accent),
                   ),
                   Text(
                     goal > 0
-                        ? 'of ${AtTable.number(goal)} $_unit goal · ${(total / goal * 100).round()}%'
-                        : 'logged today',
+                        ? context.l10n.ofValueValueGoalValue(
+                            (context.number(goal)).toString(),
+                            (_unit).toString(),
+                            ((total / goal * 100).round()).toString())
+                        : context.l10n.loggedToday,
                     style: TextStyle(fontSize: 11, color: cs.textMuted),
                   ),
                 ],
@@ -934,8 +991,9 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
             padding: const EdgeInsets.symmetric(vertical: 12),
             child: Text(
               ranked.isEmpty
-                  ? 'No foods logged'
-                  : 'No ${filters[widget.macro]!.toLowerCase()} logged',
+                  ? context.l10n.noFoodsLogged
+                  : context.l10n.noValueLogged(
+                      (filters[widget.macro]!.toLowerCase()).toString()),
               style: TextStyle(color: cs.textMuted),
             ),
           )
@@ -965,7 +1023,7 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
         ifAbsent: () => entry.macros,
       );
       final food = entry.food;
-      if (food != null) names[entry.foodId] = food.displayName;
+      if (food != null) names[entry.foodId] = foodDisplayName(context, food);
     }
     final sorted = [
       for (final item in totals.entries)
@@ -991,10 +1049,11 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Title
-          const Text('Top Contributors',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          Text(context.l10n.topContributors,
+              style:
+                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
-          Text('Highest-impact foods for this day',
+          Text(context.l10n.highestImpactFoodsForThisDay,
               style: TextStyle(
                   fontSize: 10,
                   color: cs.textMuted,
@@ -1006,18 +1065,29 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
               const Spacer(),
               ...List.generate(4, (i) {
                 const keys = ['kcal', 'protein', 'carbs', 'fat'];
-                const labels = ['Cal', 'Pro', 'Carb', 'Fat'];
+                final labels = [
+                  context.l10n.cal,
+                  context.l10n.pro,
+                  context.l10n.carb,
+                  context.l10n.fat
+                ];
                 final colors = <Color>[
-                  cs.kcalColor, cs.proteinColor, cs.carbsColor, cs.fatColor
+                  cs.kcalColor,
+                  cs.proteinColor,
+                  cs.carbsColor,
+                  cs.fatColor
                 ];
                 final sel = keys[i] == widget.macro;
                 return GestureDetector(
                   onTap: () => widget.onMacroChanged(keys[i]),
                   child: Container(
                     margin: const EdgeInsets.only(left: 4),
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                     decoration: BoxDecoration(
-                      color: sel ? colors[i].withValues(alpha: 0.15) : Colors.transparent,
+                      color: sel
+                          ? colors[i].withValues(alpha: 0.15)
+                          : Colors.transparent,
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: sel ? colors[i] : cs.border),
                     ),
@@ -1055,53 +1125,57 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
                         ),
                       ),
                       const SizedBox(width: 10),
-                      Text('${totalVal.round()} / ${goalVal.round()} $_unit  ·  $goalPct%',
+                      Text(
+                          '${totalVal.round()} / ${goalVal.round()} $_unit  ·  $goalPct%',
                           style: TextStyle(fontSize: 10, color: cs.textMuted)),
                     ],
                   ),
                   const SizedBox(height: 18),
                   ...top5.map((entry) {
                     final val = _macroValue(entry.macros);
-                    final share = (maxVal > 0 ? (val / maxVal).clamp(0.0, 1.0) : 0.0) * t;
-            final pct = totalVal > 0 ? (val / totalVal * 100).round() : 0;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          entry.name,
-                          style: TextStyle(color: cs.textPrimary, fontSize: 12),
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                    final share =
+                        (maxVal > 0 ? (val / maxVal).clamp(0.0, 1.0) : 0.0) * t;
+                    final pct =
+                        totalVal > 0 ? (val / totalVal * 100).round() : 0;
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  entry.name,
+                                  style: TextStyle(
+                                      color: cs.textPrimary, fontSize: 12),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              Text('${val.round()} $_unit',
+                                  style: TextStyle(
+                                      color: barColor,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.bold)),
+                              const SizedBox(width: 4),
+                              Text('· $pct%',
+                                  style: TextStyle(
+                                      color: cs.textMuted, fontSize: 11)),
+                            ],
+                          ),
+                          const SizedBox(height: 3),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: LinearProgressIndicator(
+                              value: share,
+                              minHeight: 3,
+                              backgroundColor: cs.border,
+                              valueColor:
+                                  AlwaysStoppedAnimation<Color>(barColor),
+                            ),
+                          ),
+                        ],
                       ),
-                      Text('${val.round()} $_unit',
-                          style: TextStyle(
-                              color: barColor,
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold)),
-                      const SizedBox(width: 4),
-                      Text('· $pct%',
-                          style: TextStyle(
-                              color: cs.textMuted,
-                              fontSize: 11)),
-                    ],
-                  ),
-                  const SizedBox(height: 3),
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(2),
-                    child: LinearProgressIndicator(
-                      value: share,
-                      minHeight: 3,
-                      backgroundColor: cs.border,
-                      valueColor: AlwaysStoppedAnimation<Color>(barColor),
-                    ),
-                  ),
-                ],
-              ),
-            );
+                    );
                   }).toList(),
                 ],
               ); // Column inside AnimatedBuilder
@@ -1181,7 +1255,7 @@ class _AtTableContributor extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                '${AtTable.number(value)} $unit',
+                '${context.number(value)} $unit',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -1189,7 +1263,7 @@ class _AtTableContributor extends StatelessWidget {
                 ),
               ),
               Text(
-                '${(share * 100).round()}% of day',
+                context.l10n.valueOfDay(((share * 100).round()).toString()),
                 style: TextStyle(fontSize: 10, color: cs.textMuted),
               ),
             ],
@@ -1204,7 +1278,8 @@ class _AtTableContributor extends StatelessWidget {
 // Chart 4 — Macro split: interactive, one macro at a time
 // ---------------------------------------------------------------------------
 class _MacroSplitPanel extends StatefulWidget {
-  const _MacroSplitPanel({required this.totals, required this.goals, required this.atTable});
+  const _MacroSplitPanel(
+      {required this.totals, required this.goals, required this.atTable});
   final bool atTable;
   final MacroValues totals;
   final MacroGoals goals;
@@ -1216,10 +1291,10 @@ class _MacroSplitPanel extends StatefulWidget {
 class _MacroSplitPanelState extends State<_MacroSplitPanel> {
   int _active = 0; // 0=protein, 1=carbs, 2=fat
 
-  static const _colors        = [AppColors.protein, AppColors.carbs, AppColors.fat];
-  static const _names         = ['PROTEIN', 'CARBS', 'FAT'];
-  static const _macroNames    = ['protein', 'carbs', 'fat'];
-  static const _kcalPerGram   = [4.0, 4.0, 9.0];
+  static const _colors = [AppColors.protein, AppColors.carbs, AppColors.fat];
+  static const _names = ['PROTEIN', 'CARBS', 'FAT'];
+  static const _macroNames = ['protein', 'carbs', 'fat'];
+  static const _kcalPerGram = [4.0, 4.0, 9.0];
   static const _kcalPerGLabel = ['4 kcal/g', '4 kcal/g', '9 kcal/g'];
 
   List<double> _split(double p, double c, double f) {
@@ -1230,19 +1305,39 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
   }
 
   String _insight(int i, int diff) {
-    final n = _macroNames[i];
-    if (diff > 10)  return '$n represents a larger share of your calories than targeted — likely because other macros are still under their goals.';
-    if (diff > 5)   return '$n\'s calorie share is slightly above your target ratio, but within a reasonable margin.';
-    if (diff >= -5) return '$n\'s contribution to your total calories is right on target.';
-    if (diff >= -10) return '$n is slightly under-represented in today\'s calorie mix.';
-    return '$n\'s calorie share is well below your target ratio today.';
+    final n = localizedLabel(
+            context,
+            _macroNames[i] == 'protein'
+                ? 'Protein'
+                : _macroNames[i] == 'carbs'
+                    ? 'Carbs'
+                    : 'Fat')
+        .toLowerCase();
+    if (diff > 10) {
+      return context.l10n
+          .valueRepresentsALargerShareOfYourCaloriesThan((n).toString());
+    }
+    if (diff > 5) {
+      return context.l10n
+          .valueSCalorieShareIsSlightlyAboveYourTarget((n).toString());
+    }
+    if (diff >= -5) {
+      return context.l10n
+          .valueSContributionToYourTotalCaloriesIsRight((n).toString());
+    }
+    if (diff >= -10) {
+      return context.l10n
+          .valueIsSlightlyUnderRepresentedInTodaySCalorie((n).toString());
+    }
+    return context.l10n.valueSCalorieShareIsWellBelowYourTarget((n).toString());
   }
 
   Widget _bar(List<double> fracs, AppColorScheme cs) => ClipRRect(
         borderRadius: BorderRadius.circular(6),
         child: SizedBox(
           height: 18,
-          child: Row(children: List.generate(3, (i) {
+          child: Row(
+              children: List.generate(3, (i) {
             final flex = (fracs[i] * 1000).clamp(1, 999).round();
             return Flexible(
               flex: flex,
@@ -1270,7 +1365,7 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
   ) {
     final cs = AppColorScheme.of(context);
     final colors = [cs.proteinColor, cs.carbsColor, cs.fatColor];
-    const labels = ['Protein', 'Carbs', 'Fat'];
+    final labels = [context.l10n.protein, context.l10n.carbs, context.l10n.fat];
     final actual = List.generate(3, (i) => grams[i] * _kcalPerGram[i]);
     final target = List.generate(3, (i) => targetGrams[i] * _kcalPerGram[i]);
     int? share(List<double> values) {
@@ -1286,10 +1381,13 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
     final accent = colors[_active];
 
     return _AtTableBreakdownCard(
-      title: 'Macro Split',
-      subtitle: 'Share of calories by macro',
+      title: context.l10n.macroSplit,
+      subtitle: context.l10n.shareOfCaloriesByMacro,
       children: [
-        for (final (label, values) in [('Logged', actual), ('Target', target)])
+        for (final (label, values) in [
+          (context.l10n.logged, actual),
+          (context.l10n.target, target)
+        ])
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(
@@ -1319,7 +1417,8 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
           children: List.generate(3, (i) {
             final selected = _active == i;
             return ChoiceChip(
-              label: Text(labels[i], style: Theme.of(context).textTheme.labelMedium),
+              label: Text(labels[i],
+                  style: Theme.of(context).textTheme.labelMedium),
               selected: selected,
               showCheckmark: false,
               avatar: Icon(Icons.circle, size: 8, color: colors[i]),
@@ -1352,8 +1451,8 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
                   ),
                   Text(
                     targetShare == null
-                        ? 'No target set'
-                        : '$targetShare% target',
+                        ? context.l10n.noTargetSet
+                        : context.l10n.valueTarget((targetShare).toString()),
                     style: TextStyle(color: cs.textMuted),
                   ),
                   if (diff != null)
@@ -1367,19 +1466,19 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
                 ],
               ),
               Text(
-                '${AtTable.number(grams[_active])} g · '
-                '${AtTable.number(actual[_active])} kcal · '
+                '${context.number(grams[_active])} g · '
+                '${context.number(actual[_active])} kcal · '
                 '${_kcalPerGLabel[_active]}'
-                '${targetShare == null ? '' : ' · ${AtTable.number(target[_active])} kcal target'}',
+                '${targetShare == null ? '' : context.l10n.valueKcalTarget((context.number(target[_active])).toString())}',
                 style: TextStyle(color: cs.textMuted, fontSize: 11),
               ),
               const SizedBox(height: 4),
               Text(
                 actualShare == null
-                    ? 'Log a meal to see your macro split.'
+                    ? context.l10n.logAMealToSeeYourMacroSplit
                     : diff == null
-                    ? 'Set your macro goals to compare your split.'
-                    : _insight(_active, diff),
+                        ? context.l10n.setYourMacroGoalsToCompareYourSplit
+                        : _insight(_active, diff),
                 style: TextStyle(color: cs.textPrimary, fontSize: 11),
               ),
             ],
@@ -1391,27 +1490,33 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
 
   @override
   Widget build(BuildContext context) {
-    final actual = _split(
-        widget.totals.protein, widget.totals.carbs, widget.totals.fat);
-    final target = _split(
-        widget.goals.protein, widget.goals.carbs, widget.goals.fat);
-    final grams       = [widget.totals.protein, widget.totals.carbs, widget.totals.fat];
-    final targetGrams = [widget.goals.protein.toDouble(),
-                         widget.goals.carbs.toDouble(),
-                         widget.goals.fat.toDouble()];
+    final actual =
+        _split(widget.totals.protein, widget.totals.carbs, widget.totals.fat);
+    final target =
+        _split(widget.goals.protein, widget.goals.carbs, widget.goals.fat);
+    final grams = [
+      widget.totals.protein,
+      widget.totals.carbs,
+      widget.totals.fat
+    ];
+    final targetGrams = [
+      widget.goals.protein.toDouble(),
+      widget.goals.carbs.toDouble(),
+      widget.goals.fat.toDouble()
+    ];
     final cs = AppColorScheme.of(context);
 
     if (widget.atTable) {
       return _atTableSplit(context, grams, targetGrams);
     }
 
-    final i          = _active;
-    final aPct       = (actual[i] * 100).round();
-    final tPct       = (target[i] * 100).round();
-    final diff       = aPct - tPct;
-    final diffStr    = diff == 0 ? '±0%' : (diff > 0 ? '+$diff%' : '$diff%');
-    final diffColor  = diff == 0 ? cs.textMuted : _colors[i];
-    final kcal       = (grams[i] * _kcalPerGram[i]).round();
+    final i = _active;
+    final aPct = (actual[i] * 100).round();
+    final tPct = (target[i] * 100).round();
+    final diff = aPct - tPct;
+    final diffStr = diff == 0 ? '±0%' : (diff > 0 ? '+$diff%' : '$diff%');
+    final diffColor = diff == 0 ? cs.textMuted : _colors[i];
+    final kcal = (grams[i] * _kcalPerGram[i]).round();
     final targetKcal = (targetGrams[i] * _kcalPerGram[i]).round();
 
     return Container(
@@ -1421,10 +1526,11 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // Title + italic subtitle
-          const Text('Macro Split',
-              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+          Text(context.l10n.macroSplit,
+              style:
+                  const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
-          Text('Calorie contribution by macronutrient',
+          Text(context.l10n.calorieContributionByMacronutrient,
               style: TextStyle(
                   fontSize: 10,
                   color: cs.textMuted,
@@ -1432,42 +1538,46 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
           const Spacer(),
           // Bars (tappable segments)
           Row(children: [
-            SizedBox(width: 46,
-                child: Text('Logged',
+            SizedBox(
+                width: 46,
+                child: Text(context.l10n.logged,
                     style: TextStyle(fontSize: 11, color: cs.textMuted))),
             Expanded(child: _bar(actual, cs)),
           ]),
           const SizedBox(height: 10),
           Row(children: [
-            SizedBox(width: 46,
-                child: Text('Target',
+            SizedBox(
+                width: 46,
+                child: Text(context.l10n.target,
                     style: TextStyle(fontSize: 11, color: cs.textMuted))),
             Expanded(child: _bar(target, cs)),
           ]),
           const SizedBox(height: 12),
           // Hint + selector dots
           Row(children: [
-            Text('Tap a dot to explore each macro',
+            Text(context.l10n.tapADotToExploreEachMacro,
                 style: TextStyle(
                     fontSize: 9,
                     color: cs.textMuted,
                     fontStyle: FontStyle.italic)),
             const Spacer(),
-            ...List.generate(3, (j) => GestureDetector(
-              onTap: () => setState(() => _active = j),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                margin: const EdgeInsets.only(left: 10),
-                width:  _active == j ? 13 : 8,
-                height: _active == j ? 13 : 8,
-                decoration: BoxDecoration(
-                  color: _active == j
-                      ? _colors[j]
-                      : _colors[j].withValues(alpha: 0.3),
-                  shape: BoxShape.circle,
-                ),
-              ),
-            )),
+            ...List.generate(
+                3,
+                (j) => GestureDetector(
+                      onTap: () => setState(() => _active = j),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: const EdgeInsets.only(left: 10),
+                        width: _active == j ? 13 : 8,
+                        height: _active == j ? 13 : 8,
+                        decoration: BoxDecoration(
+                          color: _active == j
+                              ? _colors[j]
+                              : _colors[j].withValues(alpha: 0.3),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    )),
           ]),
           const SizedBox(height: 14),
           // Animated report
@@ -1485,18 +1595,18 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
             ),
             child: _MacroReport(
               key: ValueKey(_active),
-              color:           _colors[i],
-              name:            _names[i],
+              color: _colors[i],
+              name: localizedLabel(context, _names[i]),
               kcalPerGramLabel: _kcalPerGLabel[i],
-              kcal:            kcal,
-              aPct:            aPct,
-              targetKcal:      targetKcal,
-              tPct:            tPct,
-              grams:           grams[i],
-              diffStr:         diffStr,
-              diffColor:       diffColor,
-              insight:         _insight(i, diff),
-              cs:              cs,
+              kcal: kcal,
+              aPct: aPct,
+              targetKcal: targetKcal,
+              tPct: tPct,
+              grams: grams[i],
+              diffStr: diffStr,
+              diffColor: diffColor,
+              insight: _insight(i, diff),
+              cs: cs,
             ),
           ),
           const Spacer(),
@@ -1643,8 +1753,11 @@ class _MacroReport extends StatelessWidget {
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Container(width: 7, height: 7,
-                decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+            Container(
+                width: 7,
+                height: 7,
+                decoration:
+                    BoxDecoration(color: color, shape: BoxShape.circle)),
             const SizedBox(width: 5),
             Text(name,
                 style: TextStyle(
@@ -1701,9 +1814,19 @@ class _MacroReport extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         // Logged / Target symmetric rows
-        _PctRow(label: 'Logged', pct: aPct, kcalVal: kcal, color: color, cs: cs),
+        _PctRow(
+            label: context.l10n.logged,
+            pct: aPct,
+            kcalVal: kcal,
+            color: color,
+            cs: cs),
         const SizedBox(height: 4),
-        _PctRow(label: 'Target', pct: tPct, kcalVal: targetKcal, color: color, cs: cs),
+        _PctRow(
+            label: context.l10n.target,
+            pct: tPct,
+            kcalVal: targetKcal,
+            color: color,
+            cs: cs),
         const SizedBox(height: 8),
         // Insight box
         Container(
@@ -1746,16 +1869,14 @@ class _PctRow extends StatelessWidget {
       children: [
         SizedBox(
           width: 46,
-          child: Text(label,
-              style: TextStyle(fontSize: 10, color: cs.textMuted)),
+          child:
+              Text(label, style: TextStyle(fontSize: 10, color: cs.textMuted)),
         ),
         Text('$pct%',
             style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: color)),
+                fontSize: 13, fontWeight: FontWeight.w700, color: color)),
         const SizedBox(width: 6),
-        Text('of calories  ·  $kcalVal kcal',
+        Text(context.l10n.ofCaloriesValueKcal((kcalVal).toString()),
             style: TextStyle(fontSize: 10, color: cs.textMuted)),
       ],
     );
@@ -1827,18 +1948,19 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: cs.card,
-        title: Text('Delete Entry',
+        title: Text(context.l10n.deleteEntry2,
             style: TextStyle(color: cs.textPrimary)),
-        content: Text('Remove this food from the log?',
+        content: Text(context.l10n.removeThisFoodFromTheLog,
             style: TextStyle(color: cs.textMuted)),
         actions: [
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: Text('Cancel',
+              child: Text(context.l10n.cancel,
                   style: TextStyle(color: cs.textMuted))),
           TextButton(
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: Text('Delete', style: TextStyle(color: deleteColor))),
+              child: Text(context.l10n.delete,
+                  style: TextStyle(color: deleteColor))),
         ],
       ),
     );
@@ -1853,9 +1975,9 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
     final food = widget.entry.food;
     final n = widget.entry.qty % 1 == 0
         ? widget.entry.qty.toInt().toString()
-        : widget.entry.qty.toStringAsFixed(1);
+        : context.formatNumber(widget.entry.qty, decimals: 1, trimZeros: false);
     if (food?.unit == 'per100g') return '${n}g';
-    return '$n serving${widget.entry.qty == 1 ? '' : 's'}';
+    return context.l10n.portionCount(widget.entry.qty, n);
   }
 
   @override
@@ -1916,8 +2038,8 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
                   constraints: widget.atTable
                       ? const BoxConstraints(minHeight: 56)
                       : null,
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -1932,7 +2054,8 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              food?.name ?? widget.entry.foodId,
+                              (food == null ? null : foodName(context, food)) ??
+                                  widget.entry.foodId,
                               style: TextStyle(
                                   color: cs.textPrimary,
                                   fontSize: 13,
@@ -1945,23 +2068,20 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
                               children: [
                                 Text(_fmtQty(),
                                     style: TextStyle(
-                                        fontSize: 10,
-                                        color: cs.textMuted)),
+                                        fontSize: 10, color: cs.textMuted)),
                                 Text('  ·  ',
                                     style: TextStyle(
-                                        fontSize: 10,
-                                        color: cs.textMuted)),
-                                _MC('K', macros.kcal.round(),
-                                    cs.kcalColor),
+                                        fontSize: 10, color: cs.textMuted)),
+                                _MC('K', macros.kcal.round(), cs.kcalColor),
                                 const SizedBox(width: 5),
                                 _MC('P', macros.protein.round(),
                                     cs.proteinColor, 'g'),
                                 const SizedBox(width: 5),
-                                _MC('C', macros.carbs.round(),
-                                    cs.carbsColor, 'g'),
+                                _MC(context.macroInitial('carbs'),
+                                    macros.carbs.round(), cs.carbsColor, 'g'),
                                 const SizedBox(width: 5),
-                                _MC('F', macros.fat.round(),
-                                    cs.fatColor, 'g'),
+                                _MC(context.macroInitial('fat'),
+                                    macros.fat.round(), cs.fatColor, 'g'),
                               ],
                             ),
                           ],
@@ -1979,12 +2099,9 @@ class _DetailEntryTileState extends ConsumerState<_DetailEntryTile>
   }
 }
 
-Widget _MC(String label, int value, Color color, [String unit = '']) =>
-    Text('$label$value$unit',
-        style: TextStyle(
-            fontSize: 10,
-            fontWeight: FontWeight.w600,
-            color: color));
+Widget _MC(String label, int value, Color color, [String unit = '']) => Text(
+    '$label$value$unit',
+    style: TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: color));
 
 // ── Morph buttons (circle → rectangle) ───────────────────────────────────────
 
@@ -2015,14 +2132,22 @@ class _MorphButtons extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             _MorphBtn(
-                width: btnW, radius: radius, color: AppColors.protein,
-                icon: Icons.edit_outlined, label: 'Edit',
-                labelOpacity: labelOpacity, onTap: onEdit),
+                width: btnW,
+                radius: radius,
+                color: AppColors.protein,
+                icon: Icons.edit_outlined,
+                label: context.l10n.edit,
+                labelOpacity: labelOpacity,
+                onTap: onEdit),
             SizedBox(width: _lerp(6.0, 0.0, progress)),
             _MorphBtn(
-                width: btnW, radius: radius, color: AppColors.danger,
-                icon: Icons.delete_outline, label: 'Delete',
-                labelOpacity: labelOpacity, onTap: onDelete),
+                width: btnW,
+                radius: radius,
+                color: AppColors.danger,
+                icon: Icons.delete_outline,
+                label: context.l10n.delete,
+                labelOpacity: labelOpacity,
+                onTap: onDelete),
           ],
         ),
       ),
@@ -2032,8 +2157,12 @@ class _MorphButtons extends StatelessWidget {
 
 class _MorphBtn extends StatelessWidget {
   const _MorphBtn({
-    required this.width, required this.radius, required this.color,
-    required this.icon, required this.label, required this.labelOpacity,
+    required this.width,
+    required this.radius,
+    required this.color,
+    required this.icon,
+    required this.label,
+    required this.labelOpacity,
     required this.onTap,
   });
   final double width, radius, labelOpacity;

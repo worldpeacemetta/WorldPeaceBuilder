@@ -1,7 +1,7 @@
+import '../l10n/localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../core/utils.dart';
 import '../providers/entries_provider.dart';
@@ -35,10 +35,11 @@ class WeeklyChartCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                const Text('Weekly Calories',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                Text(context.l10n.weeklyCalories,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 14)),
                 const Spacer(),
-                Text(weekRangeLabel(date),
+                Text(context.weekRange(date),
                     style: TextStyle(fontSize: 11, color: cs.textMuted)),
               ],
             ),
@@ -59,19 +60,24 @@ class WeeklyChartCard extends ConsumerWidget {
                   ),
                   borderData: FlBorderData(show: false),
                   titlesData: FlTitlesData(
-                    leftTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    leftTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    rightTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
+                    topTitles: const AxisTitles(
+                        sideTitles: SideTitles(showTitles: false)),
                     bottomTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
                         reservedSize: 24,
                         getTitlesWidget: (value, _) {
                           final i = value.toInt();
-                          if (i < 0 || i >= days.length) return const SizedBox.shrink();
+                          if (i < 0 || i >= days.length) {
+                            return const SizedBox.shrink();
+                          }
                           final dt = DateTime.parse(days[i]);
                           return Text(
-                            DateFormat('E').format(dt).substring(0, 2),
+                            context.dateFormat('E').format(dt).substring(0, 2),
                             style: TextStyle(fontSize: 10, color: cs.textMuted),
                           );
                         },
@@ -82,7 +88,8 @@ class WeeklyChartCard extends ConsumerWidget {
                     // Goal reference line
                     if (goal > 0)
                       LineChartBarData(
-                        spots: List.generate(7, (i) => FlSpot(i.toDouble(), goal)),
+                        spots:
+                            List.generate(7, (i) => FlSpot(i.toDouble(), goal)),
                         isCurved: false,
                         color: cs.kcalColor.withValues(alpha: 0.35),
                         barWidth: 1.5,

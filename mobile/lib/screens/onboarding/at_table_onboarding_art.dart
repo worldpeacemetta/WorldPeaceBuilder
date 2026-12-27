@@ -1,3 +1,4 @@
+import '../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
@@ -33,7 +34,7 @@ class AtTableOnboardingCover extends StatelessWidget {
         Text(appName, style: AtTable.display(context, compact ? 40 : 48)),
         const SizedBox(height: 4),
         Text(
-          appSubtitle,
+          context.l10n.foodMacroJournal,
           textAlign: TextAlign.center,
           style: TextStyle(
             color: colors.textMuted,
@@ -132,7 +133,7 @@ class _AtTableOnboardingArtState extends State<AtTableOnboardingArt>
               right: 3,
               top: 3,
               child: IconButton(
-                tooltip: 'Replay animation',
+                tooltip: context.l10n.replayAnimation,
                 onPressed: () {
                   if (_animation.duration != null) _animation.forward(from: 0);
                 },

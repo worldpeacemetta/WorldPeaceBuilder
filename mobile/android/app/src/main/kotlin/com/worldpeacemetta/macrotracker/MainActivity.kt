@@ -45,9 +45,9 @@ class MainActivity : FlutterActivity() {
                 }
                 try {
                     BiometricPrompt.Builder(this)
-                        .setTitle("Unlock À Table")
+                        .setTitle(call.argument<String>("title") ?: getString(R.string.biometric_title))
                         .setAllowedAuthenticators(strong)
-                        .setNegativeButton("Cancel", mainExecutor) { _, _ -> finish(false) }
+                        .setNegativeButton(call.argument<String>("cancel") ?: getString(R.string.biometric_cancel), mainExecutor) { _, _ -> finish(false) }
                         .build()
                         .authenticate(signal, mainExecutor, object : BiometricPrompt.AuthenticationCallback() {
                             override fun onAuthenticationSucceeded(auth: BiometricPrompt.AuthenticationResult) {

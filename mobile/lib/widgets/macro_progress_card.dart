@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -35,9 +36,9 @@ class _MacroProgressCardState extends State<MacroProgressCard>
   static const _labels = ['Calories', 'Protein', 'Carbs', 'Fat'];
   static const _units = ['kcal', 'g', 'g', 'g'];
   List<Color> _colorsFor(BuildContext context) => [
-    for (final key in ['kcal', 'protein', 'carbs', 'fat'])
-      AppColorScheme.of(context).macroColor(key),
-  ];
+        for (final key in ['kcal', 'protein', 'carbs', 'fat'])
+          AppColorScheme.of(context).macroColor(key),
+      ];
 
   double _actual(int i) {
     final t = widget.totals;
@@ -122,10 +123,14 @@ class _MacroProgressCardState extends State<MacroProgressCard>
     final accent = colors[_featured];
     final ratio = goal > 0 ? actual / goal : 0.0;
     final remaining = goal - actual;
-    final balance = AtTable.number(remaining.abs());
+    final balance = context.number(remaining.abs());
     final status = remaining == 0
-        ? 'Goal reached'
-        : '$balance $unit ${remaining < 0 ? 'over goal' : 'left'}';
+        ? context.l10n.goalReached
+        : context.l10n.valueValueValue(
+            (balance).toString(),
+            (unit).toString(),
+            (remaining < 0 ? context.l10n.overGoal : context.l10n.left)
+                .toString());
 
     return Card(
       margin: const EdgeInsets.symmetric(horizontal: 14),
@@ -135,7 +140,8 @@ class _MacroProgressCardState extends State<MacroProgressCard>
         primary: false,
         padding: const EdgeInsets.fromLTRB(14, 11, 14, 8),
         children: [
-          Text('Macro Breakdown', style: AtTable.display(context, 32)),
+          Text(context.l10n.macroBreakdown,
+              style: AtTable.display(context, 32)),
           if (widget.dateLabel case final dateLabel?) ...[
             const SizedBox(height: 3),
             Text(
@@ -185,7 +191,7 @@ class _MacroProgressCardState extends State<MacroProgressCard>
                                   ),
                                   if (goal > 0)
                                     Text(
-                                      'of goal',
+                                      context.l10n.ofGoal,
                                       style: TextStyle(
                                         fontSize: 10,
                                         color: cs.textMuted,
@@ -204,7 +210,7 @@ class _MacroProgressCardState extends State<MacroProgressCard>
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            _labels[_featured],
+                            localizedLabel(context, _labels[_featured]),
                             style: const TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
@@ -212,7 +218,7 @@ class _MacroProgressCardState extends State<MacroProgressCard>
                           ),
                           Text.rich(
                             TextSpan(
-                              text: AtTable.number(actual),
+                              text: context.number(actual),
                               children: [
                                 TextSpan(
                                   text: ' $unit',
@@ -228,8 +234,10 @@ class _MacroProgressCardState extends State<MacroProgressCard>
                           const SizedBox(height: 3),
                           Text(
                             goal > 0
-                                ? 'Goal ${AtTable.number(goal)} $unit'
-                                : 'No goal set',
+                                ? context.l10n.goalValueValue(
+                                    (context.number(goal)).toString(),
+                                    (unit).toString())
+                                : context.l10n.noGoalSet,
                             style: TextStyle(color: cs.textMuted, fontSize: 11),
                           ),
                           if (goal > 0) ...[
@@ -254,11 +262,13 @@ class _MacroProgressCardState extends State<MacroProgressCard>
           const SizedBox(height: 5),
           for (var index = 0; index < _labels.length; index++)
             _AtTableMacroRow(
-              label: _labels[index],
+              label: localizedLabel(context, _labels[index]),
               actual: _actual(index),
               goal: _goal(index),
               unit: _units[index],
-              initial: const ['E', 'P', 'C', 'F'][index],
+              initial: (context.l10n.localeName.startsWith('fr')
+                  ? const ['E', 'P', 'G', 'L']
+                  : const ['E', 'P', 'C', 'F'])[index],
               color: colors[index],
               selected: index == _featured,
               onTap: () => _selectFeatured(index),
@@ -270,12 +280,10 @@ class _MacroProgressCardState extends State<MacroProgressCard>
 
   @override
   Widget build(BuildContext context) {
-    final currRaw = _goal(_featured) > 0
-        ? _actual(_featured) / _goal(_featured)
-        : 0.0;
+    final currRaw =
+        _goal(_featured) > 0 ? _actual(_featured) / _goal(_featured) : 0.0;
     final currPct = currRaw.clamp(0.0, 1.0);
-    final isOver =
-        _featured != 1 &&
+    final isOver = _featured != 1 &&
         _goal(_featured) > 0 &&
         _actual(_featured) > _goal(_featured) * 1.05;
     final pillIndices = [0, 1, 2, 3].where((i) => i != _featured).toList();
@@ -290,13 +298,13 @@ class _MacroProgressCardState extends State<MacroProgressCard>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Macro Breakdown',
-            style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+          Text(
+            context.l10n.macroBreakdown,
+            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
           ),
           const SizedBox(height: 3),
           Text(
-            'Tap a pill to switch the active macro',
+            context.l10n.tapAPillToSwitchTheActiveMacro,
             style: TextStyle(
               fontSize: 10,
               color: cs.textMuted,
@@ -334,7 +342,7 @@ class _MacroProgressCardState extends State<MacroProgressCard>
                       actual: _actual(_featured),
                       goal: _goal(_featured),
                       pct: currRaw,
-                      label: _labels[_featured],
+                      label: localizedLabel(context, _labels[_featured]),
                       unit: _units[_featured],
                       color: colors[_featured],
                       isOver: isOver,
@@ -351,7 +359,7 @@ class _MacroProgressCardState extends State<MacroProgressCard>
                 if (k > 0) const SizedBox(width: 8),
                 Expanded(
                   child: _TappablePill(
-                    label: _labels[pillIndices[k]],
+                    label: localizedLabel(context, _labels[pillIndices[k]]),
                     actual: _actual(pillIndices[k]),
                     goal: _goal(pillIndices[k]),
                     unit: _units[pillIndices[k]],
@@ -391,13 +399,13 @@ class _AtTableMacroRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     final radius = BorderRadius.circular(11);
-    final actualLabel = AtTable.number(actual);
-    final goalLabel = goal > 0 ? AtTable.number(goal) : '—';
+    final actualLabel = context.number(actual);
+    final goalLabel = goal > 0 ? context.number(goal) : '—';
     return Semantics(
       button: true,
       selected: selected,
       label:
-          '$label, $actualLabel $unit${goal > 0 ? ' of $goalLabel $unit' : ''}',
+          '$label, $actualLabel $unit${goal > 0 ? ' ${context.l10n.localeName.startsWith('fr') ? 'sur' : 'of'} $goalLabel $unit' : ''}',
       child: InkWell(
         borderRadius: radius,
         onTap: onTap,

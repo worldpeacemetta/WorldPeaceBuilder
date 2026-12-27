@@ -1,3 +1,4 @@
+import '../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -8,7 +9,6 @@ import '../../updates/update_ui.dart';
 import '../../widgets/biometric_lock.dart';
 import '../../widgets/profile_drawer.dart';
 import 'profile_appearance.dart';
-
 
 class GeneralScreen extends ConsumerStatefulWidget {
   const GeneralScreen({super.key, this.accountOnly = false, this.onSignOut});
@@ -51,6 +51,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
   }
 
   Future<void> _saveUsername() async {
+    final l10n = context.l10n;
     final displayValue = _usernameCtrl.text.trim();
     if (displayValue.isEmpty) return;
     final lowerValue = displayValue.toLowerCase();
@@ -62,7 +63,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
     });
     try {
       final userId = _supabase.auth.currentUser?.id;
-      if (userId == null) throw Exception('Not signed in');
+      if (userId == null) throw Exception(l10n.notSignedIn);
 
       // Update profiles table — this is what get_email_by_username RPC queries,
       // so it must be updated for login and web-app display to stay in sync.
@@ -79,17 +80,17 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
         }),
       );
 
-      if (mounted) setState(() => _usernameSuccess = 'Username updated');
+      if (mounted) setState(() => _usernameSuccess = l10n.usernameUpdated);
     } on PostgrestException catch (e) {
       final msg =
           (e.message.contains('duplicate') || e.message.contains('unique'))
-              ? 'That username is already taken'
-              : e.message;
+              ? l10n.thatUsernameIsAlreadyTaken
+              : l10n.genericSaveError;
       if (mounted) setState(() => _usernameError = msg);
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _usernameError = e.message);
+    } on AuthException {
+      if (mounted) setState(() => _usernameError = l10n.genericSaveError);
     } catch (e) {
-      if (mounted) setState(() => _usernameError = e.toString());
+      if (mounted) setState(() => _usernameError = l10n.genericSaveError);
     } finally {
       if (mounted) setState(() => _savingUsername = false);
     }
@@ -106,12 +107,13 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
     try {
       await _supabase.auth.updateUser(UserAttributes(email: value));
       if (mounted) {
-        setState(() => _emailSuccess = 'Confirmation sent to $value');
+        setState(() => _emailSuccess =
+            context.l10n.confirmationSentToValue((value).toString()));
       }
-    } on AuthException catch (e) {
-      if (mounted) setState(() => _emailError = e.message);
+    } on AuthException {
+      if (mounted) setState(() => _emailError = context.l10n.genericSaveError);
     } catch (e) {
-      if (mounted) setState(() => _emailError = e.toString());
+      if (mounted) setState(() => _emailError = context.l10n.genericSaveError);
     } finally {
       if (mounted) setState(() => _savingEmail = false);
     }
@@ -127,7 +129,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Change Password'),
+          title: Text(context.l10n.changePassword),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -135,7 +137,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
                 controller: newPwCtrl,
                 obscureText: obscure,
                 decoration: InputDecoration(
-                  labelText: 'New password',
+                  labelText: context.l10n.newPassword,
                   suffixIcon: IconButton(
                     icon: Icon(obscure
                         ? Icons.visibility_off_outlined
@@ -149,7 +151,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
                 controller: confirmCtrl,
                 obscureText: obscure,
                 decoration:
-                    const InputDecoration(labelText: 'Confirm password'),
+                    InputDecoration(labelText: context.l10n.confirmPassword),
               ),
               if (error != null) ...[
                 const SizedBox(height: 10),
@@ -163,17 +165,18 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: Text(context.l10n.cancel),
             ),
             TextButton(
               onPressed: () async {
                 if (newPwCtrl.text.length < 6) {
-                  setDialogState(
-                      () => error = 'Password must be at least 6 characters');
+                  setDialogState(() =>
+                      error = context.l10n.passwordMustBeAtLeast6Characters);
                   return;
                 }
                 if (newPwCtrl.text != confirmCtrl.text) {
-                  setDialogState(() => error = 'Passwords do not match');
+                  setDialogState(
+                      () => error = context.l10n.passwordsDoNotMatch);
                   return;
                 }
                 try {
@@ -182,16 +185,16 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
                   if (ctx.mounted) Navigator.pop(ctx);
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Password updated')),
+                      SnackBar(content: Text(context.l10n.passwordUpdated)),
                     );
                   }
-                } on AuthException catch (e) {
-                  setDialogState(() => error = e.message);
+                } on AuthException {
+                  setDialogState(() => error = context.l10n.genericSaveError);
                 } catch (e) {
-                  setDialogState(() => error = e.toString());
+                  setDialogState(() => error = context.l10n.genericSaveError);
                 }
               },
-              child: const Text('Save'),
+              child: Text(context.l10n.save),
             ),
           ],
         ),
@@ -221,7 +224,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Username',
+              context.l10n.username,
               style: TextStyle(fontSize: 12, color: cs.textMuted),
             ),
             const SizedBox(height: 6),
@@ -231,8 +234,8 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
                   child: TextField(
                     controller: _usernameCtrl,
                     autocorrect: false,
-                    decoration: const InputDecoration(
-                      hintText: 'your_username',
+                    decoration: InputDecoration(
+                      hintText: context.l10n.yourUsername,
                       isDense: true,
                     ),
                   ),
@@ -252,7 +255,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Save'),
+                        : Text(context.l10n.save),
                   ),
                 ),
               ],
@@ -282,7 +285,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Email',
+              context.l10n.email,
               style: TextStyle(fontSize: 12, color: cs.textMuted),
             ),
             const SizedBox(height: 6),
@@ -293,8 +296,8 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
                     controller: _emailCtrl,
                     keyboardType: TextInputType.emailAddress,
                     autocorrect: false,
-                    decoration: const InputDecoration(
-                      hintText: 'you@example.com',
+                    decoration: InputDecoration(
+                      hintText: context.l10n.youExampleCom,
                       isDense: true,
                     ),
                   ),
@@ -314,7 +317,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Save'),
+                        : Text(context.l10n.save),
                   ),
                 ),
               ],
@@ -340,7 +343,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
       // Change password
       _TappableRow(
         icon: Icons.lock_outline,
-        label: 'Change Password',
+        label: context.l10n.changePassword,
         onTap: () => _showChangePasswordDialog(context),
         isLast: true,
       ),
@@ -349,38 +352,38 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
     if (widget.accountOnly) {
       final userId = _supabase.auth.currentUser?.id;
       return ProfileSettingsPage(
-        title: 'Manage account',
+        title: context.l10n.manageAccount,
         atTable: atTable,
         children: [
-          ProfileSectionLabel('Account details', atTable: atTable),
+          ProfileSectionLabel(context.l10n.accountDetails, atTable: atTable),
           account,
           if (supportsBiometricLock && userId != null) ...[
             const SizedBox(height: 24),
-            ProfileSectionLabel('Security', atTable: atTable),
+            ProfileSectionLabel(context.l10n.security, atTable: atTable),
             _SettingsCard(children: [BiometricSetting(userId: userId)]),
           ],
           if (widget.onSignOut != null)
             TextButton.icon(
               onPressed: () => widget.onSignOut!(context),
               icon: const Icon(Icons.logout),
-              label: const Text('Sign out'),
+              label: Text(context.l10n.signOut),
             ),
         ],
       );
     }
     final french = settings.language == 'fr';
     return ProfileSettingsPage(
-      title: 'General',
+      title: context.l10n.general,
       atTable: atTable,
       children: [
-        ProfileSectionLabel('Account', atTable: atTable),
+        ProfileSectionLabel(context.l10n.account, atTable: atTable),
         account,
         const SizedBox(height: 24),
-        ProfileSectionLabel('Preferences', atTable: atTable),
+        ProfileSectionLabel(context.l10n.preferences, atTable: atTable),
         _SettingsCard(
           children: [
             ListTile(
-              title: const Text('Appearance'),
+              title: Text(context.l10n.appearance),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showProfilePreference(
                 context,
@@ -389,7 +392,7 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
               ),
             ),
             ListTile(
-              title: const Text('Language'),
+              title: Text(context.l10n.language),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => showProfilePreference(
                 context,
@@ -430,7 +433,7 @@ void showProfilePreference(
 }) {
   showProfileDrawer(
     context,
-    title: appearance ? 'Appearance' : 'Language',
+    title: appearance ? context.l10n.appearance : context.l10n.language,
     atTable: atTable,
     builder: (_) => Consumer(
       builder: (context, ref, _) {
@@ -438,56 +441,59 @@ void showProfilePreference(
         return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: appearance
-              ? _appearanceOptions(ref, settings)
-              : _languageOptions(ref, settings, atTable),
+              ? _appearanceOptions(context, ref, settings)
+              : _languageOptions(context, ref, settings, atTable),
         );
       },
     ),
   );
 }
 
-Widget _appearanceOptions(WidgetRef ref, AppSettings settings) => _SettingsCard(
-  children: [
-    _ThemeRow(
-      value: 'system',
-      icon: Icons.brightness_auto_outlined,
-      label: 'System default',
-      current: settings.theme,
-      onTap: () => ref
-          .read(settingsProvider.notifier)
-          .update(settings.copyWith(theme: 'system')),
-    ),
-    const Divider(height: 1, indent: 56),
-    _ThemeRow(
-      value: 'dark',
-      icon: Icons.dark_mode_outlined,
-      label: 'Dark',
-      current: settings.theme,
-      onTap: () => ref
-          .read(settingsProvider.notifier)
-          .update(settings.copyWith(theme: 'dark')),
-    ),
-    const Divider(height: 1, indent: 56),
-    _ThemeRow(
-      value: 'light',
-      icon: Icons.light_mode_outlined,
-      label: 'Light',
-      current: settings.theme,
-      onTap: () => ref
-          .read(settingsProvider.notifier)
-          .update(settings.copyWith(theme: 'light')),
-      isLast: true,
-    ),
-  ],
-);
+Widget _appearanceOptions(
+        BuildContext context, WidgetRef ref, AppSettings settings) =>
+    _SettingsCard(
+      children: [
+        _ThemeRow(
+          value: 'system',
+          icon: Icons.brightness_auto_outlined,
+          label: context.l10n.systemDefault,
+          current: settings.theme,
+          onTap: () => ref
+              .read(settingsProvider.notifier)
+              .update(settings.copyWith(theme: 'system')),
+        ),
+        const Divider(height: 1, indent: 56),
+        _ThemeRow(
+          value: 'dark',
+          icon: Icons.dark_mode_outlined,
+          label: context.l10n.dark,
+          current: settings.theme,
+          onTap: () => ref
+              .read(settingsProvider.notifier)
+              .update(settings.copyWith(theme: 'dark')),
+        ),
+        const Divider(height: 1, indent: 56),
+        _ThemeRow(
+          value: 'light',
+          icon: Icons.light_mode_outlined,
+          label: context.l10n.light,
+          current: settings.theme,
+          onTap: () => ref
+              .read(settingsProvider.notifier)
+              .update(settings.copyWith(theme: 'light')),
+          isLast: true,
+        ),
+      ],
+    );
 
-Widget _languageOptions(WidgetRef ref, AppSettings settings, bool atTable) =>
+Widget _languageOptions(BuildContext context, WidgetRef ref,
+        AppSettings settings, bool atTable) =>
     _SettingsCard(
       children: [
         _LanguageRow(
           flag: '🇬🇧',
           atTable: atTable,
-          label: 'English',
+          label: context.l10n.english,
           code: 'en',
           current: settings.language,
           onTap: () => ref

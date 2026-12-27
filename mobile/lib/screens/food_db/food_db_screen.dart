@@ -1,3 +1,5 @@
+import '../../l10n/food_localization.dart';
+import '../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -53,8 +55,9 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
   List<Food> _filterFoods(List<Food> foods) {
     final query = _search.toLowerCase();
     return foods.where((food) {
-      final matchSearch = food.name.toLowerCase().contains(query) ||
-          (food.brand?.toLowerCase().contains(query) ?? false);
+      final matchSearch =
+          foodName(context, food).toLowerCase().contains(query) ||
+              (food.brand?.toLowerCase().contains(query) ?? false);
       final matchCategory =
           _categoryFilter == null || food.category == _categoryFilter;
       return matchSearch && matchCategory;
@@ -65,9 +68,9 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final logDate    = todayISO();
-    final totals     = ref.watch(macroTotalsProvider(logDate));
-    final goals      = ref.watch(settingsProvider).goalsForDate(logDate);
+    final logDate = todayISO();
+    final totals = ref.watch(macroTotalsProvider(logDate));
+    final goals = ref.watch(settingsProvider).goalsForDate(logDate);
     final foodsAsync = ref.watch(foodsProvider);
 
     if (ref.watch(visualStyleProvider) == VisualStyle.atTable) {
@@ -75,16 +78,19 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
         data: AtTable.theme(Theme.of(context)),
         child: Builder(
           builder: (context) => _buildPantry(
-            context, foodsAsync, logDate, totals, goals,
+            context,
+            foodsAsync,
+            logDate,
+            totals,
+            goals,
           ),
         ),
       );
     }
 
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Food Database'),
+        title: Text(context.l10n.foodDatabase),
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh_outlined),
@@ -108,7 +114,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                       controller: _searchCtrl,
                       autofocus: true,
                       decoration: InputDecoration(
-                        hintText: 'Search foods…',
+                        hintText: context.l10n.searchFoods,
                         prefixIcon: const Icon(Icons.search, size: 20),
                         suffixIcon: _search.isNotEmpty
                             ? IconButton(
@@ -129,7 +135,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                       _search = '';
                       _searchCtrl.clear();
                     }),
-                    child: const Text('Cancel'),
+                    child: Text(context.l10n.cancel),
                   ),
                 ],
               ),
@@ -142,7 +148,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                   Expanded(
                     child: _ActionBtn(
                       icon: Icons.qr_code_scanner_outlined,
-                      label: 'Scan',
+                      label: context.l10n.scan,
                       onTap: () => _scan(context),
                     ),
                   ),
@@ -150,7 +156,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                   Expanded(
                     child: _ActionBtn(
                       icon: Icons.add_rounded,
-                      label: 'New Food',
+                      label: context.l10n.newFood,
                       onTap: () => showAddFoodSheet(context, ref),
                     ),
                   ),
@@ -158,7 +164,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                   Expanded(
                     child: _ActionBtn(
                       icon: Icons.search,
-                      label: 'Search',
+                      label: context.l10n.search,
                       onTap: () => setState(() => _showSearch = true),
                     ),
                   ),
@@ -174,13 +180,13 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
               children: [
                 _CategoryChip(
-                  label: 'All',
+                  label: context.l10n.all,
                   selected: _categoryFilter == null,
                   onTap: () => setState(() => _categoryFilter = null),
                 ),
                 ...foodCategories.map((cat) => _CategoryChip(
                       label:
-                          '${categoryEmojis[cat] ?? ''} ${categoryLabels[cat] ?? cat}',
+                          '${categoryEmojis[cat] ?? ''} ${localizedCategoryLabels(context)[cat] ?? cat}',
                       selected: _categoryFilter == cat,
                       onTap: () => setState(() => _categoryFilter =
                           _categoryFilter == cat ? null : cat),
@@ -204,11 +210,12 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                     const SizedBox(height: 8),
                     Text('$e',
                         style: TextStyle(
-                            color: AppColorScheme.of(context).textMuted, fontSize: 13)),
+                            color: AppColorScheme.of(context).textMuted,
+                            fontSize: 13)),
                     const SizedBox(height: 12),
                     ElevatedButton(
                       onPressed: _refresh,
-                      child: const Text('Retry'),
+                      child: Text(context.l10n.retry),
                     ),
                   ],
                 ),
@@ -222,16 +229,23 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Icon(Icons.no_food_outlined,
-                            size: 48, color: AppColorScheme.of(context).textMuted),
+                            size: 48,
+                            color: AppColorScheme.of(context).textMuted),
                         const SizedBox(height: 10),
                         Text(
                           foods.isEmpty
-                              ? 'No foods yet. Tap New Food to add.'
+                              ? context.l10n.noFoodsYetTapNewFoodToAdd
                               : _search.isNotEmpty
-                                  ? 'No results for "$_search"'
-                                  : 'No foods in ${categoryLabels[_categoryFilter] ?? _categoryFilter}',
+                                  ? context.l10n
+                                      .noResultsForValue((_search).toString())
+                                  : context.l10n.noFoodsInValue(
+                                      (localizedCategoryLabels(
+                                                  context)[_categoryFilter] ??
+                                              _categoryFilter)
+                                          .toString()),
                           style: TextStyle(
-                              color: AppColorScheme.of(context).textMuted, fontSize: 14),
+                              color: AppColorScheme.of(context).textMuted,
+                              fontSize: 14),
                         ),
                       ],
                     ),
@@ -243,8 +257,10 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                   itemCount: filtered.length,
                   separatorBuilder: (_, __) =>
                       const Divider(height: 1, indent: 64),
-                  itemBuilder: (ctx, i) =>
-                      _FoodTile(key: ValueKey(filtered[i].id), food: filtered[i], logDate: logDate),
+                  itemBuilder: (ctx, i) => _FoodTile(
+                      key: ValueKey(filtered[i].id),
+                      food: filtered[i],
+                      logDate: logDate),
                 );
               },
             ),
@@ -255,6 +271,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
       ),
     );
   }
+
   Widget _buildPantry(
     BuildContext context,
     AsyncValue<List<Food>> foods,
@@ -274,7 +291,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
         titleSpacing: 20,
         actions: [
           IconButton(
-            tooltip: 'Refresh pantry',
+            tooltip: context.l10n.refreshPantry,
             onPressed: _refresh,
             icon: const Icon(Icons.refresh_outlined, size: 20),
           ),
@@ -294,18 +311,19 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('My pantry.', style: AtTable.display(context, 54)),
+                        Text(context.l10n.myPantry,
+                            style: AtTable.display(context, 54)),
                         const SizedBox(height: 17),
                         TextField(
                           controller: _searchCtrl,
                           textInputAction: TextInputAction.search,
                           decoration: InputDecoration(
-                            hintText: 'Search foods and recipes',
+                            hintText: context.l10n.searchFoodsAndRecipes,
                             prefixIcon: const Icon(Icons.search),
                             suffixIcon: _search.isEmpty
                                 ? null
                                 : IconButton(
-                                    tooltip: 'Clear search',
+                                    tooltip: context.l10n.clearSearch,
                                     onPressed: () {
                                       _searchCtrl.clear();
                                       setState(() => _search = '');
@@ -328,12 +346,14 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                                 startWithRecipe: recipes,
                               ),
                               icon: const Icon(Icons.add, size: 19),
-                              label: Text(recipes ? 'New recipe' : 'New food'),
+                              label: Text(recipes
+                                  ? context.l10n.newRecipe
+                                  : context.l10n.newFood2),
                             ),
                             OutlinedButton.icon(
                               onPressed: () => _scan(context),
                               icon: const Icon(Icons.qr_code_scanner, size: 19),
-                              label: const Text('Scan barcode'),
+                              label: Text(context.l10n.scanBarcode),
                             ),
                           ],
                         ),
@@ -351,13 +371,15 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                       key: const PageStorageKey('at-table-pantry-categories'),
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       children: [
-                        _pantryFilter(context, 'All', null),
-                        _pantryFilter(context, 'Recipes', 'homeRecipe'),
+                        _pantryFilter(context, context.l10n.all, null),
+                        _pantryFilter(
+                            context, context.l10n.recipes, 'homeRecipe'),
                         for (final category in foodCategories)
                           if (category != 'homeRecipe')
                             _pantryFilter(
                               context,
-                              categoryLabels[category] ?? category,
+                              localizedCategoryLabels(context)[category] ??
+                                  category,
                               category,
                             ),
                       ],
@@ -372,13 +394,15 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                       children: [
                         Expanded(
                           child: Text(
-                            recipes ? 'Recipes' : 'Foods & recipes',
+                            recipes
+                                ? context.l10n.recipes
+                                : context.l10n.foodsRecipes,
                             style: AtTable.display(context, 33),
                           ),
                         ),
                         if (foods.hasValue)
                           Text(
-                            '${filtered.length} ${filtered.length == 1 ? 'item' : 'items'}',
+                            context.l10n.itemCount(filtered.length),
                             style: TextStyle(color: colors.textMuted),
                           ),
                       ],
@@ -393,7 +417,7 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                     child: Center(
                       child: TextButton(
                         onPressed: _refresh,
-                        child: const Text('Could not load your pantry. Retry'),
+                        child: Text(context.l10n.couldNotLoadYourPantryRetry),
                       ),
                     ),
                   ),
@@ -404,8 +428,9 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                           padding: const EdgeInsets.fromLTRB(20, 8, 20, 26),
                           child: Text(
                             list.isEmpty
-                                ? 'Add your first food or recipe to get started.'
-                                : 'No matches in this view.',
+                                ? context
+                                    .l10n.addYourFirstFoodOrRecipeToGetStarted
+                                : context.l10n.noMatchesInThisView,
                             style: TextStyle(color: colors.textMuted),
                           ),
                         ),
@@ -431,7 +456,8 @@ class _FoodDbScreenState extends ConsumerState<FoodDbScreen> {
                 ),
                 if (ref.watch(compareProvider).isEmpty)
                   SliverToBoxAdapter(
-                    child: SizedBox(height: MediaQuery.paddingOf(context).bottom),
+                    child:
+                        SizedBox(height: MediaQuery.paddingOf(context).bottom),
                   ),
               ],
             ),
@@ -479,10 +505,22 @@ class _PantryTotals extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorScheme.of(context);
     final values = [
-      ('Calories', totals.kcal, goals.kcal, 'kcal', colors.kcalColor),
-      ('Protein', totals.protein, goals.protein, 'g', colors.proteinColor),
-      ('Carbs', totals.carbs, goals.carbs, 'g', colors.carbsColor),
-      ('Fat', totals.fat, goals.fat, 'g', colors.fatColor),
+      (
+        context.l10n.calories,
+        totals.kcal,
+        goals.kcal,
+        'kcal',
+        colors.kcalColor
+      ),
+      (
+        context.l10n.protein,
+        totals.protein,
+        goals.protein,
+        'g',
+        colors.proteinColor
+      ),
+      (context.l10n.carbs, totals.carbs, goals.carbs, 'g', colors.carbsColor),
+      (context.l10n.fat, totals.fat, goals.fat, 'g', colors.fatColor),
     ];
 
     return DecoratedBox(
@@ -496,7 +534,8 @@ class _PantryTotals extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Today’s totals', style: AtTable.display(context, 24)),
+            Text(context.l10n.todaySTotals,
+                style: AtTable.display(context, 24)),
             const SizedBox(height: 8),
             LayoutBuilder(
               builder: (context, constraints) {
@@ -518,14 +557,15 @@ class _PantryTotals extends StatelessWidget {
                                     color: colors.textMuted,
                                   )),
                               Text(
-                                '${AtTable.number(actual)} $unit',
+                                '${context.number(actual)} $unit',
                                 style: TextStyle(
                                     color: color, fontWeight: FontWeight.w700),
                               ),
                               Text(
                                 target > 0
-                                    ? 'of ${AtTable.number(target)}'
-                                    : 'No goal',
+                                    ? context.l10n
+                                        .targetAmount(context.number(target))
+                                    : context.l10n.noGoal,
                                 style: TextStyle(
                                     fontSize: 10, color: colors.textMuted),
                               ),
@@ -568,13 +608,38 @@ class _FourMacroBar extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
       child: Row(
         children: [
-          Expanded(child: _PillArc(label: 'K', actual: totals.kcal,    goal: goals.kcal,    unit: 'kcal', color: AppColorScheme.of(context).kcalColor)),
+          Expanded(
+              child: _PillArc(
+                  label: 'K',
+                  actual: totals.kcal,
+                  goal: goals.kcal,
+                  unit: 'kcal',
+                  color: AppColorScheme.of(context).kcalColor)),
           const SizedBox(width: 8),
-          Expanded(child: _PillArc(label: 'P', actual: totals.protein, goal: goals.protein, unit: 'g',    color: AppColors.protein, isProtein: true)),
+          Expanded(
+              child: _PillArc(
+                  label: 'P',
+                  actual: totals.protein,
+                  goal: goals.protein,
+                  unit: 'g',
+                  color: AppColors.protein,
+                  isProtein: true)),
           const SizedBox(width: 8),
-          Expanded(child: _PillArc(label: 'C', actual: totals.carbs,   goal: goals.carbs,   unit: 'g',    color: AppColors.carbs)),
+          Expanded(
+              child: _PillArc(
+                  label: context.macroInitial('carbs'),
+                  actual: totals.carbs,
+                  goal: goals.carbs,
+                  unit: 'g',
+                  color: AppColors.carbs)),
           const SizedBox(width: 8),
-          Expanded(child: _PillArc(label: 'F', actual: totals.fat,     goal: goals.fat,     unit: 'g',    color: AppColors.fat)),
+          Expanded(
+              child: _PillArc(
+                  label: context.macroInitial('fat'),
+                  actual: totals.fat,
+                  goal: goals.fat,
+                  unit: 'g',
+                  color: AppColors.fat)),
         ],
       ),
     );
@@ -583,8 +648,12 @@ class _FourMacroBar extends StatelessWidget {
 
 class _PillArc extends StatelessWidget {
   const _PillArc({
-    required this.label, required this.actual, required this.goal,
-    required this.unit,  required this.color,  this.isProtein = false,
+    required this.label,
+    required this.actual,
+    required this.goal,
+    required this.unit,
+    required this.color,
+    this.isProtein = false,
   });
   final String label, unit;
   final double actual, goal;
@@ -599,7 +668,8 @@ class _PillArc extends StatelessWidget {
         : color;
     final cs = AppColorScheme.of(context);
     return CustomPaint(
-      painter: _PillArcPainter(progress: progress, color: c, borderColor: cs.border),
+      painter:
+          _PillArcPainter(progress: progress, color: c, borderColor: cs.border),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 8),
         child: Column(
@@ -608,15 +678,16 @@ class _PillArc extends StatelessWidget {
           children: [
             Text(label,
                 style: TextStyle(
-                    fontSize: 9, color: c, fontWeight: FontWeight.w700,
+                    fontSize: 9,
+                    color: c,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 0.5)),
             const SizedBox(height: 2),
             Text(actual.round().toString(),
                 style: TextStyle(
                     fontSize: 15, fontWeight: FontWeight.w700, color: c)),
             Text('/ ${goal.round()} $unit',
-                style: TextStyle(
-                    fontSize: 9, color: cs.textMuted)),
+                style: TextStyle(fontSize: 9, color: cs.textMuted)),
           ],
         ),
       ),
@@ -625,19 +696,21 @@ class _PillArc extends StatelessWidget {
 }
 
 class _PillArcPainter extends CustomPainter {
-  const _PillArcPainter({required this.progress, required this.color, required this.borderColor});
+  const _PillArcPainter(
+      {required this.progress, required this.color, required this.borderColor});
   final double progress;
   final Color color;
   final Color borderColor;
 
   static const _sw = 2.5;
-  static const _r  = 8.0;
+  static const _r = 8.0;
 
   @override
   void paint(Canvas canvas, Size size) {
     final inset = _sw / 2 + 1;
     final rrect = RRect.fromRectAndRadius(
-      Rect.fromLTWH(inset, inset, size.width - inset * 2, size.height - inset * 2),
+      Rect.fromLTWH(
+          inset, inset, size.width - inset * 2, size.height - inset * 2),
       const Radius.circular(_r),
     );
 
@@ -667,14 +740,17 @@ class _PillArcPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PillArcPainter old) =>
-      old.progress != progress || old.color != color || old.borderColor != borderColor;
+      old.progress != progress ||
+      old.color != color ||
+      old.borderColor != borderColor;
 }
 
 // ---------------------------------------------------------------------------
 // Action bar button
 // ---------------------------------------------------------------------------
 class _ActionBtn extends StatelessWidget {
-  const _ActionBtn({required this.icon, required this.label, required this.onTap});
+  const _ActionBtn(
+      {required this.icon, required this.label, required this.onTap});
   final IconData icon;
   final String label;
   final VoidCallback onTap;
@@ -696,9 +772,7 @@ class _ActionBtn extends StatelessWidget {
           children: [
             Icon(icon, size: 20, color: cs.textPrimary),
             const SizedBox(height: 3),
-            Text(label,
-                style: TextStyle(
-                    fontSize: 11, color: cs.textMuted)),
+            Text(label, style: TextStyle(fontSize: 11, color: cs.textMuted)),
           ],
         ),
       ),
@@ -738,7 +812,11 @@ class _CategoryChip extends StatelessWidget {
 // Food tile — emoji left, + quick-log right, swipe edit/delete
 // ---------------------------------------------------------------------------
 class _FoodTile extends ConsumerStatefulWidget {
-  const _FoodTile({super.key, required this.food, required this.logDate, this.atTable = false});
+  const _FoodTile(
+      {super.key,
+      required this.food,
+      required this.logDate,
+      this.atTable = false});
   final Food food;
   final String logDate;
   final bool atTable;
@@ -797,17 +875,18 @@ class _FoodTileState extends ConsumerState<_FoodTile>
     final confirm = await showDialog<bool>(
       context: context,
       builder: (d) => AlertDialog(
-        title: const Text('Delete food?'),
-        content: Text('Remove "${widget.food.name}" from your database?'),
+        title: Text(context.l10n.deleteFood),
+        content: Text(context.l10n.removeValueFromYourDatabase(
+            (foodName(context, widget.food)).toString())),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(d, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(d, true),
-            child: const Text('Delete',
-                style: TextStyle(color: AppColors.danger)),
+            child: Text(context.l10n.delete,
+                style: const TextStyle(color: AppColors.danger)),
           ),
         ],
       ),
@@ -831,10 +910,11 @@ class _FoodTileState extends ConsumerState<_FoodTile>
   Widget _pantryTile(AppColorScheme colors) {
     final food = widget.food;
     final brand = food.brand?.trim();
-    final unit = food.unit == 'per100g' ? 'per 100 g' : 'per serving';
+    final unit =
+        food.unit == 'per100g' ? context.l10n.per100G : context.l10n.perServing;
     final subtitle = [
       if (brand != null && brand.isNotEmpty) brand,
-      if (food.isRecipe) 'Recipe',
+      if (food.isRecipe) context.l10n.recipe,
       unit,
     ].join(' · ');
     return Container(
@@ -849,7 +929,7 @@ class _FoodTileState extends ConsumerState<_FoodTile>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  food.name,
+                  foodName(context, food),
                   style: AtTable.display(context, 25),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -862,13 +942,13 @@ class _FoodTileState extends ConsumerState<_FoodTile>
                   spacing: 8,
                   runSpacing: 4,
                   children: [
-                    Text('${AtTable.number(food.kcal)} kcal',
+                    Text('${context.number(food.kcal)} kcal',
                         style: TextStyle(
                             color: colors.kcalColor,
                             fontSize: 11,
                             fontWeight: FontWeight.w700)),
                     Text(
-                      'P ${AtTable.number(food.protein)}g · C ${AtTable.number(food.carbs)}g · F ${AtTable.number(food.fat)}g',
+                      'P ${context.number(food.protein)}g · ${context.macroInitial('carbs')} ${context.number(food.carbs)}g · ${context.macroInitial('fat')} ${context.number(food.fat)}g',
                       style: TextStyle(fontSize: 11, color: colors.textMuted),
                     ),
                   ],
@@ -965,7 +1045,7 @@ class _FoodTileState extends ConsumerState<_FoodTile>
                                     style: const TextStyle(fontSize: 22),
                                   ),
                                   title: Text(
-                                    widget.food.displayName,
+                                    foodDisplayName(context, widget.food),
                                     style: const TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w500),
@@ -977,8 +1057,8 @@ class _FoodTileState extends ConsumerState<_FoodTile>
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        '${widget.food.kcal.round()} kcal · P ${widget.food.protein.round()}g · C ${widget.food.carbs.round()}g · F ${widget.food.fat.round()}g'
-                                        '  ·  per ${widget.food.unit == 'per100g' ? '100 g' : 'serving'}',
+                                        '${widget.food.kcal.round()} kcal · P ${widget.food.protein.round()}g · ${context.macroInitial('carbs')} ${widget.food.carbs.round()}g · ${context.macroInitial('fat')} ${widget.food.fat.round()}g'
+                                        '  ·  per ${widget.food.unit == 'per100g' ? '100 g' : context.l10n.serving}',
                                         style: TextStyle(
                                             fontSize: 12, color: cs.textMuted),
                                       ),
@@ -1006,7 +1086,8 @@ class _FoodTileState extends ConsumerState<_FoodTile>
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 5),
               child: IconButton(
-                tooltip: 'Log ${widget.food.name}',
+                tooltip: context.l10n
+                    .logValue((foodName(context, widget.food)).toString()),
                 onPressed: _quickLog,
                 color: cs.kcalColor,
                 icon: const Icon(Icons.add_circle_outline, size: 23),
@@ -1111,7 +1192,9 @@ class _AtTableDeleteDialogState extends State<_AtTableDeleteDialog> {
             ),
             const SizedBox(height: 10),
             Text(
-              food.isRecipe ? 'Delete recipe?' : 'Delete food?',
+              food.isRecipe
+                  ? context.l10n.deleteRecipe
+                  : context.l10n.deleteFood,
               style: AtTable.display(context, 32),
             ),
           ],
@@ -1121,13 +1204,14 @@ class _AtTableDeleteDialogState extends State<_AtTableDeleteDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Remove “${food.name}” from your pantry?',
+              context.l10n.removeValueFromYourPantry(
+                  (foodName(context, food)).toString()),
               style: TextStyle(color: colors.textMuted),
             ),
             if (_failed) ...[
               const SizedBox(height: 8),
               Text(
-                'Could not confirm the deletion. Try again.',
+                context.l10n.couldNotConfirmTheDeletionTryAgain,
                 style: TextStyle(color: Theme.of(context).colorScheme.error),
               ),
             ],
@@ -1136,12 +1220,12 @@ class _AtTableDeleteDialogState extends State<_AtTableDeleteDialog> {
         actions: [
           OutlinedButton(
             onPressed: _deleting ? null : () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           AtTableCommitButton(
-            label: 'Delete',
-            progressLabel: 'Deleting…',
-            confirmationLabel: 'Deleted',
+            label: context.l10n.delete,
+            progressLabel: context.l10n.deleting,
+            confirmationLabel: context.l10n.deleted,
             saving: _deleting,
             confirmed: _confirmed,
             onPressed: _delete,
@@ -1189,7 +1273,7 @@ class _MorphButtons extends StatelessWidget {
               radius: radius,
               color: AppColors.protein,
               icon: Icons.edit_outlined,
-              label: 'Edit',
+              label: context.l10n.edit,
               labelOpacity: labelOpacity,
               onTap: onEdit,
             ),
@@ -1199,7 +1283,7 @@ class _MorphButtons extends StatelessWidget {
               radius: radius,
               color: AppColors.danger,
               icon: Icons.delete_outline,
-              label: 'Delete',
+              label: context.l10n.delete,
               labelOpacity: labelOpacity,
               onTap: onDelete,
             ),
@@ -1327,17 +1411,20 @@ class _MacroBarPainter extends CustomPainter {
     double x = 0;
     if (carbsFraction > 0) {
       final w = barWidth * carbsFraction;
-      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint..color = colors.carbsColor);
+      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height),
+          paint..color = colors.carbsColor);
       x += w;
     }
     if (fatFraction > 0) {
       final w = barWidth * fatFraction;
-      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint..color = colors.fatColor);
+      canvas.drawRect(
+          Rect.fromLTWH(x, 0, w, size.height), paint..color = colors.fatColor);
       x += w;
     }
     if (proteinFraction > 0) {
       final w = barWidth * proteinFraction;
-      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height), paint..color = colors.proteinColor);
+      canvas.drawRect(Rect.fromLTWH(x, 0, w, size.height),
+          paint..color = colors.proteinColor);
     }
 
     canvas.restore();

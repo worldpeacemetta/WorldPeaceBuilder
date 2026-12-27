@@ -1,3 +1,4 @@
+import '../../l10n/localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
@@ -67,7 +68,7 @@ class _CompositionCardState extends State<CompositionCard> {
     ];
 
     return SectionCard(
-      title: 'Composition',
+      title: context.l10n.composition,
       atTable: atTable,
       child: Row(
         children: [
@@ -126,19 +127,19 @@ class _CompositionCardState extends State<CompositionCard> {
               children: [
                 _LegendItem(
                     color: cs.carbsColor,
-                    label: 'Carbs',
+                    label: context.l10n.carbs,
                     grams: food.carbs,
                     pct: pctC),
                 const SizedBox(height: 14),
                 _LegendItem(
                     color: cs.fatColor,
-                    label: 'Fat',
+                    label: context.l10n.fat,
                     grams: food.fat,
                     pct: pctF),
                 const SizedBox(height: 14),
                 _LegendItem(
                     color: cs.proteinColor,
-                    label: 'Protein',
+                    label: context.l10n.protein,
                     grams: food.protein,
                     pct: pctP),
               ],
@@ -174,15 +175,15 @@ class _LegendItem extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         Expanded(
-          child: Text(label,
-              style: TextStyle(fontSize: 12, color: cs.textMuted)),
+          child:
+              Text(label, style: TextStyle(fontSize: 12, color: cs.textMuted)),
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Text('${grams.round()} g',
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w600)),
+                style:
+                    const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             Text('${pct.round()}%',
                 style: TextStyle(fontSize: 10, color: cs.textMuted)),
           ],

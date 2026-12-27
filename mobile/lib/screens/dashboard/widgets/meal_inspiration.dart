@@ -1,3 +1,5 @@
+import '../../../l10n/food_localization.dart';
+import '../../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -76,12 +78,13 @@ class MealInspiration extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Meal inspiration',
-                  style: TextStyle(color: Color(0xFFFFF1DF), fontSize: 11),
+                Text(
+                  context.l10n.mealInspiration,
+                  style:
+                      const TextStyle(color: Color(0xFFFFF1DF), fontSize: 11),
                 ),
                 Text(
-                  title,
+                  localizedLabel(context, title),
                   style: AtTable.display(context, 30)
                       .copyWith(color: Colors.white),
                 ),
@@ -182,11 +185,16 @@ class TodayInspiration extends ConsumerWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                             Text(
-                                '${meal[0].toUpperCase()}${meal.substring(1)} suggestion',
+                                context.l10n.suggestionForMeal(
+                                    localizedMeal(context, meal)),
                                 style: text),
-                            Text('Based on your journal and daily goals', style: text),
+                            Text(context.l10n.basedOnYourJournalAndDailyGoals,
+                                style: text),
                             const SizedBox(height: 8),
-                            Text(idea.items.map((e) => e.food.name).join(', '),
+                            Text(
+                                idea.items
+                                    .map((e) => foodName(context, e.food))
+                                    .join(', '),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
                                 style: AtTable.display(context, 31)
@@ -205,10 +213,17 @@ class TodayInspiration extends ConsumerWidget {
                         runSpacing: 6,
                         children: [
                           Text(
-                              '${AtTable.number(idea.totalMacros.kcal)} kcal · ${AtTable.number(idea.totalMacros.protein)} g protein',
+                              context.l10n.valueKcalValueGProtein(
+                                  (context.number(idea.totalMacros.kcal))
+                                      .toString(),
+                                  (context.number(idea.totalMacros.protein))
+                                      .toString()),
                               style:
                                   text.copyWith(fontWeight: FontWeight.normal)),
-                          Text('Review $meal  →', style: text),
+                          Text(
+                              context.l10n.reviewValue(
+                                  (localizedMeal(context, meal)).toString()),
+                              style: text),
                         ])
                   ])),
         ));

@@ -1,3 +1,6 @@
+import '../l10n/food_localization.dart';
+import '../core/utils.dart';
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,7 +35,7 @@ class _IngRow {
   // For perServing foods the user enters servings; convert to grams so
   // computeRecipeTotals always receives grams.
   double get grams {
-    final qty = double.tryParse(qtyCtrl.text) ?? 0;
+    final qty = parseDecimal(qtyCtrl.text) ?? 0;
     if (food?.unit == 'perServing') {
       return qty * (food?.servingSize ?? 1.0);
     }
@@ -46,13 +49,13 @@ class _IngRow {
 // State
 // ---------------------------------------------------------------------------
 class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
-  final _nameCtrl         = TextEditingController();
-  final _sizeCtrl         = TextEditingController();   // total size (g) — per100g only
+  final _nameCtrl = TextEditingController();
+  final _sizeCtrl = TextEditingController(); // total size (g) — per100g only
   final _instructionsCtrl = TextEditingController();
-  String _unit            = 'perServing';
-  bool   _saving          = false;
+  String _unit = 'perServing';
+  bool _saving = false;
   bool _confirmed = false;
-  final  _rows            = <_IngRow>[_IngRow()];      // at least one row
+  final _rows = <_IngRow>[_IngRow()]; // at least one row
 
   bool get _isEdit => widget.existing != null;
 
@@ -71,7 +74,9 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
     }
     if (existing.components.isNotEmpty) {
       final foods = ref.read(foodListProvider);
-      for (final r in _rows) r.dispose();
+      for (final r in _rows) {
+        r.dispose();
+      }
       _rows.clear();
       for (final ing in existing.components) {
         final row = _IngRow();
@@ -93,12 +98,23 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
     }
   }
 
+  bool _localizedInputs = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_localizedInputs) return;
+    _localizedInputs = true;
+    context.localizeInputs([_sizeCtrl, ..._rows.map((r) => r.qtyCtrl)]);
+  }
+
   @override
   void dispose() {
     _nameCtrl.dispose();
     _sizeCtrl.dispose();
     _instructionsCtrl.dispose();
-    for (final r in _rows) r.dispose();
+    for (final r in _rows) {
+      r.dispose();
+    }
     super.dispose();
   }
 
@@ -112,18 +128,20 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
           .toList(),
       foods: foods,
       unit: _unit,
-      totalSize: double.tryParse(_sizeCtrl.text),
+      totalSize: parseDecimal(_sizeCtrl.text),
     );
   }
 
   // ── Validation ──────────────────────────────────────────────────────────────
   String? get _validationError {
-    if (_nameCtrl.text.trim().isEmpty) return 'Recipe name is required.';
+    if (_nameCtrl.text.trim().isEmpty) return context.l10n.recipeNameIsRequired;
     final hasIngredient = _rows.any((r) => r.food != null && r.grams > 0);
-    if (!hasIngredient) return 'Add at least one ingredient with a quantity.';
+    if (!hasIngredient) {
+      return context.l10n.addAtLeastOneIngredientWithAQuantity;
+    }
     if (_unit == 'per100g') {
-      final size = double.tryParse(_sizeCtrl.text) ?? 0;
-      if (size <= 0) return 'Total size (g) is required for a per-100g recipe.';
+      final size = parseDecimal(_sizeCtrl.text) ?? 0;
+      if (size <= 0) return context.l10n.totalSizeGIsRequiredForAPer100G;
     }
     return null;
   }
@@ -133,8 +151,7 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
     if (_saving) return;
     final err = _validationError;
     if (err != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(err)));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
       return;
     }
     setState(() => _saving = true);
@@ -149,17 +166,15 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
 
     final instructions = _instructionsCtrl.text.trim();
     final data = {
-      'name':         _nameCtrl.text.trim(),
-      'unit':         _unit,
-      'serving_size': _unit == 'per100g'
-          ? double.tryParse(_sizeCtrl.text)
-          : null,
-      'kcal':         double.parse(macros.kcal.toStringAsFixed(1)),
-      'protein':      double.parse(macros.protein.toStringAsFixed(2)),
-      'carbs':        double.parse(macros.carbs.toStringAsFixed(2)),
-      'fat':          double.parse(macros.fat.toStringAsFixed(2)),
-      'category':     'homeRecipe',
-      'components':   components,
+      'name': _nameCtrl.text.trim(),
+      'unit': _unit,
+      'serving_size': _unit == 'per100g' ? parseDecimal(_sizeCtrl.text) : null,
+      'kcal': double.parse(macros.kcal.toStringAsFixed(1)),
+      'protein': double.parse(macros.protein.toStringAsFixed(2)),
+      'carbs': double.parse(macros.carbs.toStringAsFixed(2)),
+      'fat': double.parse(macros.fat.toStringAsFixed(2)),
+      'category': 'homeRecipe',
+      'components': components,
       if (instructions.isNotEmpty) 'instructions': instructions,
     };
 
@@ -170,7 +185,10 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
       final ok = await foods.updateFood(id, data);
       if (!mounted || ModalRoute.of(context)?.isCurrent == false) return;
       saved = ok
-          ? ref.read(foodListProvider).where((food) => food.id == id).firstOrNull
+          ? ref
+              .read(foodListProvider)
+              .where((food) => food.id == id)
+              .firstOrNull
           : null;
     } else {
       saved = await foods.addFood(data);
@@ -180,7 +198,7 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
     if (saved == null) {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to save recipe')),
+        SnackBar(content: Text(context.l10n.failedToSaveRecipe)),
       );
       return;
     }
@@ -234,16 +252,17 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
         // Name
         TextField(
           controller: _nameCtrl,
-          decoration: const InputDecoration(labelText: 'Recipe name *'),
+          decoration: InputDecoration(labelText: context.l10n.recipeName),
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: 14),
 
         // Unit
         SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'perServing', label: Text('Per serving')),
-            ButtonSegment(value: 'per100g',    label: Text('Per 100 g')),
+          segments: [
+            ButtonSegment(
+                value: 'perServing', label: Text(context.l10n.perServing2)),
+            ButtonSegment(value: 'per100g', label: Text(context.l10n.per100G2)),
           ],
           selected: {_unit},
           onSelectionChanged: (v) => setState(() => _unit = v.first),
@@ -255,9 +274,9 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
           TextField(
             controller: _sizeCtrl,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Total recipe size (g) *',
-              helperText: 'Weight of the finished batch',
+            decoration: InputDecoration(
+              labelText: context.l10n.totalRecipeSizeG,
+              helperText: context.l10n.weightOfTheFinishedBatch,
             ),
             onChanged: (_) => setState(() {}),
           ),
@@ -270,7 +289,7 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
           children: [
             Expanded(
               child: Text(
-                atTable ? 'Ingredients' : 'INGREDIENTS',
+                atTable ? context.l10n.ingredients : context.l10n.ingredients2,
                 style: atTable
                     ? AtTable.display(context, 29)
                     : TextStyle(
@@ -283,7 +302,7 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
             ),
             TextButton.icon(
               icon: const Icon(Icons.add, size: 16),
-              label: const Text('Add', style: TextStyle(fontSize: 13)),
+              label: Text(context.l10n.add, style: TextStyle(fontSize: 13)),
               onPressed: () => setState(() => _rows.add(_IngRow())),
             ),
           ],
@@ -292,7 +311,7 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
 
         // Ingredient rows
         ..._rows.asMap().entries.map((e) {
-          final i   = e.key;
+          final i = e.key;
           final row = e.value;
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -313,7 +332,10 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
                       child: Row(children: [
                         Expanded(
                           child: Text(
-                            row.food?.displayName ?? 'Select food…',
+                            (row.food == null
+                                    ? null
+                                    : foodDisplayName(context, row.food!)) ??
+                                context.l10n.selectFood,
                             style: TextStyle(
                                 fontSize: 13,
                                 color: row.food != null
@@ -336,7 +358,9 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
                     keyboardType: TextInputType.number,
                     textAlign: TextAlign.center,
                     decoration: InputDecoration(
-                      labelText: row.food?.unit == 'perServing' ? 'serving' : 'g',
+                      labelText: row.food?.unit == 'perServing'
+                          ? context.l10n.serving
+                          : 'g',
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 8, vertical: 12),
                     ),
@@ -363,7 +387,9 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
 
         // Instructions (optional)
         Text(
-          atTable ? 'Instructions (optional)' : 'INSTRUCTIONS (OPTIONAL)',
+          atTable
+              ? context.l10n.instructionsOptional
+              : context.l10n.instructionsOptional2,
           style: atTable
               ? AtTable.display(context, 27)
               : TextStyle(
@@ -378,8 +404,8 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
           controller: _instructionsCtrl,
           maxLines: 5,
           minLines: 3,
-          decoration: const InputDecoration(
-            hintText: 'E.g. Mix all ingredients, cook on medium heat for 20 min…',
+          decoration: InputDecoration(
+            hintText: context.l10n.eGMixAllIngredientsCookOnMediumHeat,
             alignLabelWithHint: true,
           ),
         ),
@@ -398,8 +424,12 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
           width: double.infinity,
           child: atTable
               ? AtTableCommitButton(
-                  label: _isEdit ? 'Save Changes' : 'Save Recipe',
-                  confirmationLabel: _isEdit ? 'Changes saved' : 'Recipe saved',
+                  label: _isEdit
+                      ? context.l10n.saveChanges
+                      : context.l10n.saveRecipe,
+                  confirmationLabel: _isEdit
+                      ? context.l10n.changesSaved
+                      : context.l10n.recipeSaved,
                   onPressed: _save,
                   saving: _saving,
                   confirmed: _confirmed,
@@ -412,7 +442,9 @@ class _AddRecipeFormState extends ConsumerState<AddRecipeForm> {
                           width: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : Text(_isEdit ? 'Save Changes' : 'Save Recipe'),
+                      : Text(_isEdit
+                          ? context.l10n.saveChanges
+                          : context.l10n.saveRecipe),
                 ),
         ),
         const SizedBox(height: 24),
@@ -432,11 +464,12 @@ class _MacroPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
-    final label = unit == 'per100g' ? 'per 100 g' : 'per serving';
+    final label =
+        unit == 'per100g' ? context.l10n.per100G : context.l10n.perServing;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('Computed macros — $label',
+        Text(context.l10n.computedMacrosValue((label).toString()),
             style: TextStyle(
                 fontSize: 11,
                 color: cs.textMuted,
@@ -445,11 +478,11 @@ class _MacroPreview extends StatelessWidget {
         Row(children: [
           _M('Kcal', macros.kcal, 'kcal', AppColorScheme.of(context).kcalColor),
           const SizedBox(width: 10),
-          _M('Protein', macros.protein, 'g', cs.proteinColor),
+          _M(context.l10n.protein, macros.protein, 'g', cs.proteinColor),
           const SizedBox(width: 10),
-          _M('Carbs', macros.carbs, 'g', cs.carbsColor),
+          _M(context.l10n.carbs, macros.carbs, 'g', cs.carbsColor),
           const SizedBox(width: 10),
-          _M('Fat', macros.fat, 'g', cs.fatColor),
+          _M(context.l10n.fat, macros.fat, 'g', cs.fatColor),
         ]),
       ],
     );
@@ -467,17 +500,17 @@ class _MacroPreview extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(label,
-                style: TextStyle(fontSize: 9, color: color.withValues(alpha: 0.8))),
+                style: TextStyle(
+                    fontSize: 9, color: color.withValues(alpha: 0.8))),
             const SizedBox(height: 2),
             Text(
               val >= 10 ? val.round().toString() : val.toStringAsFixed(1),
               style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: color),
+                  fontSize: 14, fontWeight: FontWeight.w700, color: color),
             ),
             Text(unit,
-                style: TextStyle(fontSize: 9, color: color.withValues(alpha: 0.7))),
+                style: TextStyle(
+                    fontSize: 9, color: color.withValues(alpha: 0.7))),
           ],
         ),
       ),
@@ -514,13 +547,13 @@ class _FoodPickerSheetState extends ConsumerState<_FoodPickerSheet> {
         ? allFoods
         : allFoods
             .where((f) =>
-                f.name.toLowerCase().contains(q) ||
+                foodName(context, f).toLowerCase().contains(q) ||
                 (f.brand?.toLowerCase().contains(q) ?? false))
             .toList();
 
     return Padding(
-      padding: EdgeInsets.only(
-          bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding:
+          EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
       child: DraggableScrollableSheet(
         expand: false,
         initialChildSize: 0.6,
@@ -531,7 +564,8 @@ class _FoodPickerSheetState extends ConsumerState<_FoodPickerSheet> {
             Center(
               child: Container(
                 margin: const EdgeInsets.symmetric(vertical: 10),
-                width: 40, height: 4,
+                width: 40,
+                height: 4,
                 decoration: BoxDecoration(
                   color: cs.border,
                   borderRadius: BorderRadius.circular(2),
@@ -544,7 +578,7 @@ class _FoodPickerSheetState extends ConsumerState<_FoodPickerSheet> {
                 controller: _searchCtrl,
                 autofocus: true,
                 decoration: InputDecoration(
-                  hintText: 'Search foods…',
+                  hintText: context.l10n.searchFoods,
                   prefixIcon: const Icon(Icons.search, size: 20),
                   contentPadding: const EdgeInsets.symmetric(vertical: 10),
                 ),
@@ -554,7 +588,7 @@ class _FoodPickerSheetState extends ConsumerState<_FoodPickerSheet> {
             Expanded(
               child: filtered.isEmpty
                   ? Center(
-                      child: Text('No foods found',
+                      child: Text(context.l10n.noFoodsFound,
                           style: TextStyle(color: cs.textMuted)))
                   : ListView.separated(
                       controller: scrollCtrl,
@@ -564,28 +598,30 @@ class _FoodPickerSheetState extends ConsumerState<_FoodPickerSheet> {
                       itemBuilder: (_, i) {
                         final f = filtered[i];
                         return ListTile(
-                          title: Text(f.displayName,
+                          title: Text(foodDisplayName(context, f),
                               style: const TextStyle(fontSize: 13)),
                           subtitle: Text(
                             f.unit == 'per100g'
-                                ? '${f.kcal.round()} kcal · ${f.protein.round()}g P  /100g'
-                                : '${f.kcal.round()} kcal · ${f.protein.round()}g P  /serving',
-                            style: TextStyle(
-                                fontSize: 11, color: cs.textMuted),
+                                ? context.l10n.valueKcalValuegP100G(
+                                    (f.kcal.round()).toString(),
+                                    (f.protein.round()).toString())
+                                : context.l10n.valueKcalValuegPServing(
+                                    (f.kcal.round()).toString(),
+                                    (f.protein.round()).toString()),
+                            style: TextStyle(fontSize: 11, color: cs.textMuted),
                           ),
                           trailing: f.isRecipe
                               ? Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: cs.carbsColor
-                                        .withValues(alpha: 0.15),
+                                    color:
+                                        cs.carbsColor.withValues(alpha: 0.15),
                                     borderRadius: BorderRadius.circular(6),
                                   ),
-                                  child: Text('Recipe',
+                                  child: Text(context.l10n.recipe,
                                       style: TextStyle(
-                                          fontSize: 9,
-                                          color: cs.carbsColor)),
+                                          fontSize: 9, color: cs.carbsColor)),
                                 )
                               : null,
                           onTap: () => Navigator.of(context).pop(f),

@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -16,9 +17,11 @@ Future<bool> _enabled(String userId) async {
   return prefs.getBool(_preference(userId)) ?? false;
 }
 
-Future<bool> _nativeCheck(String method) async {
+Future<bool> _nativeCheck(AppLocalizations l10n, String method) async {
   try {
-    return await _channel.invokeMethod<bool>(method) ?? false;
+    return await _channel.invokeMethod<bool>(
+            method, {'title': l10n.unlockTable, 'cancel': l10n.cancel}) ??
+        false;
   } on PlatformException {
     return false;
   } on MissingPluginException {
@@ -40,21 +43,22 @@ class _BiometricSettingState extends State<BiometricSetting> {
   bool _busy = false;
 
   Future<void> _change(bool enabled) async {
+    final l10n = context.l10n;
     setState(() => _busy = true);
     try {
-      if (enabled && !await _nativeCheck('available')) {
-        _message('Set up a supported fingerprint or face unlock in Android settings.');
+      if (enabled && !await _nativeCheck(l10n, 'available')) {
+        _message(l10n.setUpASupportedFingerprintOrFaceUnlockIn);
         return;
       }
-      if (!await _nativeCheck('authenticate') || !mounted) return;
+      if (!await _nativeCheck(l10n, 'authenticate') || !mounted) return;
       final prefs = await SharedPreferences.getInstance();
       if (!await prefs.setBool(_preference(widget.userId), enabled)) {
-        _message('Could not save your security setting.');
+        _message(l10n.couldNotSaveYourSecuritySetting);
         return;
       }
       if (mounted) setState(() => _value = enabled);
     } catch (_) {
-      _message('Could not save your security setting.');
+      _message(l10n.couldNotSaveYourSecuritySetting);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -62,7 +66,8 @@ class _BiometricSettingState extends State<BiometricSetting> {
 
   void _message(String message) {
     if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
     }
   }
 
@@ -71,10 +76,10 @@ class _BiometricSettingState extends State<BiometricSetting> {
         future: _initial,
         builder: (context, snapshot) => SwitchListTile(
           secondary: const Icon(Icons.fingerprint),
-          title: const Text('Unlock with biometrics'),
+          title: Text(context.l10n.unlockWithBiometrics),
           subtitle: Text(snapshot.hasError
-              ? 'Security setting unavailable.'
-              : 'Require biometrics when À Table starts on this device.'),
+              ? context.l10n.securitySettingUnavailable
+              : context.l10n.requireBiometricsWhenTableStartsOnThisDevice),
           value: _value ?? snapshot.data ?? false,
           onChanged: snapshot.hasData && !_busy ? _change : null,
         ),
@@ -129,7 +134,7 @@ class _BiometricLockState extends State<BiometricLock> {
       if (mounted) {
         setState(() {
           _checking = false;
-          _message = 'Could not read the security setting. Sign in again to continue.';
+          _message = context.l10n.couldNotReadTheSecuritySettingSignInAgain;
         });
       }
     }
@@ -137,12 +142,12 @@ class _BiometricLockState extends State<BiometricLock> {
 
   Future<void> _unlock() async {
     setState(() => _busy = true);
-    final success = await _nativeCheck('authenticate');
+    final success = await _nativeCheck(context.l10n, 'authenticate');
     if (!mounted) return;
     setState(() {
       _busy = false;
       _unlocked = success;
-      _message = success ? null : 'Try again, or sign out and sign in with your password.';
+      _message = success ? null : context.l10n.tryAgainOrSignOutAndSignInWith;
     });
     if (success) widget.onUnlocked();
   }
@@ -157,7 +162,7 @@ class _BiometricLockState extends State<BiometricLock> {
       await prefs.remove(key);
     } catch (_) {
       if (mounted) {
-        setState(() => _message = 'Could not sign out. Please try again.');
+        setState(() => _message = context.l10n.couldNotSignOutPleaseTryAgain);
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -179,7 +184,8 @@ class _BiometricLockState extends State<BiometricLock> {
                   children: [
                     const Icon(Icons.fingerprint, size: 44),
                     const SizedBox(height: 12),
-                    Text('Unlock À Table', style: AtTable.display(context, 42)),
+                    Text(context.l10n.unlockTable,
+                        style: AtTable.display(context, 42)),
                     if (_checking)
                       const Center(child: CircularProgressIndicator())
                     else ...[
@@ -188,11 +194,11 @@ class _BiometricLockState extends State<BiometricLock> {
                       const SizedBox(height: 16),
                       FilledButton(
                         onPressed: _busy ? null : _unlock,
-                        child: const Text('Unlock with biometrics'),
+                        child: Text(context.l10n.unlockWithBiometrics),
                       ),
                       TextButton(
                         onPressed: _busy ? null : _signOut,
-                        child: const Text('Sign out and sign in again'),
+                        child: Text(context.l10n.signOutAndSignInAgain),
                       ),
                     ],
                   ],

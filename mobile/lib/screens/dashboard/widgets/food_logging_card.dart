@@ -1,3 +1,4 @@
+import '../../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -11,10 +12,10 @@ import '../../../widgets/at_table_meal_mark.dart';
 
 const _mealIcons = {
   'breakfast': '🌅',
-  'lunch'    : '☀️',
-  'dinner'   : '🌙',
-  'snack'    : '🍎',
-  'other'    : '🍽️',
+  'lunch': '☀️',
+  'dinner': '🌙',
+  'snack': '🍎',
+  'other': '🍽️',
 };
 
 /// Average macro intake per meal slot over a selectable rolling period.
@@ -27,18 +28,17 @@ class FoodLoggingCard extends ConsumerStatefulWidget {
 
 class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
   String _period = '1W';
-  String _macro  = 'kcal';
+  String _macro = 'kcal';
 
   // Cache the last successfully computed averages so we can crossfade
   // instead of showing a spinner while a new period loads.
   Map<String, double>? _lastAvgs;
   double _lastMaxVal = 1;
-  double _lastTotal  = 0;
+  double _lastTotal = 0;
 
-  static const _periods      = ['1W', '1M', '3M', '1Y'];
-  static const _macros       = ['kcal', 'protein', 'carbs', 'fat'];
-  static const _macroLabels  = ['Cal', 'Pro', 'Carb', 'Fat'];
-
+  static const _periods = ['1W', '1M', '3M', '1Y'];
+  static const _macros = ['kcal', 'protein', 'carbs', 'fat'];
+  static const _macroLabels = ['Cal', 'Pro', 'Carb', 'Fat'];
 
   String _startDate() {
     final days = switch (_period) {
@@ -46,7 +46,7 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
       '1M' => 30,
       '3M' => 91,
       '1Y' => 365,
-      _    => 30,
+      _ => 30,
     };
     final start = DateTime.now().subtract(Duration(days: days));
     return '${start.year.toString().padLeft(4, '0')}'
@@ -56,9 +56,9 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
 
   double _macroValue(MacroValues m) => switch (_macro) {
         'protein' => m.protein,
-        'carbs'   => m.carbs,
-        'fat'     => m.fat,
-        _         => m.kcal,
+        'carbs' => m.carbs,
+        'fat' => m.fat,
+        _ => m.kcal,
       };
 
   Color _colorFor(BuildContext context) =>
@@ -78,11 +78,11 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
       m[e.meal] = (m[e.meal] ?? 0) + _macroValue(e.macros);
     }
     // Sum across days, count days logged per meal slot
-    final sums   = <String, double>{};
+    final sums = <String, double>{};
     final counts = <String, int>{};
     for (final dayMap in dayMeal.values) {
       for (final kv in dayMap.entries) {
-        sums[kv.key]   = (sums[kv.key]   ?? 0) + kv.value;
+        sums[kv.key] = (sums[kv.key] ?? 0) + kv.value;
         counts[kv.key] = (counts[kv.key] ?? 0) + 1;
       }
     }
@@ -119,7 +119,8 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
           margin: const EdgeInsets.only(left: 4),
           padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
           decoration: BoxDecoration(
-            color: selected ? color.withValues(alpha: 0.15) : Colors.transparent,
+            color:
+                selected ? color.withValues(alpha: 0.15) : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: selected ? color : cs.border),
           ),
@@ -136,11 +137,11 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
   Widget _buildAtTable(BuildContext context, AsyncValue<List<Entry>> entries) {
     final cs = AppColorScheme.of(context);
     final accent = _colorFor(context);
-    const filters = {
-      'kcal': 'Calories',
-      'protein': 'Protein',
-      'carbs': 'Carbs',
-      'fat': 'Fat',
+    final filters = {
+      'kcal': context.l10n.calories,
+      'protein': context.l10n.protein,
+      'carbs': context.l10n.carbs,
+      'fat': context.l10n.fat,
     };
     return Card(
       elevation: 0,
@@ -150,10 +151,10 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Avg per Meal', style: AtTable.display(context, 32)),
+            Text(context.l10n.avgPerMeal, style: AtTable.display(context, 32)),
             const SizedBox(height: 4),
             Text(
-              'Averages for meals you logged',
+              context.l10n.averagesForMealsYouLogged,
               style: TextStyle(color: cs.textMuted, fontSize: 12),
             ),
             const SizedBox(height: 10),
@@ -164,7 +165,12 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
                 for (final period in _periods)
                   _atTableChip(
                     context,
-                    label: period,
+                    label: switch (period) {
+                      '1W' => context.l10n.periodWeek,
+                      '1M' => context.l10n.periodMonth,
+                      '3M' => context.l10n.periodQuarter,
+                      _ => context.l10n.periodYear
+                    },
                     selected: period == _period,
                     color: cs.textPrimary,
                     onSelected: () => setState(() => _period = period),
@@ -194,7 +200,7 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
               error: (_, __) => TextButton(
                 onPressed: () =>
                     ref.invalidate(entriesInRangeProvider(_startDate())),
-                child: const Text('Could not load meals. Retry'),
+                child: Text(context.l10n.couldNotLoadMealsRetry),
               ),
               data: (items) {
                 final averages = _computeAvg(items);
@@ -202,7 +208,7 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
                   return Padding(
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     child: Text(
-                      'No meals logged in this period',
+                      context.l10n.noMealsLoggedInThisPeriod,
                       style: TextStyle(color: cs.textMuted),
                     ),
                   );
@@ -235,7 +241,7 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
                             ).copyWith(color: accent),
                           ),
                           Text(
-                            'Daily average',
+                            context.l10n.dailyAverage,
                             style: TextStyle(color: cs.textMuted),
                           ),
                         ],
@@ -258,7 +264,8 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
-                                    mealLabels[meal.key] ?? meal.key,
+                                    localizedMealLabels(context)[meal.key] ??
+                                        meal.key,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w600,
                                       fontSize: 12,
@@ -303,7 +310,7 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
   }
 
   String _formatValue(double value) =>
-      '${value >= 10 ? AtTable.number(value) : value.toStringAsFixed(1)} $_unit';
+      '${value >= 10 ? context.number(value) : context.formatNumber(value, decimals: 1, trimZeros: false)} $_unit';
 
   Widget _atTableChip(
     BuildContext context, {
@@ -344,11 +351,17 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
             // Title + period chips
             Row(
               children: [
-                const Text('Avg per Meal',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                Text(context.l10n.avgPerMeal,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 14)),
                 const Spacer(),
                 ..._periods.map((p) => _chip(
-                      label: p,
+                      label: switch (p) {
+                        '1W' => context.l10n.periodWeek,
+                        '1M' => context.l10n.periodMonth,
+                        '3M' => context.l10n.periodQuarter,
+                        _ => context.l10n.periodYear
+                      },
                       selected: p == _period,
                       color: periodColor,
                       onTap: () => setState(() => _period = p),
@@ -361,14 +374,14 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
                 Expanded(
-                  child: Text('Average intake per meal slot',
+                  child: Text(context.l10n.averageIntakePerMealSlot,
                       style: TextStyle(
                           fontSize: 10,
                           color: cs.textMuted,
                           fontStyle: FontStyle.italic)),
                 ),
                 ..._macros.asMap().entries.map((e) => _chip(
-                      label: _macroLabels[e.key],
+                      label: localizedLabel(context, _macroLabels[e.key]),
                       selected: e.value == _macro,
                       color: cs.macroColor(_macros[e.key]),
                       onTap: () => setState(() => _macro = e.value),
@@ -383,9 +396,9 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
               entriesAsync.whenData((entries) {
                 final avgs = _computeAvg(entries);
                 if (avgs.isNotEmpty) {
-                  _lastAvgs   = avgs;
+                  _lastAvgs = avgs;
                   _lastMaxVal = avgs.values.reduce((a, b) => a > b ? a : b);
-                  _lastTotal  = _computeDailyAvg(entries);
+                  _lastTotal = _computeDailyAvg(entries);
                 }
               });
 
@@ -408,7 +421,7 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   child: Center(
                     child: Text(
-                      'No meals logged in this period',
+                      context.l10n.noMealsLoggedInThisPeriod,
                       style: TextStyle(
                           fontSize: 12,
                           color: cs.textMuted,
@@ -419,15 +432,15 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
               }
 
               if (entriesAsync.hasError) {
-                return Text('Failed to load',
+                return Text(context.l10n.failedToLoad,
                     style: TextStyle(color: cs.textMuted));
               }
 
-              final maxVal   = _lastMaxVal;
-              final total    = _lastTotal;
+              final maxVal = _lastMaxVal;
+              final total = _lastTotal;
               final totalStr = total >= 10
                   ? '${total.round()} $_unit'
-                  : '${total.toStringAsFixed(1)} $_unit';
+                  : '${context.formatNumber(total, decimals: 1, trimZeros: false)} $_unit';
 
               // Key forces TweenAnimationBuilder to restart from 0 whenever
               // the period or macro changes.
@@ -449,7 +462,7 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
                             : 0.0;
                         final valStr = e.value >= 10
                             ? '${e.value.round()} $_unit'
-                            : '${e.value.toStringAsFixed(1)} $_unit';
+                            : '${context.formatNumber(e.value, decimals: 1, trimZeros: false)} $_unit';
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 10),
                           child: Column(
@@ -459,7 +472,9 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
                                     style: const TextStyle(fontSize: 13)),
                                 const SizedBox(width: 7),
                                 Expanded(
-                                  child: Text(mealLabels[e.key] ?? e.key,
+                                  child: Text(
+                                      localizedMealLabels(context)[e.key] ??
+                                          e.key,
                                       style: const TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w500)),
@@ -491,9 +506,9 @@ class _FoodLoggingCardState extends ConsumerState<FoodLoggingCard> {
                             style: TextStyle(
                                 fontSize: 13, fontWeight: FontWeight.w700)),
                         const SizedBox(width: 7),
-                        const Expanded(
-                          child: Text('Daily avg',
-                              style: TextStyle(
+                        Expanded(
+                          child: Text(context.l10n.dailyAvg,
+                              style: const TextStyle(
                                   fontSize: 12, fontWeight: FontWeight.w700)),
                         ),
                         Text(totalStr,

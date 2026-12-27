@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -15,7 +16,7 @@ const _scopes = {
 void showAgentConnectionsSheet(BuildContext context, {required bool atTable}) {
   showProfileDrawer(
     context,
-    title: 'AI Connections',
+    title: context.l10n.aiConnections2,
     atTable: atTable,
     builder: (_) => const _AgentConnectionsSheet(),
   );
@@ -41,50 +42,51 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
   void _reload() => setState(() => _connections = _load());
 
   Future<void> _add() async {
-    final request =
-        await showDialog<
-          ({String label, List<String> scopes, bool untilRevoked})
-        >(context: context, builder: (_) => const _AgentConsentDialog());
+    final request = await showDialog<
+        ({
+          String label,
+          List<String> scopes,
+          bool untilRevoked
+        })>(context: context, builder: (_) => const _AgentConsentDialog());
     if (!mounted || request == null) return;
     setState(() => _busy = true);
     try {
-      final result =
-          await _client.rpc(
-                'macrotracker_agent_create',
-                params: {
-                  'p_label': request.label,
-                  'p_scopes': request.scopes,
-                  'p_valid_days': request.untilRevoked ? 0 : 30,
-                },
-              )
-              as Map<String, dynamic>;
+      final result = await _client.rpc(
+        'macrotracker_agent_create',
+        params: {
+          'p_label': request.label,
+          'p_scopes': request.scopes,
+          'p_valid_days': request.untilRevoked ? 0 : 30,
+        },
+      ) as Map<String, dynamic>;
       if (!mounted) return;
       final token = result['token'] as String;
       await showDialog<void>(
         context: context,
         builder: (dialog) => AlertDialog(
-          title: const Text('Connection token'),
+          title: Text(context.l10n.connectionToken),
           content: Text(
-            'Copy this one-time token to the agent’s secure credential prompt. '
-            '${request.untilRevoked ? 'It stays active until you revoke it.' : 'It expires after 30 days. You can revoke it at any time.'}',
+            context.l10n.agentTokenInstructions(request.untilRevoked
+                ? context.l10n.itStaysActiveUntilYouRevokeIt
+                : context.l10n.itExpiresAfter30DaysYouCanRevokeIt),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialog),
-              child: const Text('Done'),
+              child: Text(context.l10n.done),
             ),
             FilledButton(
               onPressed: () async {
                 await Clipboard.setData(ClipboardData(text: token));
                 if (dialog.mounted) Navigator.pop(dialog);
               },
-              child: const Text('Copy token'),
+              child: Text(context.l10n.copyToken),
             ),
           ],
         ),
       );
     } catch (_) {
-      if (mounted) _showMessage('Could not create this connection');
+      if (mounted) _showMessage(context.l10n.couldNotCreateThisConnection);
     } finally {
       if (mounted) {
         setState(() {
@@ -96,16 +98,14 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
   }
 
   Future<void> _edit(String id, String label, List<String> current) async {
-    final request =
-        await showDialog<
-          ({String label, List<String> scopes, bool untilRevoked})
-        >(
-          context: context,
-          builder: (_) => _AgentConsentDialog(
-            existingLabel: label,
-            existingScopes: current,
-          ),
-        );
+    final request = await showDialog<
+        ({String label, List<String> scopes, bool untilRevoked})>(
+      context: context,
+      builder: (_) => _AgentConsentDialog(
+        existingLabel: label,
+        existingScopes: current,
+      ),
+    );
     if (!mounted || request == null) return;
     setState(() => _busy = true);
     try {
@@ -119,14 +119,14 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
       );
       if (!mounted) return;
       if (changed) {
-        _showMessage('Permissions updated. The same token still works.');
+        _showMessage(context.l10n.permissionsUpdatedTheSameTokenStillWorks);
       } else {
         _showMessage(
-          'This connection has changed or expired. Review it again.',
+          context.l10n.thisConnectionHasChangedOrExpiredReviewItAgain,
         );
       }
     } catch (_) {
-      if (mounted) _showMessage('Could not update this connection');
+      if (mounted) _showMessage(context.l10n.couldNotUpdateThisConnection);
     } finally {
       if (mounted) {
         setState(() {
@@ -162,11 +162,11 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
       if (!mounted) return;
       _showMessage(
         changed
-            ? 'Expiration updated. The same token still works.'
-            : 'This connection has changed or expired. Review it again.',
+            ? context.l10n.expirationUpdatedTheSameTokenStillWorks
+            : context.l10n.thisConnectionHasChangedOrExpiredReviewItAgain,
       );
     } catch (_) {
-      if (mounted) _showMessage('Could not update the expiration');
+      if (mounted) _showMessage(context.l10n.couldNotUpdateTheExpiration);
     } finally {
       if (mounted) {
         setState(() {
@@ -181,18 +181,18 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Revoke $label?'),
-        content: const Text(
-          'This connection will lose access to future reads.',
+        title: Text(context.l10n.revokeValue((label).toString())),
+        content: Text(
+          context.l10n.thisConnectionWillLoseAccessToFutureReads,
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialog, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialog, true),
-            child: const Text('Revoke access'),
+            child: Text(context.l10n.revokeAccess),
           ),
         ],
       ),
@@ -202,7 +202,7 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
     try {
       await _client.rpc('macrotracker_agent_revoke', params: {'p_id': id});
     } catch (_) {
-      if (mounted) _showMessage('Could not revoke this connection');
+      if (mounted) _showMessage(context.l10n.couldNotRevokeThisConnection);
     } finally {
       if (mounted) {
         setState(() {
@@ -214,16 +214,16 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
   }
 
   void _showMessage(String message) => ScaffoldMessenger.of(
-    context,
-  ).showSnackBar(SnackBar(content: Text(message)));
+        context,
+      ).showSnackBar(SnackBar(content: Text(message)));
 
   @override
   Widget build(BuildContext context) => ListView(
         shrinkWrap: true,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
         children: [
-          const Text(
-            'Give a named AI agent read-only access to the data you select.',
+          Text(
+            context.l10n.giveANamedAiAgentReadOnlyAccessTo,
           ),
           const SizedBox(height: 12),
           FutureBuilder(
@@ -235,21 +235,21 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
               if (snapshot.hasError) {
                 return TextButton(
                   onPressed: _reload,
-                  child: const Text('AI access is unavailable. Retry'),
+                  child: Text(context.l10n.aiAccessIsUnavailableRetry),
                 );
               }
               final connections = snapshot.data!;
               return Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (connections.isEmpty) const Text('No connections yet.'),
+                  if (connections.isEmpty) Text(context.l10n.noConnectionsYet),
                   for (final connection in connections)
                     _connectionCard(connection),
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: _busy ? null : _add,
                     icon: const Icon(Icons.add),
-                    label: const Text('New connection'),
+                    label: Text(context.l10n.newConnection),
                   ),
                 ],
               );
@@ -266,15 +266,19 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
     final revoked = connection['revoked_at'] != null;
     final expired = expiry != null && !expiry.isAfter(DateTime.now());
     final status = revoked
-        ? 'Revoked'
+        ? context.l10n.revoked
         : expired
-        ? 'Expired'
-        : expiry == null
-        ? 'Until revoked'
-        : 'Expires ${DateFormat.yMMMd().format(expiry)}';
+            ? context.l10n.expired
+            : expiry == null
+                ? context.l10n.untilRevoked
+                : context.l10n.expiresValue(
+                    (DateFormat.yMMMd(context.l10n.localeName).format(expiry))
+                        .toString());
     final currentScopes = (connection['scopes'] as List).cast<String>();
     final labels = currentScopes
-        .map((scope) => _scopes[scope])
+        .map((scope) => (_scopes[scope] == null
+            ? null
+            : localizedLabel(context, _scopes[scope]!)))
         .whereType<String>()
         .join(', ');
     return Card(
@@ -284,7 +288,7 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
         trailing: revoked || expired
             ? null
             : PopupMenuButton<_ConnectionAction>(
-                tooltip: 'Manage $label',
+                tooltip: context.l10n.manageValue((label).toString()),
                 enabled: !_busy,
                 onSelected: (action) {
                   final id = connection['id'] as String;
@@ -297,18 +301,18 @@ class _AgentConnectionsSheetState extends State<_AgentConnectionsSheet> {
                       _revoke(id, label);
                   }
                 },
-                itemBuilder: (_) => const [
+                itemBuilder: (_) => [
                   PopupMenuItem(
                     value: _ConnectionAction.edit,
-                    child: Text('Edit permissions'),
+                    child: Text(context.l10n.editPermissions),
                   ),
                   PopupMenuItem(
                     value: _ConnectionAction.expiry,
-                    child: Text('Change expiration'),
+                    child: Text(context.l10n.changeExpiration),
                   ),
                   PopupMenuItem(
                     value: _ConnectionAction.revoke,
-                    child: Text('Revoke access'),
+                    child: Text(context.l10n.revokeAccess),
                   ),
                 ],
               ),
@@ -353,72 +357,74 @@ class _AgentConsentDialogState extends State<_AgentConsentDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(
-      _editing
-          ? 'Edit access for ${widget.existingLabel}'
-          : 'Allow read access',
-    ),
-    scrollable: true,
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const Text(
-          'The agent can receive the selected data, including history. '
-          'Its own privacy settings apply to data it has already read.',
+        title: Text(
+          _editing
+              ? context.l10n
+                  .editAccessForValue((widget.existingLabel).toString())
+              : context.l10n.allowReadAccess,
         ),
-        const SizedBox(height: 10),
-        if (!_editing)
-          TextField(
-            controller: _name,
-            maxLength: 80,
-            onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'Agent name'),
+        scrollable: true,
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              context.l10n.agentPrivacyNotice,
+            ),
+            const SizedBox(height: 10),
+            if (!_editing)
+              TextField(
+                controller: _name,
+                maxLength: 80,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(labelText: context.l10n.agentName),
+              ),
+            for (final scope in _scopes.entries)
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(localizedLabel(context, scope.value)),
+                value: _selected.contains(scope.key),
+                onChanged: (value) => setState(() {
+                  if (value == true) {
+                    _selected.add(scope.key);
+                  } else {
+                    _selected.remove(scope.key);
+                  }
+                }),
+              ),
+            if (!_editing)
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(context.l10n.untilRevoked),
+                subtitle: Text(context.l10n.offTokenExpiresAfter30Days),
+                value: _untilRevoked,
+                onChanged: (value) => setState(() => _untilRevoked = value),
+              ),
+            if (_addsAccess)
+              Text(
+                context.l10n.savingLetsThisAgentReadTheNewlySelectedData,
+              ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.cancel),
           ),
-        for (final scope in _scopes.entries)
-          CheckboxListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(scope.value),
-            value: _selected.contains(scope.key),
-            onChanged: (value) => setState(() {
-              if (value == true) {
-                _selected.add(scope.key);
-              } else {
-                _selected.remove(scope.key);
-              }
-            }),
+          FilledButton(
+            onPressed:
+                _name.text.trim().isEmpty || _selected.isEmpty || !_hasChanges
+                    ? null
+                    : () => Navigator.pop(context, (
+                          label: _name.text.trim(),
+                          scopes: _selected.toList(),
+                          untilRevoked: _untilRevoked,
+                        )),
+            child: Text(_editing
+                ? context.l10n.savePermissions
+                : context.l10n.createReadOnlyToken),
           ),
-        if (!_editing)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Until revoked'),
-            subtitle: const Text('Off: token expires after 30 days'),
-            value: _untilRevoked,
-            onChanged: (value) => setState(() => _untilRevoked = value),
-          ),
-        if (_addsAccess)
-          const Text(
-            'Saving lets this agent read the newly selected data immediately.',
-          ),
-      ],
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed:
-            _name.text.trim().isEmpty || _selected.isEmpty || !_hasChanges
-            ? null
-            : () => Navigator.pop(context, (
-                label: _name.text.trim(),
-                scopes: _selected.toList(),
-                untilRevoked: _untilRevoked,
-              )),
-        child: Text(_editing ? 'Save permissions' : 'Create read-only token'),
-      ),
-    ],
-  );
+        ],
+      );
 }
 
 class _ConnectionExpiryDialog extends StatefulWidget {
@@ -440,29 +446,29 @@ class _ConnectionExpiryDialogState extends State<_ConnectionExpiryDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text('Expiration for ${widget.label}'),
-    content: SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      title: const Text('Until revoked'),
-      subtitle: Text(
-        _untilRevoked
-            ? 'The current token will stay active until you revoke it.'
-            : 'Saving sets the token to expire 30 days from today.',
-      ),
-      value: _untilRevoked,
-      onChanged: (value) => setState(() => _untilRevoked = value),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Cancel'),
-      ),
-      FilledButton(
-        onPressed: _untilRevoked == widget.untilRevoked
-            ? null
-            : () => Navigator.pop(context, _untilRevoked),
-        child: const Text('Save expiration'),
-      ),
-    ],
-  );
+        title: Text(context.l10n.expirationForValue((widget.label).toString())),
+        content: SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: Text(context.l10n.untilRevoked),
+          subtitle: Text(
+            _untilRevoked
+                ? context.l10n.theCurrentTokenWillStayActiveUntilYouRevoke
+                : context.l10n.savingSetsTheTokenToExpire30DaysFrom,
+          ),
+          value: _untilRevoked,
+          onChanged: (value) => setState(() => _untilRevoked = value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: _untilRevoked == widget.untilRevoked
+                ? null
+                : () => Navigator.pop(context, _untilRevoked),
+            child: Text(context.l10n.saveExpiration),
+          ),
+        ],
+      );
 }

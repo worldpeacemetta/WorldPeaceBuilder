@@ -85,7 +85,8 @@ class UpdateDialog extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('À Table ${release.version} · Build ${release.code}',
+            Text(
+                'À Table ${release.version} · ${french ? 'Compilation' : 'Build'} ${release.code}',
                 style: theme.textTheme.titleMedium),
             const SizedBox(height: 12),
             Text(french ? release.fr : release.en),
@@ -175,30 +176,30 @@ class _InstalledReleaseNotesTileState
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Release>(
-    future: _notes,
-    builder: (context, snapshot) {
-      final release = snapshot.data;
-      final french = widget.french;
-      return ListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 20),
-        subtitle: Text(
-          release != null
-              ? '${release.version} · ${french ? "Version" : "Build"} ${release.code}\n'
-                    '${french ? release.fr : release.en}'
-              : snapshot.hasError
-              ? (french
-                    ? 'Notes indisponibles. Touchez pour réessayer.'
-                    : 'Release notes unavailable. Tap to retry.')
-              : (french
-                    ? 'Chargement des notes de version…'
-                    : 'Loading release notes…'),
-        ),
-        onTap: snapshot.hasError
-            ? () => setState(() {
-                _notes = AndroidUpdates().installedReleaseNotes();
-              })
-            : null,
+        future: _notes,
+        builder: (context, snapshot) {
+          final release = snapshot.data;
+          final french = widget.french;
+          return ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 20),
+            subtitle: Text(
+              release != null
+                  ? '${release.version} · ${french ? "Version" : "Build"} ${release.code}\n'
+                      '${french ? release.fr : release.en}'
+                  : snapshot.hasError
+                      ? (french
+                          ? 'Notes indisponibles. Touchez pour réessayer.'
+                          : 'Release notes unavailable. Tap to retry.')
+                      : (french
+                          ? 'Chargement des notes de version…'
+                          : 'Loading release notes…'),
+            ),
+            onTap: snapshot.hasError
+                ? () => setState(() {
+                      _notes = AndroidUpdates().installedReleaseNotes();
+                    })
+                : null,
+          );
+        },
       );
-    },
-  );
 }

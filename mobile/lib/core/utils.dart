@@ -47,3 +47,13 @@ List<String> weekDates(String anyDate) {
     return DateFormat('yyyy-MM-dd').format(d);
   });
 }
+
+/// Accept French or English decimal input without changing stored numeric values.
+double? parseDecimal(String input) {
+  final normalized = input
+      .trim()
+      .replaceAll(RegExp(r'[\s\u00a0\u202f]'), '')
+      .replaceAll(',', '.');
+  final value = double.tryParse(normalized);
+  return value != null && value.isFinite ? value : null;
+}

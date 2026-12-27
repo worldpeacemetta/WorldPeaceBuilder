@@ -1,9 +1,10 @@
+import '../l10n/food_localization.dart';
+import '../l10n/localization.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../core/utils.dart';
 import '../models/entry.dart';
 import '../models/food.dart';
 import '../providers/settings_provider.dart';
@@ -21,25 +22,25 @@ const _macros = [
 ];
 
 double _actual(MacroValues values, int index) => switch (index) {
-  0 => values.kcal,
-  1 => values.protein,
-  2 => values.carbs,
-  _ => values.fat,
-};
+      0 => values.kcal,
+      1 => values.protein,
+      2 => values.carbs,
+      _ => values.fat,
+    };
 
 double _goal(MacroGoals goals, int index) => switch (index) {
-  0 => goals.kcal,
-  1 => goals.protein,
-  2 => goals.carbs,
-  _ => goals.fat,
-};
+      0 => goals.kcal,
+      1 => goals.protein,
+      2 => goals.carbs,
+      _ => goals.fat,
+    };
 
 int _goalsMet(DayReport day) => [
-  day.hitKcal,
-  day.hitProtein,
-  day.hitCarbs,
-  day.hitFat,
-].where((hit) => hit).length;
+      day.hitKcal,
+      day.hitProtein,
+      day.hitCarbs,
+      day.hitFat,
+    ].where((hit) => hit).length;
 
 class AtTableWeeklyReview extends StatefulWidget {
   const AtTableWeeklyReview({
@@ -106,9 +107,9 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                     child: Row(
                       children: [
                         for (final (index, label) in [
-                          'Overview',
-                          'Trends',
-                          'Meals',
+                          context.l10n.overview,
+                          context.l10n.trends,
+                          context.l10n.meals,
                         ].indexed) ...[
                           if (index != 0) const SizedBox(width: 5),
                           Expanded(
@@ -159,12 +160,12 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
               children: [
                 Expanded(
                   child: Text(
-                    'Weekly Review',
+                    context.l10n.weeklyReview2,
                     style: AtTable.display(context, 44).copyWith(color: cream),
                   ),
                 ),
                 IconButton(
-                  tooltip: 'Close weekly review',
+                  tooltip: context.l10n.closeWeeklyReview,
                   color: cream,
                   onPressed: () => Navigator.pop(context),
                   icon: const Icon(Icons.close, size: 20),
@@ -172,7 +173,7 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
               ],
             ),
             Text(
-              weekRangeLabel(report.weekStart),
+              context.weekRange(report.weekStart),
               style: const TextStyle(color: muted),
             ),
             const Divider(height: 17, color: Color(0x80F2D3BD)),
@@ -181,16 +182,16 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
               runSpacing: 8,
               children: [
                 for (final (amount, unit, label) in [
-                  ('${report.daysLogged}/7', '', 'Days logged'),
+                  ('${report.daysLogged}/7', '', context.l10n.daysLogged),
                   (
-                    AtTable.number(report.avgActual.kcal),
+                    context.number(report.avgActual.kcal),
                     'kcal',
-                    'Avg calories',
+                    context.l10n.avgCalories,
                   ),
                   (
-                    AtTable.number(report.avgActual.protein),
+                    context.number(report.avgActual.protein),
                     'g',
-                    'Avg protein',
+                    context.l10n.avgProtein,
                   ),
                 ])
                   Column(
@@ -221,22 +222,24 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
     final day = report.days[_day];
     final perfect = report.days.where((day) => day.hitAll).length;
     final highlights = [
-      if (perfect == 1) '1 day with all four goals met',
-      if (perfect > 1) '$perfect days with all four goals met',
-      if (report.allDaysLogged) 'Full week logged',
+      if (perfect == 1) context.l10n.message1DayWithAllFourGoalsMet,
+      if (perfect > 1)
+        context.l10n.valueDaysWithAllFourGoalsMet((perfect).toString()),
+      if (report.allDaysLogged) context.l10n.fullWeekLogged2,
       if (!report.allDaysLogged && report.daysLogged >= 5)
-        '${report.daysLogged} days logged this week',
-      if (report.proteinEveryLoggedDay) 'Protein goal met on every logged day',
+        context.l10n.valueDaysLoggedThisWeek((report.daysLogged).toString()),
+      if (report.proteinEveryLoggedDay)
+        context.l10n.proteinGoalMetOnEveryLoggedDay,
     ];
     return [
       SectionCard(
-        title: 'Day by day',
+        title: context.l10n.dayByDay,
         atTable: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Goals met on each logged day',
+              context.l10n.goalsMetOnEachLoggedDay,
               style: TextStyle(color: cs.textMuted, fontSize: 11),
             ),
             const SizedBox(height: 8),
@@ -261,9 +264,9 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                     children: [
                       Expanded(
                         child: Text(
-                          DateFormat(
-                            'EEEE, MMM d',
-                          ).format(DateTime.parse(day.date)),
+                          context
+                              .dateFormat('EEEE, MMM d')
+                              .format(DateTime.parse(day.date)),
                           style: AtTable.display(context, 23),
                         ),
                       ),
@@ -283,7 +286,8 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            '${_goalsMet(day)}/4 goals met',
+                            context.l10n
+                                .value4GoalsMet((_goalsMet(day)).toString()),
                             style: TextStyle(
                               color: cs.proteinColor,
                               fontSize: 10,
@@ -297,14 +301,13 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                   const SizedBox(height: 6),
                   if (day.logged) ...[
                     Text(
-                      day.modeLabel,
+                      localizedLabel(context, day.modeLabel),
                       style: TextStyle(color: cs.textMuted, fontSize: 11),
                     ),
                     const SizedBox(height: 5),
                     LayoutBuilder(
                       builder: (context, constraints) {
-                        final columns =
-                            constraints.maxWidth / 4 >= 64 &&
+                        final columns = constraints.maxWidth / 4 >= 64 &&
                                 MediaQuery.textScalerOf(context).scale(12) <= 16
                             ? 4
                             : 2;
@@ -318,7 +321,7 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     _ReviewAmount(
-                                      amount: AtTable.number(
+                                      amount: context.number(
                                         _actual(day.totals, i),
                                       ),
                                       unit: macro.unit,
@@ -326,7 +329,7 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                                       color: cs.macroColor(macro.key),
                                     ),
                                     Text(
-                                      macro.label,
+                                      localizedLabel(context, macro.label),
                                       style: TextStyle(
                                         fontSize: 11,
                                         color: cs.textMuted,
@@ -334,8 +337,10 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                                     ),
                                     Text(
                                       _goal(day.goals, i) > 0
-                                          ? '${AtTable.number(_goal(day.goals, i))} goal'
-                                          : 'No goal',
+                                          ? context.l10n.valueGoal((context
+                                                  .number(_goal(day.goals, i)))
+                                              .toString())
+                                          : context.l10n.noGoal,
                                       style: TextStyle(
                                         fontSize: 9,
                                         color: cs.textMuted,
@@ -350,7 +355,7 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                     ),
                   ] else
                     Text(
-                      'No meals logged',
+                      context.l10n.noMealsLogged,
                       style: TextStyle(color: cs.textMuted),
                     ),
                 ],
@@ -387,8 +392,12 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
     return Semantics(
       button: true,
       selected: selected,
-      label:
-          '${DateFormat('EEEE d').format(date)}, ${day.logged ? '$achieved of 4 goals met' : 'no log'}',
+      label: context.l10n.valueValue3(
+          (context.dateFormat('EEEE d').format(date)).toString(),
+          (day.logged
+                  ? context.l10n.valueOf4GoalsMet((achieved).toString())
+                  : context.l10n.noLog)
+              .toString()),
       child: InkWell(
         borderRadius: BorderRadius.circular(10),
         onTap: () => setState(() => _day = index),
@@ -405,7 +414,7 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
             child: Column(
               children: [
                 Text(
-                  DateFormat('EEE').format(date),
+                  context.dateFormat('EEE').format(date),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 10, color: cs.textMuted),
@@ -444,8 +453,7 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
     final cs = AppColorScheme.of(context);
     final macro = _macros[_trend];
     final accent = cs.macroColor(macro.key);
-    final maxValue =
-        report.days.fold(
+    final maxValue = report.days.fold(
           1.0,
           (maxValue, day) => math.max(
             maxValue,
@@ -455,13 +463,13 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
         1.12;
     return [
       SectionCard(
-        title: 'Weekly trends',
+        title: context.l10n.weeklyTrends,
         atTable: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Each marker shows that day’s goal',
+              context.l10n.eachMarkerShowsThatDaySGoal,
               style: TextStyle(color: cs.textMuted, fontSize: 11),
             ),
             const SizedBox(height: 5),
@@ -471,7 +479,7 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                 for (final (i, item) in _macros.indexed)
                   ChoiceChip(
                     label: Text(
-                      item.label,
+                      localizedLabel(context, item.label),
                       style: const TextStyle(fontSize: 11),
                     ),
                     selected: _trend == i,
@@ -486,15 +494,17 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
                 for (final day in report.days)
                   Expanded(
                     child: _TrendBar(
-                      label: DateFormat('EEE').format(DateTime.parse(day.date)),
+                      label: context
+                          .dateFormat('EEE')
+                          .format(DateTime.parse(day.date)),
                       amount: day.logged
                           ? _actual(day.totals, _trend) / maxValue
                           : 0,
                       goal: _goal(day.goals, _trend) / maxValue,
                       color: accent,
                       description: day.logged
-                          ? '${AtTable.number(_actual(day.totals, _trend))} ${macro.unit}'
-                          : 'No meals logged',
+                          ? '${context.number(_actual(day.totals, _trend))} ${macro.unit}'
+                          : context.l10n.noMealsLogged,
                     ),
                   ),
               ],
@@ -504,17 +514,18 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
       ),
       const SizedBox(height: 10),
       SectionCard(
-        title: 'Weekly averages',
+        title: context.l10n.weeklyAverages2,
         atTable: true,
         child: Column(
           children: [
             for (final (i, item) in _macros.indexed)
               _MetricRow(
-                label: item.label,
+                label: localizedLabel(context, item.label),
                 value:
-                    '${AtTable.number(_actual(report.avgActual, i))} ${item.unit}',
+                    '${context.number(_actual(report.avgActual, i))} ${item.unit}',
                 note: _actual(report.avgGoal, i) > 0
-                    ? '${AtTable.number(_actual(report.avgGoal, i))} goal'
+                    ? context.l10n.valueGoal(
+                        (context.number(_actual(report.avgGoal, i))).toString())
                     : null,
                 color: cs.macroColor(item.key),
               ),
@@ -526,38 +537,39 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
         _weekComparison(context, previous),
         const SizedBox(height: 10),
       ],
-      _expandable(context, 'Calorie Journey', [
+      _expandable(context, context.l10n.calorieJourney, [
         _MetricRow(
-          label: 'Weekly balance',
+          label: context.l10n.weeklyBalance,
           value: '${_signed(report.totalSurplus, 0)} kcal',
           color: cs.kcalColor,
         ),
         for (final (i, balance) in report.cumulativeBalance.indexed)
           if (i < report.days.length)
             _MetricRow(
-              label: DateFormat(
-                'EEE, MMM d',
-              ).format(DateTime.parse(report.days[i].date)),
+              label: context
+                  .dateFormat('EEE, MMM d')
+                  .format(DateTime.parse(report.days[i].date)),
               value: '${_signed(balance, 0)} kcal',
               color: cs.kcalColor,
             ),
       ]),
       const SizedBox(height: 10),
       if (report.weekdayLogged > 0 || report.weekendLogged > 0)
-        _expandable(context, 'Weekdays vs. weekend', [
+        _expandable(context, context.l10n.weekdaysVsWeekend2, [
           for (final (title, values, count) in [
-            ('Weekdays', report.weekdayAvg, report.weekdayLogged),
-            ('Weekend', report.weekendAvg, report.weekendLogged),
+            (context.l10n.weekdays, report.weekdayAvg, report.weekdayLogged),
+            (context.l10n.weekend, report.weekendAvg, report.weekendLogged),
           ]) ...[
             Align(
               alignment: Alignment.centerLeft,
-              child: Text('$title · $count logged'),
+              child: Text(context.l10n
+                  .valueValueLogged((title).toString(), (count).toString())),
             ),
             if (count > 0)
               for (final (i, item) in _macros.indexed)
                 _MetricRow(
-                  label: item.label,
-                  value: '${AtTable.number(_actual(values, i))} ${item.unit}',
+                  label: localizedLabel(context, item.label),
+                  value: '${context.number(_actual(values, i))} ${item.unit}',
                   color: cs.macroColor(item.key),
                 ),
           ],
@@ -568,7 +580,7 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
   Widget _weekComparison(BuildContext context, MacroValues previous) {
     final cs = AppColorScheme.of(context);
     return SectionCard(
-      title: 'Week over Week',
+      title: context.l10n.weekOverWeek,
       atTable: true,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -579,7 +591,8 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               Text(
-                'Previous week · ${report.prevWeekLogged} days logged',
+                context.l10n.previousWeekValueDaysLogged(
+                    (report.prevWeekLogged).toString()),
                 style: TextStyle(color: cs.textMuted, fontSize: 11),
               ),
               SegmentedButton<bool>(
@@ -598,7 +611,7 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
           const SizedBox(height: 4),
           for (final (i, item) in _macros.indexed)
             _MetricRow(
-              label: item.label,
+              label: localizedLabel(context, item.label),
               value: _difference(
                 _actual(report.avgActual, i),
                 _actual(previous, i),
@@ -619,11 +632,11 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
   }
 
   String _signed(double value, int decimals) {
-    final rounded = decimals == 0
-        ? value.roundToDouble()
-        : (value * 10).round() / 10;
+    final rounded =
+        decimals == 0 ? value.roundToDouble() : (value * 10).round() / 10;
     final formatted = NumberFormat(
       decimals == 0 ? '#,##0' : '#,##0.#',
+      context.l10n.localeName,
     ).format(rounded == 0 ? 0 : rounded);
     return rounded > 0 ? '+$formatted' : formatted;
   }
@@ -632,17 +645,18 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
     BuildContext context,
     String title,
     List<Widget> children,
-  ) => Card(
-    margin: EdgeInsets.zero,
-    elevation: 0,
-    child: ExpansionTile(
-      title: Text(title, style: AtTable.display(context, 24)),
-      shape: const Border(),
-      collapsedShape: const Border(),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-      children: children,
-    ),
-  );
+  ) =>
+      Card(
+        margin: EdgeInsets.zero,
+        elevation: 0,
+        child: ExpansionTile(
+          title: Text(title, style: AtTable.display(context, 24)),
+          shape: const Border(),
+          collapsedShape: const Border(),
+          childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+          children: children,
+        ),
+      );
 
   List<Widget> _meals(BuildContext context) {
     final cs = AppColorScheme.of(context);
@@ -652,21 +666,21 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
     final sum = slots.values.fold(0.0, (sum, value) => sum + value);
     return [
       SectionCard(
-        title: 'Meal Spotlight',
+        title: context.l10n.mealSpotlight,
         atTable: true,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Totals across the week',
+              context.l10n.totalsAcrossTheWeek,
               style: TextStyle(color: cs.textMuted, fontSize: 11),
             ),
             const SizedBox(height: 5),
             SegmentedButton<bool>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('Calories')),
-                ButtonSegment(value: true, label: Text('Protein')),
+              segments: [
+                ButtonSegment(value: false, label: Text(context.l10n.calories)),
+                ButtonSegment(value: true, label: Text(context.l10n.protein)),
               ],
               selected: {_mealProtein},
               onSelectionChanged: (value) =>
@@ -675,15 +689,15 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
             const SizedBox(height: 8),
             if (sum <= 0)
               Text(
-                'No $unit recorded for this week',
+                context.l10n.noValueRecordedForThisWeek((unit).toString()),
                 style: TextStyle(color: cs.textMuted),
               ),
             for (final meal in mealOrder)
               if ((slots[meal] ?? 0) > 0) ...[
                 _MetricRow(
                   leading: AtTableMealMark(meal: meal, size: 16),
-                  label: mealLabels[meal] ?? meal,
-                  value: '${AtTable.number(slots[meal]!)} $unit',
+                  label: localizedMealLabels(context)[meal] ?? meal,
+                  value: '${context.number(slots[meal]!)} $unit',
                   note: '${(100 * slots[meal]! / sum).round()}%',
                   color: color,
                 ),
@@ -700,19 +714,19 @@ class _AtTableWeeklyReviewState extends State<AtTableWeeklyReview> {
       ),
       const SizedBox(height: 10),
       SectionCard(
-        title: 'Food Variety',
+        title: context.l10n.foodVariety,
         atTable: true,
         child: Column(
           children: [
             _MetricRow(
-              label: 'Unique foods',
+              label: context.l10n.uniqueFoods2,
               value: '${report.uniqueFoodsCount}',
               color: cs.kcalColor,
             ),
             if (report.topFoodName case final name?)
               _MetricRow(
-                label: 'Most logged',
-                value: name,
+                label: context.l10n.mostLogged,
+                value: localizedSeedName(context, report.topFoodId, name),
                 note: '${report.topFoodFrequency}×',
                 color: cs.kcalColor,
               ),
@@ -853,12 +867,12 @@ class WeeklyReviewCover extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-    borderRadius: BorderRadius.circular(19),
-    child: ColoredBox(
-      color: const Color(0xFF842E20),
-      child: CustomPaint(painter: _CoverRings(), child: child),
-    ),
-  );
+        borderRadius: BorderRadius.circular(19),
+        child: ColoredBox(
+          color: const Color(0xFF842E20),
+          child: CustomPaint(painter: _CoverRings(), child: child),
+        ),
+      );
 }
 
 class _CoverRings extends CustomPainter {
@@ -918,10 +932,10 @@ class _ReviewTab extends StatelessWidget {
           label,
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.labelMedium?.copyWith(
-            color: selected ? cs.card : cs.textPrimary,
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
+                color: selected ? cs.card : cs.textPrimary,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
         ),
       ),
     );
@@ -940,16 +954,16 @@ class _ReviewAmount extends StatelessWidget {
   final Color color;
   @override
   Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      text: amount,
-      children: [
-        if (unit.isNotEmpty)
-          TextSpan(
-            text: ' $unit',
-            style: TextStyle(fontSize: size * 0.53),
-          ),
-      ],
-    ),
-    style: AtTable.display(context, size).copyWith(color: color),
-  );
+        TextSpan(
+          text: amount,
+          children: [
+            if (unit.isNotEmpty)
+              TextSpan(
+                text: ' $unit',
+                style: TextStyle(fontSize: size * 0.53),
+              ),
+          ],
+        ),
+        style: AtTable.display(context, size).copyWith(color: color),
+      );
 }

@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
@@ -57,9 +58,11 @@ class AtTableCommitButton extends StatelessWidget {
                         ? 0.09
                         : 0)!;
     final status = confirmed
-        ? confirmationLabel ?? (logging ? 'Food logged' : 'Changes saved')
+        ? confirmationLabel ??
+            (logging ? context.l10n.foodLogged : context.l10n.changesSaved)
         : inFlight
-            ? progressLabel ?? (logging ? 'Logging…' : 'Saving…')
+            ? progressLabel ??
+                (logging ? context.l10n.logging : context.l10n.saving)
             : label;
     final locked = saving || confirmed;
 

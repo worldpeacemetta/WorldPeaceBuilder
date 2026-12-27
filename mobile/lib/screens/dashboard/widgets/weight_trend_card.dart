@@ -1,8 +1,8 @@
+import '../../../l10n/localization.dart';
 import 'dart:math';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../core/utils.dart';
 import '../../../providers/settings_provider.dart';
@@ -17,7 +17,7 @@ class WeightTrendCard extends ConsumerStatefulWidget {
 
 class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
   final _weightCtrl = TextEditingController();
-  final _bfCtrl     = TextEditingController();
+  final _bfCtrl = TextEditingController();
 
   @override
   void dispose() {
@@ -27,9 +27,9 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
   }
 
   Future<void> _logWeight() async {
-    final weight = double.tryParse(_weightCtrl.text);
+    final weight = parseDecimal(_weightCtrl.text);
     if (weight == null || weight <= 0) return;
-    final bf    = double.tryParse(_bfCtrl.text);
+    final bf = parseDecimal(_bfCtrl.text);
     final today = todayISO();
     final settings = ref.read(settingsProvider);
 
@@ -44,11 +44,12 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
     history.sort((a, b) => a.date.compareTo(b.date));
 
     await ref.read(settingsProvider.notifier).update(
-      settings.copyWith(
-        weightHistory: history,
-        bodyStats: settings.bodyStats.copyWith(weightKg: weight, bodyFatPct: bf),
-      ),
-    );
+          settings.copyWith(
+            weightHistory: history,
+            bodyStats:
+                settings.bodyStats.copyWith(weightKg: weight, bodyFatPct: bf),
+          ),
+        );
     _weightCtrl.clear();
     _bfCtrl.clear();
     if (mounted) Navigator.pop(context);
@@ -57,7 +58,7 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
   void _showLogSheet() {
     final current = ref.read(settingsProvider).bodyStats;
     _weightCtrl.text = current.weightKg?.toStringAsFixed(1) ?? '';
-    _bfCtrl.text     = current.bodyFatPct?.toStringAsFixed(1) ?? '';
+    _bfCtrl.text = current.bodyFatPct?.toStringAsFixed(1) ?? '';
 
     showModalBottomSheet(
       context: context,
@@ -68,14 +69,17 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
       builder: (ctx) => Padding(
         padding: EdgeInsets.only(
           bottom: MediaQuery.of(ctx).viewInsets.bottom + 16,
-          left: 16, right: 16, top: 16,
+          left: 16,
+          right: 16,
+          top: 16,
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Text('Log Weight',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+            Text(context.l10n.logWeight,
+                style:
+                    const TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
             const SizedBox(height: 16),
             Row(
               children: [
@@ -85,8 +89,8 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                     autofocus: true,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                        labelText: 'Weight (kg)', suffixText: 'kg'),
+                    decoration: InputDecoration(
+                        labelText: context.l10n.weightKg, suffixText: 'kg'),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -95,14 +99,15 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                     controller: _bfCtrl,
                     keyboardType:
                         const TextInputType.numberWithOptions(decimal: true),
-                    decoration: const InputDecoration(
-                        labelText: 'Body fat % (opt)', suffixText: '%'),
+                    decoration: InputDecoration(
+                        labelText: context.l10n.bodyFatOpt, suffixText: '%'),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            ElevatedButton(onPressed: _logWeight, child: const Text('Save')),
+            ElevatedButton(
+                onPressed: _logWeight, child: Text(context.l10n.save)),
           ],
         ),
       ),
@@ -135,8 +140,10 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
   /// Map a body-fat value into the weight Y-axis coordinate space so both
   /// series can share a single fl_chart canvas.
   static double _bfToY(double bf,
-      {required double wMin, required double wMax,
-       required double bfMin, required double bfMax}) {
+      {required double wMin,
+      required double wMax,
+      required double bfMin,
+      required double bfMax}) {
     if (bfMax == bfMin) return (wMin + wMax) / 2;
     return wMin + (bf - bfMin) / (bfMax - bfMin) * (wMax - wMin);
   }
@@ -144,8 +151,10 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
   /// Reverse mapping: weight-scale Y → body-fat percentage (for axis labels
   /// and tooltip).
   static double _yToBF(double y,
-      {required double wMin, required double wMax,
-       required double bfMin, required double bfMax}) {
+      {required double wMin,
+      required double wMax,
+      required double bfMin,
+      required double bfMax}) {
     if (wMax == wMin) return (bfMin + bfMax) / 2;
     return bfMin + (y - wMin) / (wMax - wMin) * (bfMax - bfMin);
   }
@@ -157,22 +166,26 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
     final cs = AppColorScheme.of(context);
     final kWeightColor = cs.kcalColor;
     final history = ref.watch(settingsProvider).weightHistory;
-    final recent  = history.length > 30
-        ? history.sublist(history.length - 30)
-        : history;
-    final latest  = recent.isNotEmpty ? recent.last : null;
-    final hasBF   = recent.any((e) => e.bodyFat != null);
+    final recent =
+        history.length > 30 ? history.sublist(history.length - 30) : history;
+    final latest = recent.isNotEmpty ? recent.last : null;
+    final hasBF = recent.any((e) => e.bodyFat != null);
 
     // Domains
     final wDomain = _domain(recent.map((e) => e.weight).toList(), 0.5);
     final bfDomain = hasBF
         ? _domain(
-            recent.where((e) => e.bodyFat != null).map((e) => e.bodyFat!).toList(),
+            recent
+                .where((e) => e.bodyFat != null)
+                .map((e) => e.bodyFat!)
+                .toList(),
             0.3)
         : [0.0, 1.0];
 
-    final wMin = wDomain[0];  final wMax = wDomain[1];
-    final bfMin = bfDomain[0]; final bfMax = bfDomain[1];
+    final wMin = wDomain[0];
+    final wMax = wDomain[1];
+    final bfMin = bfDomain[0];
+    final bfMax = bfDomain[1];
 
     // Spots
     final weightSpots = List.generate(
@@ -183,8 +196,10 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
     final bfSpots = <FlSpot>[
       for (int i = 0; i < recent.length; i++)
         if (recent[i].bodyFat != null)
-          FlSpot(i.toDouble(),
-              _bfToY(recent[i].bodyFat!, wMin: wMin, wMax: wMax, bfMin: bfMin, bfMax: bfMax)),
+          FlSpot(
+              i.toDouble(),
+              _bfToY(recent[i].bodyFat!,
+                  wMin: wMin, wMax: wMax, bfMin: bfMin, bfMax: bfMax)),
     ];
 
     // How many x-ticks to show
@@ -203,15 +218,18 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
             // ── header ──
             Row(
               children: [
-                const Text('Weight Trend',
-                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
+                Text(context.l10n.weightTrend,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 14)),
                 const Spacer(),
                 TextButton.icon(
                   onPressed: _showLogSheet,
                   icon: const Icon(Icons.add, size: 16),
-                  label: const Text('Log', style: TextStyle(fontSize: 13)),
+                  label: Text(context.l10n.log,
+                      style: const TextStyle(fontSize: 13)),
                   style: TextButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                     minimumSize: Size.zero,
                   ),
                 ),
@@ -222,20 +240,19 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
               const SizedBox(height: 16),
               Center(
                 child: Text(
-                  'No weight data yet.\nTap Log to add your first entry.',
+                  context.l10n.noWeightDataYetTapLogToAddYour,
                   textAlign: TextAlign.center,
                   style: TextStyle(color: cs.textMuted, fontSize: 13),
                 ),
               ),
               const SizedBox(height: 8),
             ] else ...[
-
               // ── legend ──
               Row(
                 children: [
                   Container(width: 16, height: 2, color: kWeightColor),
                   const SizedBox(width: 4),
-                  Text('Weight',
+                  Text(context.l10n.weight,
                       style: TextStyle(fontSize: 11, color: cs.textMuted)),
                   if (hasBF) ...[
                     const SizedBox(width: 12),
@@ -246,7 +263,7 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                           painter: _DashLinePainter(color: cs.fatColor)),
                     ),
                     const SizedBox(width: 4),
-                    Text('Body Fat',
+                    Text(context.l10n.bodyFat,
                         style: TextStyle(fontSize: 11, color: cs.textMuted)),
                   ],
                 ],
@@ -257,25 +274,28 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
               Row(
                 children: [
                   Text(
-                    '${latest!.weight.toStringAsFixed(1)} kg',
+                    '${context.formatNumber(latest!.weight, decimals: 1, trimZeros: false)} kg',
                     style: TextStyle(
-                      fontSize: 22, fontWeight: FontWeight.w700,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w700,
                       color: kWeightColor,
                     ),
                   ),
                   if (latest.bodyFat != null) ...[
                     const SizedBox(width: 10),
                     Text(
-                      '${latest.bodyFat!.toStringAsFixed(1)}% BF',
-                      style: TextStyle(
-                          fontSize: 13, color: cs.textMuted),
+                      context.l10n.valueBf((context.formatNumber(
+                              latest.bodyFat!,
+                              decimals: 1,
+                              trimZeros: false))
+                          .toString()),
+                      style: TextStyle(fontSize: 13, color: cs.textMuted),
                     ),
                   ],
                   const Spacer(),
                   Text(
-                    formatDateDisplay(latest.date),
-                    style: TextStyle(
-                        fontSize: 12, color: cs.textMuted),
+                    context.dateDisplay(latest.date),
+                    style: TextStyle(fontSize: 12, color: cs.textMuted),
                   ),
                 ],
               ),
@@ -308,9 +328,9 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                           getTitlesWidget: (v, _) => Padding(
                             padding: const EdgeInsets.only(right: 4),
                             child: Text(
-                              '${v.toStringAsFixed(1)} kg',
-                              style: TextStyle(
-                                  fontSize: 9, color: cs.textMuted),
+                              '${context.formatNumber(v, decimals: 1, trimZeros: false)} kg',
+                              style:
+                                  TextStyle(fontSize: 9, color: cs.textMuted),
                             ),
                           ),
                         ),
@@ -323,14 +343,16 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                           interval: wInterval,
                           getTitlesWidget: (v, _) {
                             final bf = _yToBF(v,
-                                wMin: wMin, wMax: wMax,
-                                bfMin: bfMin, bfMax: bfMax);
+                                wMin: wMin,
+                                wMax: wMax,
+                                bfMin: bfMin,
+                                bfMax: bfMax);
                             return Padding(
                               padding: const EdgeInsets.only(left: 4),
                               child: Text(
-                                '${bf.toStringAsFixed(1)}%',
-                                style: TextStyle(
-                                    fontSize: 9, color: cs.fatColor),
+                                '${context.formatNumber(bf, decimals: 1, trimZeros: false)}%',
+                                style:
+                                    TextStyle(fontSize: 9, color: cs.fatColor),
                               ),
                             );
                           },
@@ -348,10 +370,11 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                               return const SizedBox.shrink();
                             }
                             return Text(
-                              DateFormat('M/d')
+                              context
+                                  .dateFormat('M/d')
                                   .format(DateTime.parse(recent[i].date)),
-                              style: TextStyle(
-                                  fontSize: 9, color: cs.textMuted),
+                              style:
+                                  TextStyle(fontSize: 9, color: cs.textMuted),
                             );
                           },
                         ),
@@ -410,7 +433,7 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                           if (s.barIndex == 0) {
                             // Weight tooltip
                             return LineTooltipItem(
-                              '${s.y.toStringAsFixed(1)} kg',
+                              '${context.formatNumber(s.y, decimals: 1, trimZeros: false)} kg',
                               TextStyle(
                                 color: kWeightColor,
                                 fontWeight: FontWeight.w600,
@@ -420,10 +443,12 @@ class _WeightTrendCardState extends ConsumerState<WeightTrendCard> {
                           } else {
                             // Body fat tooltip — convert back to real %
                             final bf = _yToBF(s.y,
-                                wMin: wMin, wMax: wMax,
-                                bfMin: bfMin, bfMax: bfMax);
+                                wMin: wMin,
+                                wMax: wMax,
+                                bfMin: bfMin,
+                                bfMax: bfMax);
                             return LineTooltipItem(
-                              '${bf.toStringAsFixed(1)}%',
+                              '${context.formatNumber(bf, decimals: 1, trimZeros: false)}%',
                               TextStyle(
                                 color: cs.fatColor,
                                 fontWeight: FontWeight.w600,
@@ -460,7 +485,8 @@ class _DashLinePainter extends CustomPainter {
     const dashW = 4.0, gap = 2.0;
     final y = size.height / 2;
     while (x < size.width) {
-      canvas.drawLine(Offset(x, y), Offset(min(x + dashW, size.width), y), paint);
+      canvas.drawLine(
+          Offset(x, y), Offset(min(x + dashW, size.width), y), paint);
       x += dashW + gap;
     }
   }

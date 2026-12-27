@@ -1,3 +1,4 @@
+import '../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -124,8 +125,9 @@ class _ProfileSaveButtonState extends State<ProfileSaveButton> {
       final message = switch (result) {
         SettingsSaveResult.saved => widget.confirmationLabel,
         SettingsSaveResult.savedLocally =>
-          'Saved on this device. Could not sync. Try again.',
-        SettingsSaveResult.failed => 'Could not save your changes. Try again.',
+          context.l10n.savedOnThisDeviceCouldNotSyncTryAgain,
+        SettingsSaveResult.failed =>
+          context.l10n.couldNotSaveYourChangesTryAgain,
       };
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(message)));

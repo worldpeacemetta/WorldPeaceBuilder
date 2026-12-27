@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -18,10 +19,10 @@ class BadgesPreviewCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final badgesState  = ref.watch(badgesProvider);
+    final badgesState = ref.watch(badgesProvider);
     final recentBadges = ref.watch(recentBadgesProvider);
-    final earnedCount  = ref.watch(earnedBadgeCountProvider);
-    final total        = kBadges.length;
+    final earnedCount = ref.watch(earnedBadgeCountProvider);
+    final total = kBadges.length;
 
     final cs = AppColorScheme.of(context);
     return Container(
@@ -38,7 +39,7 @@ class BadgesPreviewCard extends ConsumerWidget {
           Row(
             children: [
               Text(
-                'Achievements',
+                context.l10n.achievements,
                 style: TextStyle(
                   color: cs.textPrimary,
                   fontSize: 15,
@@ -49,7 +50,7 @@ class BadgesPreviewCard extends ConsumerWidget {
               GestureDetector(
                 onTap: () => context.push('/badges'),
                 child: Text(
-                  'See all →',
+                  context.l10n.seeAll,
                   style: TextStyle(
                     color: cs.textMuted,
                     fontSize: 12,
@@ -68,12 +69,14 @@ class BadgesPreviewCard extends ConsumerWidget {
               value: total > 0 ? earnedCount / total : 0,
               minHeight: 5,
               backgroundColor: cs.border,
-              valueColor: const AlwaysStoppedAnimation<Color>(AppColors.protein),
+              valueColor:
+                  const AlwaysStoppedAnimation<Color>(AppColors.protein),
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            '$earnedCount / $total unlocked',
+            context.l10n.valueValueUnlocked2(
+                (earnedCount).toString(), (total).toString()),
             style: TextStyle(
               color: cs.textMuted,
               fontSize: 11,
@@ -123,7 +126,7 @@ class _BadgeRow extends StatelessWidget {
                     SizedBox(
                       width: 52,
                       child: Text(
-                        b.name,
+                        localizedLabel(context, b.name),
                         style: TextStyle(
                           color: cs.textMuted,
                           fontSize: 9,
@@ -153,7 +156,7 @@ class _EmptyState extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(
           child: Text(
-            'Log meals to start earning badges',
+            context.l10n.logMealsToStartEarningBadges,
             style: TextStyle(color: cs.textMuted, fontSize: 12),
           ),
         ),
