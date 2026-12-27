@@ -19,9 +19,12 @@ Future<Map<String, dynamic>?> fetchFoodByBarcode(String barcode) async {
         'Lookup returned HTTP ${response.statusCode}', uri);
   }
   final data = jsonDecode(response.body) as Map<String, dynamic>;
-  if (data['status'] != 1) return null;
+  if (data['status'] == 0) return null;
+  if (data['status'] != 1 || data['product'] is! Map<String, dynamic>) {
+    throw const FormatException('Unexpected Open Food Facts response');
+  }
 
-  final product = data['product'] as Map<String, dynamic>? ?? {};
+  final product = data['product'] as Map<String, dynamic>;
   final nutriments = product['nutriments'] as Map<String, dynamic>? ?? {};
 
   double? per100g(String key) {
