@@ -15,10 +15,12 @@ class ActivityRingsPanel extends ConsumerStatefulWidget {
     required this.totals,
     required this.goals,
     this.atTable = false,
+    this.embeddedInEnergy = false,
   });
   final MacroValues totals;
   final MacroGoals goals;
   final bool atTable;
+  final bool embeddedInEnergy;
 
   @override
   ConsumerState<ActivityRingsPanel> createState() => _ActivityRingsPanelState();
@@ -109,7 +111,9 @@ class _ActivityRingsPanelState extends ConsumerState<ActivityRingsPanel>
       final dark = Theme.of(context).brightness == Brightness.dark;
       final rim = Color.lerp(cs.card, cs.border, dark ? 0.54 : 0.58)!;
       return Padding(
-        padding: const EdgeInsets.fromLTRB(14, 0, 14, 6),
+        padding: widget.embeddedInEnergy
+            ? EdgeInsets.zero
+            : const EdgeInsets.fromLTRB(14, 0, 14, 6),
         child: Column(
           children: [
             ExcludeSemantics(
@@ -174,7 +178,8 @@ class _ActivityRingsPanelState extends ConsumerState<ActivityRingsPanel>
             ),
             const SizedBox(height: 13),
             for (final (index, item) in items.indexed)
-              _atTableLegend(context, item, isProtein: index == 1),
+              if (index != 0 || !widget.embeddedInEnergy)
+                _atTableLegend(context, item, isProtein: index == 1),
           ],
         ),
       );
@@ -252,8 +257,9 @@ class _ActivityRingsPanelState extends ConsumerState<ActivityRingsPanel>
         fontWeight: FontWeight.w600,
       ),
     );
-    final amounts =
-        '${AtTable.number(item.actual)} / ${AtTable.number(item.goal)} ${item.unit}';
+    final amounts = item.goal > 0
+        ? '${AtTable.number(item.actual)} / ${AtTable.number(item.goal)} ${item.unit}'
+        : '${AtTable.number(item.actual)} ${item.unit}';
     return DecoratedBox(
       decoration:
           BoxDecoration(border: Border(top: BorderSide(color: cs.border))),

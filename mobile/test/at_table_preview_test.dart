@@ -96,7 +96,7 @@ void main() {
     expect(logNow, true);
   });
 
-  testWidgets('Dashboard restores scroll and activity rings independently',
+  testWidgets('Dashboard restores scroll and the Daily Energy display choice',
       (tester) async {
     SharedPreferences.setMockInitialValues({});
     await Supabase.initialize(
@@ -174,13 +174,23 @@ void main() {
     expect(scrollOffset(), closeTo(savedOffset, 1));
     expect(find.byType(ActivityRingsPanel), findsNothing);
 
-    await tester.tap(find.text('Daily activity rings'));
+    await tester.ensureVisible(find.text('Rings'));
+    final energyBalance = find.text('2,000 kcal remaining');
+    expect(energyBalance, findsOneWidget);
+    expect(find.text('0 / 150 g'), findsOneWidget);
+    await tester.tap(find.text('Rings'));
     await tester.pumpAndSettle();
     expect(find.byType(ActivityRingsPanel), findsOneWidget);
+    expect(energyBalance, findsOneWidget);
+    expect(find.text('0 / 150 g'), findsOneWidget);
+    expect(find.text('Daily activity rings'), findsNothing);
 
     await reopen();
-    expect(scrollOffset(), closeTo(savedOffset, 1));
     expect(find.byType(ActivityRingsPanel), findsOneWidget);
+    await tester.tap(find.text('Bars'));
+    await tester.pumpAndSettle();
+    await reopen();
+    expect(find.byType(ActivityRingsPanel), findsNothing);
   });
 
   testWidgets('Energy summary distinguishes missing and exceeded goals',

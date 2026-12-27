@@ -87,7 +87,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                   totals: totals,
                   goals: goals,
                   atTable: atTable,
-                  dateLabel: formatDateFull(widget.date),
+                  dateLabel: atTable ? null : formatDateFull(widget.date),
                 ),
                 // 2 — Meal breakdown (stacked bar + rows)
                 _MealBreakdownPanel(entries: entries, atTable: atTable),
@@ -99,7 +99,7 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                   macro: _topFoodsMacro,
                   onMacroChanged: (m) => setState(() => _topFoodsMacro = m),
                 ),
-                // 4 — Macro split: today vs target
+                // 4 — Macro split: logged vs target
                 _MacroSplitPanel(totals: totals, goals: goals, atTable: atTable),
               ],
             ),
@@ -176,10 +176,6 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                         style: AtTable.display(context, 46)),
                     const SizedBox(height: 8),
                     ModePill(date: widget.date),
-                    if (entriesAsync.hasValue) ...[
-                      const SizedBox(height: 16),
-                      AtTableEnergy(totals: totals, goals: goals),
-                    ],
                     const SizedBox(height: 12),
                     FilledButton.icon(
                       onPressed: () =>
@@ -190,9 +186,8 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                   ],
                 ),
               ),
-            )
-          else
-            charts,
+            ),
+          if (!atTable || entriesAsync.hasValue) charts,
           if (atTable && entriesAsync.isLoading)
             const SliverToBoxAdapter(
               child: Center(child: CircularProgressIndicator()),
@@ -299,17 +294,6 @@ class _DayDetailScreenState extends ConsumerState<DayDetailScreen> {
                 childCount: entriesByMeal.length,
               ),
             ),
-          if (atTable && entriesAsync.hasValue) ...[
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 21, 20, 9),
-                child:
-                    Text('The breakdown', style: AtTable.display(context, 37)),
-              ),
-            ),
-            charts,
-            const SliverToBoxAdapter(child: SizedBox(height: 20)),
-          ],
         ],
       ),
     );
@@ -1010,7 +994,7 @@ class _TopFoodsPanelState extends State<_TopFoodsPanel>
           const Text('Top Contributors',
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
           const SizedBox(height: 3),
-          Text('Your highest-impact foods today',
+          Text('Highest-impact foods for this day',
               style: TextStyle(
                   fontSize: 10,
                   color: cs.textMuted,
@@ -1305,7 +1289,7 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
       title: 'Macro Split',
       subtitle: 'Share of calories by macro',
       children: [
-        for (final (label, values) in [('Today', actual), ('Target', target)])
+        for (final (label, values) in [('Logged', actual), ('Target', target)])
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Row(
@@ -1449,7 +1433,7 @@ class _MacroSplitPanelState extends State<_MacroSplitPanel> {
           // Bars (tappable segments)
           Row(children: [
             SizedBox(width: 46,
-                child: Text('Today',
+                child: Text('Logged',
                     style: TextStyle(fontSize: 11, color: cs.textMuted))),
             Expanded(child: _bar(actual, cs)),
           ]),
@@ -1716,8 +1700,8 @@ class _MacroReport extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 10),
-        // Today / Target symmetric rows
-        _PctRow(label: 'Today', pct: aPct, kcalVal: kcal, color: color, cs: cs),
+        // Logged / Target symmetric rows
+        _PctRow(label: 'Logged', pct: aPct, kcalVal: kcal, color: color, cs: cs),
         const SizedBox(height: 4),
         _PctRow(label: 'Target', pct: tPct, kcalVal: targetKcal, color: color, cs: cs),
         const SizedBox(height: 8),

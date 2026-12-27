@@ -155,10 +155,18 @@ class AtTableSheetTitle extends StatelessWidget {
 }
 
 class AtTableEnergy extends StatelessWidget {
-  const AtTableEnergy({super.key, required this.totals, required this.goals});
+  const AtTableEnergy({
+    super.key,
+    required this.totals,
+    required this.goals,
+    this.displaySelector,
+    this.progressDisplay,
+  });
 
   final MacroValues totals;
   final MacroGoals goals;
+  final Widget? displaySelector;
+  final Widget? progressDisplay;
 
   @override
   Widget build(BuildContext context) {
@@ -167,6 +175,25 @@ class AtTableEnergy extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 12,
+            children: [
+              Text(
+                'Daily energy',
+                style: TextStyle(
+                  color: colors.textMuted,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              if (displaySelector case final selector?) selector,
+            ],
+          ),
+        ),
+        const SizedBox(height: 4),
         Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
@@ -174,14 +201,6 @@ class AtTableEnergy extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Daily energy',
-                    style: TextStyle(
-                      color: colors.textMuted,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
                   Text(
                     AtTable.number(totals.kcal),
                     style: AtTable.display(context, 56),
@@ -215,10 +234,13 @@ class AtTableEnergy extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 11),
-        _MacroLine(
-            'Protein', totals.protein, goals.protein, colors.proteinColor),
-        _MacroLine('Carbs', totals.carbs, goals.carbs, colors.carbsColor),
-        _MacroLine('Fat', totals.fat, goals.fat, colors.fatColor),
+        if (progressDisplay case final display?)
+          display
+        else ...[
+          _MacroLine('Protein', totals.protein, goals.protein, colors.proteinColor),
+          _MacroLine('Carbs', totals.carbs, goals.carbs, colors.carbsColor),
+          _MacroLine('Fat', totals.fat, goals.fat, colors.fatColor),
+        ],
       ],
     );
   }
