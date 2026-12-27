@@ -397,8 +397,9 @@ Iterable<List<Entry>> _mealOccasions(List<Entry> slot, String meal) sync* {
     return;
   }
   // With no explicit snack IDs, only separate snacks with same-day timestamps.
-  if (slot.any((e) => e.loggedAt == null || isoDate(e.loggedAt!) != e.date))
+  if (slot.any((e) => e.loggedAt == null || isoDate(e.loggedAt!) != e.date)) {
     return;
+  }
   slot.sort((a, b) => a.loggedAt!.compareTo(b.loggedAt!));
   var group = <Entry>[];
   for (final entry in slot) {
