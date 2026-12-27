@@ -10,17 +10,16 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../core/app_brand.dart';
-import '../../core/constants.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/badges_provider.dart';
-import '../../providers/entries_provider.dart';
 import '../../providers/foods_provider.dart';
-import '../../providers/log_history_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme.dart';
 import '../../widgets/at_table.dart';
 import '../../widgets/agent_connections_sheet.dart';
 import '../../widgets/weekly_report_sheet.dart';
+import '../../updates/update_ui.dart';
+import 'general_screen.dart';
 import 'profile_appearance.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -225,7 +224,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (atTable) {
       return Consumer(
         builder: (context, tableRef, _) =>
-            _buildAtTableProfile(context, tableRef, displayName, email, initial),
+            _buildAtTableProfile(context, tableRef, displayName, initial),
       );
     }
 
@@ -407,7 +406,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     BuildContext context,
     WidgetRef tableRef,
     String name,
-    String email,
     String initial,
   ) {
     final colors = AppColorScheme.of(context);
@@ -432,6 +430,15 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       atTable: true,
     );
 
+    void openSettings(ProfileSettingsSection section) {
+      Navigator.of(context, rootNavigator: true).push<void>(
+        MaterialPageRoute(builder: (_) => GeneralScreen(
+          section: section,
+          onSignOut: _confirmSignOut,
+        )),
+      );
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(appName, style: AtTable.display(context, 28)),
@@ -442,7 +449,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         padding: EdgeInsets.fromLTRB(20, 7, 20,
             24 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Text('My profile.', style: AtTable.display(context, 54)),
+          Text('Profile', style: AtTable.display(context, 54)),
           const SizedBox(height: 17),
           Material(
             color: colors.card,
@@ -504,18 +511,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                   ),
                   const SizedBox(width: 13),
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(name, style: AtTable.display(context, 37)),
-                        if (email.isNotEmpty) ...[
-                          const SizedBox(height: 5),
-                          Text(
-                            email,
-                            style: TextStyle(color: colors.textMuted, fontSize: 12),
-                          ),
-                        ],
-                      ],
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(name, style: AtTable.display(context, 34)),
+                      subtitle: const Text('Manage account'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => openSettings(ProfileSettingsSection.account),
                     ),
                   ),
                 ],
@@ -523,85 +524,107 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 21),
-          const ProfileSectionLabel('Your settings', atTable: true),
-          _CategoryCard(
-            rows: [
-              row(
-                icon: Icons.settings_outlined,
-                ink: colors.carbsColor,
-                title: 'General',
-                subtitle: 'Account, appearance & language',
-                onTap: () => context.push('/profile/general'),
-              ),
-              row(
-                icon: Icons.track_changes_outlined,
-                ink: colors.kcalColor,
-                title: 'Daily Goals',
-                subtitle: '${setupModeLabels[settings.setupMode] ?? settings.setupMode} · ${AtTable.number(settings.activeGoals.kcal)} kcal target',
-                onTap: () => context.push('/profile/goals'),
-              ),
-              row(
-                icon: Icons.monitor_weight_outlined,
-                ink: colors.proteinColor,
-                title: 'Body Stats',
-                subtitle: 'Measurements & activity',
-                onTap: () => context.push('/profile/stats'),
-              ),
-              row(
-                icon: Icons.restaurant_menu,
-                ink: colors.fatColor,
-                title: 'Suggestions',
-                subtitle: 'Meal ideas & meal completion',
-                onTap: () => showModalBottomSheet<void>(
-                  context: context,
-                  backgroundColor: colors.card,
-                  isScrollControlled: true,
-                  useSafeArea: true,
-                  builder: (_) => Theme(data: Theme.of(context), child: const _Suggestions()),
-                ),
-                isLast: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: 21),
-          const ProfileSectionLabel('Your progress', atTable: true),
-          _CategoryCard(
-            rows: [
-              row(
-                icon: Icons.emoji_events_outlined,
-                ink: colors.fatColor,
-                title: 'Achievements',
-                subtitle: earnedBadges > 0
-                    ? '$earnedBadges ${earnedBadges == 1 ? 'badge' : 'badges'} unlocked'
-                    : 'Badges & milestones',
-                onTap: () => context.push('/badges'),
-              ),
-              row(
-                icon: Icons.bar_chart_outlined,
-                ink: colors.kcalColor,
-                title: 'Weekly Reports',
-                subtitle: 'Insights & history from past weeks',
-                onTap: () => showWeeklyReportsListSheet(context, ref),
-              ),
-              row(
-                icon: Icons.link_rounded,
-                ink: colors.proteinColor,
-                title: 'AI connections',
-                subtitle: 'Read-only access for AI agents',
-                onTap: () => showAgentConnectionsSheet(context, atTable: true),
-                isLast: true,
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => _confirmSignOut(context),
-              icon: const Icon(Icons.logout, size: 19),
-              label: const Text('Sign Out'),
+          const ProfileSectionLabel('Nutrition', atTable: true),
+          _CategoryCard(rows: [
+            row(
+              icon: Icons.track_changes_outlined,
+              ink: colors.kcalColor,
+              title: 'Daily Goals',
+              subtitle: 'Calories & macro targets',
+              onTap: () => context.push('/profile/goals'),
             ),
-          ),
+            row(
+              icon: Icons.restaurant_menu,
+              ink: colors.fatColor,
+              title: 'Suggestions',
+              subtitle: 'Meal ideas & meal completion',
+              onTap: () => showModalBottomSheet<void>(
+                context: context,
+                backgroundColor: colors.card,
+                isScrollControlled: true,
+                useSafeArea: true,
+                builder: (_) => Theme(data: Theme.of(context), child: const _Suggestions()),
+              ),
+              isLast: true,
+            ),
+          ]),
+          const SizedBox(height: 21),
+          const ProfileSectionLabel('Progress', atTable: true),
+          _CategoryCard(rows: [
+            row(
+              icon: Icons.bar_chart_outlined,
+              ink: colors.kcalColor,
+              title: 'Weekly Reports',
+              subtitle: 'Insights & history from past weeks',
+              onTap: () => showWeeklyReportsListSheet(context, ref),
+            ),
+            row(
+              icon: Icons.monitor_weight_outlined,
+              ink: colors.proteinColor,
+              title: 'Body Stats',
+              subtitle: 'Measurements & activity',
+              onTap: () => context.push('/profile/stats'),
+            ),
+            row(
+              icon: Icons.emoji_events_outlined,
+              ink: colors.fatColor,
+              title: 'Achievements',
+              subtitle: earnedBadges > 0
+                  ? '$earnedBadges ${earnedBadges == 1 ? 'badge' : 'badges'} unlocked'
+                  : 'Badges & milestones',
+              onTap: () => context.push('/badges'),
+              isLast: true,
+            ),
+          ]),
+          const SizedBox(height: 21),
+          const ProfileSectionLabel('Preferences', atTable: true),
+          _CategoryCard(rows: [
+            row(
+              icon: Icons.palette_outlined,
+              ink: colors.carbsColor,
+              title: 'Appearance',
+              subtitle: 'Theme',
+              onTap: () => openSettings(ProfileSettingsSection.appearance),
+            ),
+            row(
+              icon: Icons.language,
+              ink: colors.kcalColor,
+              title: 'Language',
+              subtitle: settings.language == 'fr' ? 'Français' : 'English',
+              onTap: () => openSettings(ProfileSettingsSection.language),
+            ),
+            row(
+              icon: Icons.link_rounded,
+              ink: colors.proteinColor,
+              title: 'AI Connections',
+              subtitle: 'Manage read-only access to your journal',
+              onTap: () => showAgentConnectionsSheet(context, atTable: true),
+              isLast: true,
+            ),
+          ]),
+          const SizedBox(height: 21),
+          const ProfileSectionLabel('À Table', atTable: true),
+          _CategoryCard(rows: [
+            if (supportsAppUpdates) ...[
+              UpdateTile(french: settings.language == 'fr'),
+              const Divider(height: 1),
+              row(
+                icon: Icons.new_releases_outlined,
+                ink: colors.fatColor,
+                title: settings.language == 'fr' ? 'Nouveautés' : 'What’s New',
+                subtitle: 'Release notes for your installed build',
+                onTap: () => openSettings(ProfileSettingsSection.releaseNotes),
+              ),
+            ],
+            row(
+              icon: Icons.info_outline,
+              ink: colors.proteinColor,
+              title: settings.language == 'fr' ? 'À propos' : 'About',
+              subtitle: 'App information',
+              onTap: () => openSettings(ProfileSettingsSection.about),
+              isLast: true,
+            ),
+          ]),
         ],
       ),
     );
@@ -638,14 +661,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         ],
       ),
     );
-    if (ok == true) {
-      await ref.read(settingsProvider.notifier).clearLocalCache();
-      // Invalidate all user-scoped data so the next sign-in starts clean.
-      ref.invalidate(foodsProvider);
-      ref.invalidate(entriesProvider);
-      ref.invalidate(loggedDatesProvider);
-      ref.invalidate(badgesProvider);
-      await signOut();
+    if (ok == true && mounted) {
+      try {
+        await signOutAndClearData(ref);
+      } catch (_) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Could not sign out. Please try again.')),
+          );
+        }
+      }
     }
   }
 }
@@ -680,7 +705,7 @@ class _SheetOption extends StatelessWidget {
 
 class _CategoryCard extends StatelessWidget {
   const _CategoryCard({required this.rows});
-  final List<_CategoryRow> rows;
+  final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) {

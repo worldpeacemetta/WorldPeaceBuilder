@@ -6,7 +6,9 @@ import 'core/app_brand.dart';
 import 'router.dart';
 import 'theme.dart';
 import 'updates/update_ui.dart';
+import 'providers/auth_provider.dart';
 import 'providers/badges_provider.dart';
+import 'widgets/biometric_lock.dart';
 import 'providers/settings_provider.dart';
 import 'providers/visual_style_provider.dart';
 import 'widgets/badge_unlock_dialog.dart';
@@ -76,6 +78,7 @@ class _MacroTrackerAppState extends ConsumerState<MacroTrackerApp>
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
+    final userId = supportsBiometricLock ? ref.watch(currentUserProvider)?.id : null;
 
     // Show badge unlock popup whenever a new badge enters the queue.
     ref.listen<dynamic>(badgeUnlockQueueProvider, (prev, next) {
@@ -101,6 +104,16 @@ class _MacroTrackerAppState extends ConsumerState<MacroTrackerApp>
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
       routerConfig: router,
+      builder: (context, child) {
+        if (userId == null) return child!;
+        return BiometricLock(
+          key: ValueKey(userId),
+          userId: userId,
+          signOut: () => signOutAndClearData(ref),
+          onUnlocked: _scheduleUpdateCheck,
+          child: child!,
+        );
+      },
     );
   }
 }

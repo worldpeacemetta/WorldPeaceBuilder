@@ -5,10 +5,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../providers/settings_provider.dart';
 import '../../theme.dart';
 import '../../updates/update_ui.dart';
+import '../../widgets/biometric_lock.dart';
 import 'profile_appearance.dart';
 
+enum ProfileSettingsSection { account, appearance, language, releaseNotes, about }
+
 class GeneralScreen extends ConsumerStatefulWidget {
-  const GeneralScreen({super.key});
+  const GeneralScreen({super.key, this.section, this.onSignOut});
+
+  final ProfileSettingsSection? section;
+  final Future<void> Function(BuildContext)? onSignOut;
 
   @override
   ConsumerState<GeneralScreen> createState() => _GeneralScreenState();
@@ -397,6 +403,42 @@ class _GeneralScreenState extends ConsumerState<GeneralScreen> {
         isLast: true,
       ),
     ]);
+
+    final section = widget.section;
+    if (section != null) {
+      final french = settings.language == 'fr';
+      final userId = _supabase.auth.currentUser?.id;
+      final (title, children) = switch (section) {
+        ProfileSettingsSection.account => ('Manage account', <Widget>[
+            ProfileSectionLabel('Account details', atTable: atTable),
+            account,
+            if (supportsBiometricLock && userId != null) ...[
+              const SizedBox(height: 24),
+              ProfileSectionLabel('Security', atTable: atTable),
+              _SettingsCard(children: [BiometricSetting(userId: userId)]),
+            ],
+            if (widget.onSignOut != null)
+              TextButton.icon(
+                onPressed: () => widget.onSignOut!(context),
+                icon: const Icon(Icons.logout),
+                label: const Text('Sign out'),
+              ),
+          ]),
+        ProfileSettingsSection.appearance => ('Appearance', <Widget>[appearance]),
+        ProfileSettingsSection.language => ('Language', <Widget>[language]),
+        ProfileSettingsSection.releaseNotes => (
+            french ? 'Nouveautés' : 'What’s New',
+            <Widget>[_SettingsCard(children: [InstalledReleaseNotesTile(french: french)])],
+          ),
+        ProfileSettingsSection.about => (
+            french ? 'À propos' : 'About',
+            <Widget>[const _SettingsCard(children: [
+              ListTile(title: Text('À Table'), subtitle: Text('Food & Macro Journal')),
+            ])],
+          ),
+      };
+      return ProfileSettingsPage(title: title, atTable: atTable, children: children);
+    }
 
     return ProfileSettingsPage(
       title: 'General',
