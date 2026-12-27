@@ -1,0 +1,6 @@
+{
+  "version": "1.0.9",
+  "code": 11,
+  "en": "Meal completion now compares your draft with similar meals from your journal. It suggests a familiar addition when the meal looks unfinished and the portion fits your remaining daily goals. The redesigned suggestion card shows the portion, calories and protein at a glance.",
+  "fr": "Les suggestions pour compléter un repas s’appuient désormais sur des repas similaires de votre journal. À Table propose un aliment familier lorsque le repas semble incomplet et que la portion est compatible avec vos objectifs du jour. La nouvelle carte affiche la portion, les calories et les protéines d’un coup d’œil."
+}

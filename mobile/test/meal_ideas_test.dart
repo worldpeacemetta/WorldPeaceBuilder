@@ -24,14 +24,15 @@ Food food(String id) => Food(
     protein: 10,
     carbs: 15,
     fat: 5);
-Entry entry(int day, String id, [String meal = 'dinner']) => Entry(
-    id: '$day-$id',
-    foodId: id,
-    food: food(id),
-    date: '2025-01-${day.toString().padLeft(2, "0")}',
-    loggedAt: DateTime(2025, 1, day, meal == 'dinner' ? 20 : 9),
-    meal: meal,
-    qty: 100);
+Entry entry(int day, String id, [String meal = 'dinner', double qty = 100]) =>
+    Entry(
+        id: '$day-$id',
+        foodId: id,
+        food: food(id),
+        date: '2025-01-${day.toString().padLeft(2, "0")}',
+        loggedAt: DateTime(2025, 1, day, meal == 'dinner' ? 20 : 9),
+        meal: meal,
+        qty: qty);
 final history = [
   for (int i = 1; i <= 14; i++) ...[
     entry(i, 'Rice'),
@@ -39,6 +40,29 @@ final history = [
     entry(i, 'Toast', 'breakfast')
   ],
 ];
+
+final completionHistory = [
+  for (int day = 1; day <= 14; day++) ...[
+    entry(day, 'Rice'),
+    entry(day, 'Side ${day.isEven ? 0 : 1}'),
+    entry(day, 'Toast', 'breakfast', day.isEven ? 200 : 100),
+  ],
+];
+
+List<InsightItem> complete({
+  List<Entry>? history,
+  List<Entry> entries = const [],
+  double rice = 100,
+  AppSettings settings = const AppSettings(),
+}) =>
+    completionIdeas(
+      history: history ?? completionHistory,
+      entries: entries,
+      draft: [(food: food('Rice'), qty: rice)],
+      settings: settings,
+      today: todayISO(),
+      meal: 'dinner',
+    );
 
 class _Entries extends EntriesNotifier {
   _Entries(Ref ref, String day) : super(day, ref);
@@ -100,16 +124,20 @@ void main() {
     final settings =
         AppSettings.fromJson(const AppSettings(mealIdeas: false).toJson());
     expect(settings.mealIdeas, isFalse);
-    List<InsightItem> suggest(AppSettings s) => completionIdeas(
-        history: history,
-        entries: [entry(15, 'Side 1')],
-        draft: [(food: food('Rice'), qty: 100)],
-        settings: s,
-        today: todayISO(),
-        meal: 'dinner');
-    expect(suggest(settings).map((i) => i.food.id),
-        unorderedEquals(['Side 0', 'Side 2', 'Side 3']));
-    expect(suggest(settings.copyWith(mealCompletion: false)), isEmpty);
+    final mostlySideZero = completionHistory
+        .map((e) => e.foodId == 'Side 1' && e.loggedAt!.day <= 5
+            ? entry(e.loggedAt!.day, 'Side 0')
+            : e)
+        .toList();
+    expect(
+      complete(
+        history: mostlySideZero,
+        entries: [entry(15, 'Side 1', 'dinner', 25)],
+        settings: settings,
+      ).map((item) => item.food.id),
+      ['Side 0'],
+    );
+    expect(complete(settings: settings).first.food.id, 'Side 1');
   });
 
   testWidgets(
@@ -126,7 +154,8 @@ void main() {
     final container = ProviderContainer(overrides: [
       entriesProvider.overrideWith(_Entries.new),
       foodsProvider.overrideWith(_Foods.new),
-      suggestionHistoryProvider(day).overrideWith((_) async => history),
+      suggestionHistoryProvider(day)
+          .overrideWith((_) async => completionHistory),
     ]);
     addTearDown(container.dispose);
     await tester.pumpWidget(UncontrolledProviderScope(

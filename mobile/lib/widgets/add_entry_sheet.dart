@@ -412,36 +412,70 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
         meal: _meal);
     if (options.isEmpty) return const SizedBox.shrink();
     final item = options[_extraIndex % options.length];
-    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(children: [
-        Expanded(
+    final colors = AppColorScheme.of(context);
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 8),
+      padding: const EdgeInsets.fromLTRB(13, 8, 10, 12),
+      decoration: BoxDecoration(
+        color: Color.alphaBlend(
+            colors.kcalColor.withValues(alpha: .10), colors.card),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(
+          color: Color.alphaBlend(
+              colors.kcalColor.withValues(alpha: .15), colors.border),
+        ),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(
             child: Text('To round out your meal',
-                style: AtTable.display(context, 24))),
-        IconButton(
+                style: AtTable.display(context, 26)),
+          ),
+          IconButton(
             tooltip: 'Dismiss suggestion',
             onPressed: () => setState(() => _dismissed = true),
-            icon: const Icon(Icons.close, size: 18)),
+            icon: const Icon(Icons.close, size: 18),
+          ),
+        ]),
+        Text(item.food.displayName,
+            style: const TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(height: 4),
+        Text(
+          '${_formatQty(item.qty)} ${item.food.unit == "perServing" ? "serv." : "g"}'
+          ' · +${AtTable.number(item.macros.kcal)} kcal'
+          ' · +${AtTable.number(item.macros.protein)} g protein',
+          style: TextStyle(color: colors.textMuted, fontSize: 13),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+            spacing: 10,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: colors.kcalColor,
+                  backgroundColor: colors.card,
+                  side: BorderSide(
+                      color: colors.kcalColor.withValues(alpha: .65)),
+                ),
+                onPressed: () {
+                  if (_draft.isEmpty) _stageFood(review: true);
+                  setState(() {
+                    _draft.add((food: item.food, qty: item.qty));
+                    _dismissed = true;
+                  });
+                },
+                icon: const Icon(Icons.add, size: 16),
+                label: const Text('Add to meal'),
+              ),
+              if (options.length > 1)
+                TextButton(
+                  onPressed: () => setState(() => _extraIndex++),
+                  child: const Text('Another idea →'),
+                ),
+            ]),
       ]),
-      Text(
-          '${item.food.displayName} · ${_formatQty(item.qty)} ${item.food.unit == "perServing" ? "serv." : "g"}'),
-      Text(
-          '+${AtTable.number(item.macros.kcal)} kcal · ${AtTable.number(item.macros.protein)} g protein'),
-      Wrap(children: [
-        TextButton(
-            onPressed: () {
-              if (_draft.isEmpty) _stageFood(review: true);
-              setState(() {
-                _draft.add((food: item.food, qty: item.qty));
-                _dismissed = true;
-              });
-            },
-            child: const Text('Add to meal')),
-        if (options.length > 1)
-          TextButton(
-              onPressed: () => setState(() => _extraIndex++),
-              child: const Text('Another idea')),
-      ])
-    ]);
+    );
   }
 
   Widget _reviewMeal(BuildContext context, double keyboard) {

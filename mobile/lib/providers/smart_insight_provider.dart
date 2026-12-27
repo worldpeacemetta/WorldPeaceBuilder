@@ -231,6 +231,8 @@ SmartInsightResult rankMeals(List<Entry> history, String today,
 
 typedef DraftFood = ({Food food, double qty});
 
+const _minComparableMeals = 5;
+
 List<InsightItem> completionIdeas({
   required List<Entry> history,
   required List<Entry> entries,
@@ -239,60 +241,208 @@ List<InsightItem> completionIdeas({
   required String today,
   required String meal,
 }) {
-  if (!settings.mealCompletion ||
-      draft.isEmpty ||
-      history.map((e) => e.date).toSet().length < _kMinLoggedDays) {
-    return [];
+  if (!settings.mealCompletion || draft.isEmpty) return [];
+
+  final days = <String, List<Entry>>{};
+  for (final entry in history) {
+    if (entry.date.compareTo(today) < 0) {
+      (days[entry.date] ??= []).add(entry);
+    }
   }
+  if (days.length < _kMinLoggedDays) return [];
+
+  // Earlier snacks still count toward the day, but may be separate occasions.
+  final currentEntries = meal == 'snack'
+      ? const <Entry>[]
+      : entries.where((entry) => entry.meal == meal);
   final current = {
-    for (final e in entries.where((e) => e.meal == meal)) e.foodId,
-    for (final item in draft) item.food.id,
+    ...currentEntries.map((entry) => entry.foodId),
+    ...draft.map((item) => item.food.id),
   };
-  final totals = MacroValues.sum([
-    ...entries.map((e) => e.macros),
-    ...draft.map((item) => item.food.scaledMacros(item.qty)),
-  ]);
+  final draftMacros = MacroValues.sum(
+    draft.map((item) => item.food.scaledMacros(item.qty)),
+  );
+  final mealMacros =
+      MacroValues.sum(currentEntries.map((entry) => entry.macros)) +
+          draftMacros;
+  final totals =
+      MacroValues.sum(entries.map((entry) => entry.macros)) + draftMacros;
   final goals = settings.goalsForDate(today);
   final remaining = goals.kcal - totals.kcal;
   if (remaining <= 0) return [];
-  final meals = <String, List<Entry>>{};
-  for (final e in history) {
-    if (e.meal == meal && e.food != null) (meals[e.date] ??= []).add(e);
-  }
-  final ranked = <({InsightItem item, double score})>[];
-  for (final group in meals.values) {
-    if (!group.any((e) => current.contains(e.foodId))) continue;
-    final key =
-        '$meal::${(group.map((e) => e.foodId).toList()..sort()).join("|")}';
-    if (settings.blockedCombos.contains(key)) continue;
-    for (final e in group) {
-      if (current.contains(e.foodId) ||
-          e.macros.kcal <= 0 ||
-          e.macros.kcal > remaining) {
-        continue;
-      }
-      final combined = '$meal::${([...current, e.foodId]..sort()).join("|")}';
-      if (settings.blockedCombos.contains(combined)) continue;
-      var score = gapScore(e.macros,
-          remainKcal: remaining,
-          remainProtein: goals.protein - totals.protein,
-          remainFat: goals.fat - totals.fat,
-          remainCarbs: goals.carbs - totals.carbs);
-      if (settings.reducedCombos.contains(key) ||
-          settings.reducedCombos.contains(combined)) {
-        score *= .15;
-      }
-      if (score > 0) {
-        ranked
-            .add((item: InsightItem(food: e.food!, qty: e.qty), score: score));
-      }
+
+  final comparable = <List<Entry>>[];
+  for (final day in days.values) {
+    final slot = day.where((entry) => entry.meal == meal).toList();
+    for (final group in _mealOccasions(slot, meal)) {
+      if (group.isEmpty || group.any((entry) => entry.food == null)) continue;
+      final ids = group.map((entry) => entry.foodId).toSet();
+      final shared = ids.intersection(current).length;
+      if (shared > 0 && shared * 2 >= current.length) comparable.add(group);
     }
   }
-  ranked.sort((a, b) => b.score.compareTo(a.score));
-  final seen = <String>{};
-  return ranked
-      .where((r) => seen.add(r.item.food.id))
-      .take(_kMaxSuggestions)
-      .map((r) => r.item)
+  if (comparable.map((meal) => meal.first.date).toSet().length <
+      _minComparableMeals) {
+    return [];
+  }
+  final usualAsLogged = comparable
+      .where(
+        (meal) => meal.every((entry) => current.contains(entry.foodId)),
+      )
+      .length;
+  if (usualAsLogged >= 2 && usualAsLogged * 3 >= comparable.length) return [];
+
+  final pastMacros = comparable
+      .map(
+        (meal) => MacroValues.sum(meal.map((entry) => entry.macros)),
+      )
       .toList();
+  // Allow for normal differences in portions and nutrition estimates.
+  final usualEnergy = _median(pastMacros.map((m) => m.kcal));
+  final usualProtein = _median(pastMacros.map((m) => m.protein));
+  final needsEnergy = mealMacros.kcal < .9 * usualEnergy;
+  final needsProtein = mealMacros.protein < .9 * usualProtein;
+  if (!needsEnergy && !needsProtein) return [];
+
+  final nearTargetDays = _nearTargetDays(days, settings, today);
+  final candidates =
+      <String, List<({InsightItem portion, String date, bool reduced})>>{};
+  for (final group in comparable) {
+    final byFood = <String, InsightItem>{};
+    final ids = group.map((entry) => entry.foodId).toSet().toList()..sort();
+    final key = '$meal::${ids.join('|')}';
+    if (settings.blockedCombos.contains(key)) continue;
+    for (final entry in group) {
+      if (current.contains(entry.foodId)) continue;
+      final previous = byFood[entry.foodId];
+      byFood[entry.foodId] =
+          InsightItem(food: entry.food!, qty: (previous?.qty ?? 0) + entry.qty);
+    }
+    for (final candidate in byFood.values) {
+      (candidates[candidate.food.id] ??= []).add((
+        portion: candidate,
+        date: group.first.date,
+        reduced: settings.reducedCombos.contains(key),
+      ));
+    }
+  }
+
+  final ranked = <({InsightItem item, double score})>[];
+  for (final candidate in candidates.entries) {
+    final occurrences = candidate.value;
+    if (occurrences.map((entry) => entry.date).toSet().length < 3 ||
+        occurrences.length * 3 < comparable.length) {
+      continue;
+    }
+    final combined =
+        '$meal::${([...current, candidate.key]..sort()).join('|')}';
+    if (settings.blockedCombos.contains(combined)) continue;
+    final item = InsightItem(
+      food: occurrences.first.portion.food,
+      qty: _median(occurrences.map((entry) => entry.portion.qty)),
+    );
+    final macros = item.macros;
+    if (macros.kcal <= 0 || macros.kcal > remaining) continue;
+    if (!needsEnergy && macros.protein < 5) continue;
+    final proteinGap = goals.protein - totals.protein;
+    final carbGap = goals.carbs - totals.carbs;
+    final fatGap = goals.fat - totals.fat;
+    if (!(macros.kcal >= 50 ||
+        (proteinGap >= 5 && macros.protein >= 5) ||
+        (carbGap >= 8 && macros.carbs >= 8) ||
+        (fatGap >= 3 && macros.fat >= 3))) {
+      continue;
+    }
+
+    var score = gapScore(macros,
+        remainKcal: remaining,
+        remainProtein: proteinGap,
+        remainCarbs: carbGap,
+        remainFat: fatGap);
+    if (score <= 0) continue;
+    score *= occurrences.length / comparable.length;
+    final dates = occurrences.map((entry) => entry.date).toSet();
+    if (nearTargetDays.length >= 5) {
+      final matched = dates.where(nearTargetDays.containsKey).toList();
+      if (matched.length >= 2) {
+        final evidence =
+            matched.fold<double>(0, (sum, date) => sum + nearTargetDays[date]!);
+        score *= 1 + .05 * evidence / dates.length;
+      }
+    }
+    final reduced = occurrences.where((entry) => entry.reduced).length;
+    score *= settings.reducedCombos.contains(combined)
+        ? .15
+        : 1 - .85 * reduced / occurrences.length;
+    ranked.add((item: item, score: score));
+  }
+  ranked.sort((a, b) {
+    final byScore = b.score.compareTo(a.score);
+    return byScore != 0 ? byScore : a.item.food.id.compareTo(b.item.food.id);
+  });
+  return ranked.take(_kMaxSuggestions).map((rank) => rank.item).toList();
 }
+
+double _median(Iterable<double> values) {
+  final sorted = values.toList()..sort();
+  final mid = sorted.length ~/ 2;
+  return sorted.length.isOdd
+      ? sorted[mid]
+      : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+Iterable<List<Entry>> _mealOccasions(List<Entry> slot, String meal) sync* {
+  if (meal != 'snack' || slot.length <= 1) {
+    yield slot;
+    return;
+  }
+  // With no explicit snack IDs, only separate snacks with same-day timestamps.
+  if (slot.any((e) => e.loggedAt == null || isoDate(e.loggedAt!) != e.date))
+    return;
+  slot.sort((a, b) => a.loggedAt!.compareTo(b.loggedAt!));
+  var group = <Entry>[];
+  for (final entry in slot) {
+    if (group.isNotEmpty &&
+        entry.loggedAt!.difference(group.first.loggedAt!) >
+            const Duration(hours: 1)) {
+      yield group;
+      group = [];
+    }
+    group.add(entry);
+  }
+  yield group;
+}
+
+Map<String, double> _nearTargetDays(
+    Map<String, List<Entry>> days, AppSettings settings, String today) {
+  final coverage = <String, Set<String>>{
+    for (final day in days.entries)
+      day.key: day.value.map((entry) => entry.meal).toSet(),
+  };
+  final usualSlots = kSmartInsightMealSlots
+      .where((slot) =>
+          coverage.values.where((slots) => slots.contains(slot)).length >=
+          days.length * .6)
+      .toSet();
+  if (usualSlots.length < 2) return {};
+  final mode = settings.modeLabelForDate(today);
+  final matches = <String, double>{};
+  for (final day in days.entries) {
+    if (!coverage[day.key]!.containsAll(usualSlots) ||
+        day.value.any((entry) => entry.food == null)) {
+      continue;
+    }
+    final totals = MacroValues.sum(day.value.map((entry) => entry.macros));
+    final goals = settings.goalsForDate(day.key);
+    if (_withinTarget(totals.kcal, goals.kcal) &&
+        _withinTarget(totals.protein, goals.protein) &&
+        _withinTarget(totals.carbs, goals.carbs) &&
+        _withinTarget(totals.fat, goals.fat)) {
+      matches[day.key] = settings.modeLabelForDate(day.key) == mode ? 1 : .5;
+    }
+  }
+  return matches;
+}
+
+bool _withinTarget(double actual, double target) =>
+    target <= 0 || (actual >= target * .8 && actual <= target * 1.2);
