@@ -1,6 +1,6 @@
 {
-  "version": "1.0.15",
-  "code": 17,
-  "en": "Barcode scanning now checks USDA FoodData Central when an Open Food Facts product has no protein, carbohydrate, or fat values.",
-  "fr": "Le lecteur de codes-barres consulte désormais FoodData Central de l’USDA lorsqu’un produit Open Food Facts ne contient aucune valeur de protéines, de glucides ou de lipides."
+  "version": "1.0.16",
+  "code": 18,
+  "en": "À Table now offers a complete French interface, including meals, recipes, goals, charts, weekly reviews and badges. Dates, numbers and decimal input follow the selected language. Account creation errors now explain how to correct recognized password and email issues.",
+  "fr": "À Table propose désormais une interface entièrement en français : repas, recettes, objectifs, graphiques, bilans et badges. Les dates, les nombres et la saisie décimale suivent la langue choisie. Les erreurs reconnues lors de la création du compte indiquent comment corriger le mot de passe ou l’adresse e-mail."
 }
