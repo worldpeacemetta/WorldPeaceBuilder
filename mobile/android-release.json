@@ -1,6 +1,6 @@
 {
-  "version": "1.0.16",
-  "code": 18,
-  "en": "À Table now offers a complete French interface, including meals, recipes, goals, charts, weekly reviews and badges. Dates, numbers and decimal input follow the selected language. Account creation errors now explain how to correct recognized password and email issues.",
-  "fr": "À Table propose désormais une interface entièrement en français : repas, recettes, objectifs, graphiques, bilans et badges. Les dates, les nombres et la saisie décimale suivent la langue choisie. Les erreurs reconnues lors de la création du compte indiquent comment corriger le mot de passe ou l’adresse e-mail."
+  "version": "1.0.17",
+  "code": 19,
+  "en": "Personal information now groups age, measurements, sex and activity in one screen. Labels are clearer in both languages, including the weight chart, API access and fingerprint unlock. The compact barcode button is shorter.",
+  "fr": "L’écran Informations personnelles réunit l’âge, les mesures, le sexe et l’activité. Les libellés sont clarifiés dans les deux langues : courbe de poids, accès API et déverrouillage par empreinte digitale. Le bouton compact Code-barres est raccourci."
 }
