@@ -48,7 +48,7 @@ internal class HomeWidgetArtwork(
         Macro(if (french) "Lipides" else "Fat", "fat", color("#99571F", "#E3AE69")),
     )
 
-    fun render(energy: Boolean, snapshot: JSONObject?): Bitmap {
+    fun render(format: HomeWidgetFormat, snapshot: JSONObject?): Bitmap {
         val scale = min(context.resources.displayMetrics.density, 2f)
         val bitmap = Bitmap.createBitmap(
             (width * scale).roundToInt().coerceIn(1, 960),
@@ -77,41 +77,110 @@ internal class HomeWidgetArtwork(
         paint.strokeWidth = 1f
         canvas.drawRoundRect(bounds, radius, radius, paint)
         paint.style = Paint.Style.FILL
-        if (energy) {
+        if (format == HomeWidgetFormat.ENERGY_WIDE) {
             val fit = min(1.15f, min(width / 275f, height / 142f))
-            val designWidth = width / fit
             canvas.translate(0f, (height - 142f * fit) / 2f)
             canvas.scale(fit, fit)
-            drawEnergy(canvas, designWidth, snapshot)
+            drawEnergy(canvas, width / fit, snapshot)
         } else {
-            val fit = min(width, height) / 148f
-            canvas.translate((width - 148f * fit) / 2f, (height - 148f * fit) / 2f)
+            val fit = min(width.toFloat() / format.width, height.toFloat() / format.height)
+            canvas.translate((width - format.width * fit) / 2f, (height - format.height * fit) / 2f)
             canvas.scale(fit, fit)
-            drawLog(canvas)
+            when (format) {
+                HomeWidgetFormat.LOG_SQUARE -> drawLog(canvas)
+                HomeWidgetFormat.LOG_STRIP -> drawLogStrip(canvas)
+                HomeWidgetFormat.ENERGY_SQUARE -> drawEnergySquare(canvas, snapshot)
+                HomeWidgetFormat.ENERGY_STRIP -> drawEnergyStrip(canvas, snapshot)
+                HomeWidgetFormat.ENERGY_WIDE -> Unit
+            }
         }
         return bitmap
     }
 
     private fun drawLog(canvas: Canvas) {
-        paint.color = accent
-        canvas.drawCircle(33f, 33f, 19f, paint)
-        paint.color = color("#FFFFFF", "#35170F")
-        paint.strokeWidth = 2f
-        paint.strokeCap = Paint.Cap.ROUND
-        canvas.drawLine(27f, 33f, 39f, 33f, paint)
-        canvas.drawLine(33f, 27f, 33f, 39f, paint)
-        val logoBounds = RectF(102f, 14f, 134f, 46f)
-        val logo = BitmapFactory.decodeResource(context.resources, R.drawable.ic_launcher_artwork)
-        canvas.save()
-        val path = Path().apply { addRoundRect(logoBounds, 8f, 8f, Path.Direction.CW) }
-        canvas.clipPath(path)
-        canvas.drawBitmap(logo, null, logoBounds, paint)
-        canvas.restore()
+        plus(canvas, 33f, 33f, 19f)
+        logo(canvas, RectF(102f, 14f, 134f, 46f))
         if (french) {
             text(canvas, "Enregistrer", 14f, 107f, 29f, ink, serif)
             text(canvas, "un aliment", 14f, 133f, 29f, ink, serif)
         } else {
             text(canvas, logTitle, 14f, 133f, 32f, ink, serif)
+        }
+    }
+
+    private fun drawLogStrip(canvas: Canvas) {
+        plus(canvas, 24f, 32f, 15f)
+        logo(canvas, RectF(116f, 20f, 140f, 44f))
+        if (french) {
+            text(canvas, "Enregistrer", 44f, 29f, 17f, ink, serif)
+            text(canvas, "un aliment", 44f, 46f, 17f, ink, serif)
+        } else {
+            text(canvas, logTitle, 44f, 40f, 21f, ink, serif)
+        }
+    }
+
+    private fun plus(canvas: Canvas, x: Float, y: Float, radius: Float) {
+        paint.color = accent
+        canvas.drawCircle(x, y, radius, paint)
+        paint.color = color("#FFFFFF", "#35170F")
+        paint.strokeWidth = 2f
+        paint.strokeCap = Paint.Cap.ROUND
+        canvas.drawLine(x - 6, y, x + 6, y, paint)
+        canvas.drawLine(x, y - 6, x, y + 6, paint)
+    }
+
+    private fun logo(canvas: Canvas, bounds: RectF) {
+        val bitmap = BitmapFactory.decodeResource(context.resources, R.drawable.ic_launcher_artwork)
+        canvas.save()
+        val path = Path().apply { addRoundRect(bounds, 8f, 8f, Path.Direction.CW) }
+        canvas.clipPath(path)
+        canvas.drawBitmap(bitmap, null, bounds, paint)
+        canvas.restore()
+    }
+
+    private fun drawEnergySquare(canvas: Canvas, snapshot: JSONObject?) {
+        if (snapshot == null) {
+            text(canvas, if (french) "Ouvrir À Table" else "Open À Table", 11f, 76f, 13f, ink, strong)
+            text(canvas, if (french) "pour actualiser" else "to refresh", 11f, 93f, 11f, muted, sans)
+            return
+        }
+        drawMode(canvas, snapshot, right = 137f, top = 24f, compact = true)
+        val calories = amount(snapshot, "kcal")
+        val goal = amount(snapshot, "kcalGoal")
+        val numberWidth = text(canvas, numbers.format(calories), 11f, 66f, 34f, ink, serif)
+        val goalLabel = if (goal > 0) "/ ${numbers.format(goal)} kcal" else "kcal"
+        text(canvas, goalLabel, 15f + numberWidth, 66f, 9f, muted, sans)
+        progress(canvas, 11f, 137f, 74f, calories, goal, accent)
+        macros.forEachIndexed { index, macro ->
+            val y = 96f + index * 17f
+            val actual = amount(snapshot, macro.key)
+            val target = amount(snapshot, macro.key + "Goal")
+            text(canvas, macro.label, 11f, y, 9f, ink, sans)
+            text(canvas, quantity(actual, target), 137f, y, 9f, ink, strong, alignRight = true)
+            progress(canvas, 11f, 137f, y + 3f, actual, target, macro.color)
+        }
+    }
+
+    private fun drawEnergyStrip(canvas: Canvas, snapshot: JSONObject?) {
+        text(canvas, energyTitle, 12f, 17f, 11f, muted, strong)
+        if (snapshot == null) {
+            text(canvas, emptyTitle, 12f, 43f, 13f, ink, strong)
+            return
+        }
+        drawMode(canvas, snapshot, right = 308f, top = 5f, compact = true)
+        val calories = amount(snapshot, "kcal")
+        val goal = amount(snapshot, "kcalGoal")
+        val numberWidth = text(canvas, numbers.format(calories), 12f, 44f, 29f, ink, serif)
+        val goalLabel = if (goal > 0) "/ ${numbers.format(goal)} kcal" else "kcal"
+        text(canvas, goalLabel, 16f + numberWidth, 44f, 9f, muted, sans)
+        progress(canvas, 12f, 131f, 53f, calories, goal, accent)
+        macros.forEachIndexed { index, macro ->
+            val left = 144f + index * 56f
+            val actual = amount(snapshot, macro.key)
+            val target = amount(snapshot, macro.key + "Goal")
+            text(canvas, macro.label, left, 33f, 9f, ink, sans, maxWidth = 52f)
+            text(canvas, quantity(actual, target), left, 46f, 9f, ink, strong, maxWidth = 52f)
+            progress(canvas, left, left + 52f, 53f, actual, target, macro.color)
         }
     }
 
@@ -122,26 +191,7 @@ internal class HomeWidgetArtwork(
             text(canvas, emptyTitle, 15f, 80f, 13f, ink, strong)
             return
         }
-        val mode = modeLabel(snapshot)
-        val modeColor = when (snapshot.optString("mode")) {
-            "Train Day" -> macros[0].color
-            "Rest Day" -> accent
-            "Bulking" -> color("#8F5A06", "#FBBF24")
-            "Cutting" -> macros[2].color
-            else -> muted
-        }
-        paint.typeface = strong
-        paint.textSize = 10f
-        val pill = RectF(right - paint.measureText(mode) - 30f, 11f, right, 30f)
-        paint.color = alpha(modeColor, 0.15f)
-        canvas.drawRoundRect(pill, 10f, 10f, paint)
-        paint.color = alpha(modeColor, 0.50f)
-        paint.style = Paint.Style.STROKE
-        paint.strokeWidth = 1f
-        canvas.drawRoundRect(pill, 10f, 10f, paint)
-        paint.style = Paint.Style.FILL
-        text(canvas, modeIcon(snapshot), pill.left + 7f, 24f, 10f, modeColor, sans)
-        text(canvas, mode, pill.left + 20f, 24f, 10f, modeColor, strong)
+        drawMode(canvas, snapshot, right, 11f)
 
         val calories = amount(snapshot, "kcal")
         val goal = amount(snapshot, "kcalGoal")
@@ -171,6 +221,31 @@ internal class HomeWidgetArtwork(
         }
     }
 
+    private fun drawMode(canvas: Canvas, snapshot: JSONObject, right: Float, top: Float, compact: Boolean = false) {
+        val mode = modeLabel(snapshot)
+        val modeColor = when (snapshot.optString("mode")) {
+            "Train Day" -> macros[0].color
+            "Rest Day" -> accent
+            "Bulking" -> color("#8F5A06", "#FBBF24")
+            "Cutting" -> macros[2].color
+            else -> muted
+        }
+        paint.typeface = strong
+        val size = if (compact) 9f else 10f
+        val pillHeight = if (compact) 16f else 19f
+        paint.textSize = size
+        val pill = RectF(right - paint.measureText(mode) - 26f, top, right, top + pillHeight)
+        paint.color = alpha(modeColor, 0.15f)
+        canvas.drawRoundRect(pill, 10f, 10f, paint)
+        paint.color = alpha(modeColor, 0.50f)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 1f
+        canvas.drawRoundRect(pill, 10f, 10f, paint)
+        paint.style = Paint.Style.FILL
+        text(canvas, modeIcon(snapshot), pill.left + 6f, top + pillHeight - 5f, size, modeColor, sans)
+        text(canvas, mode, pill.left + 17f, top + pillHeight - 5f, size, modeColor, strong)
+    }
+
     private fun progress(canvas: Canvas, left: Float, right: Float, y: Float, actual: Int, goal: Int, tint: Int) {
         paint.color = track
         canvas.drawRoundRect(left, y, right, y + 4f, 3f, 3f, paint)
@@ -183,11 +258,13 @@ internal class HomeWidgetArtwork(
 
     private fun text(
         canvas: Canvas, label: String, x: Float, y: Float, size: Float, tint: Int,
-        face: Typeface, alignRight: Boolean = false,
+        face: Typeface, alignRight: Boolean = false, maxWidth: Float = Float.POSITIVE_INFINITY,
     ): Float {
         paint.color = tint
         paint.textSize = size
         paint.typeface = face
+        val width = paint.measureText(label)
+        if (width > maxWidth) paint.textSize = size * maxWidth / width
         paint.textAlign = if (alignRight) Paint.Align.RIGHT else Paint.Align.LEFT
         canvas.drawText(label, x, y, paint)
         return paint.measureText(label)
