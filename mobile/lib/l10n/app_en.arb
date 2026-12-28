@@ -1,0 +1,1790 @@
+{
+  "@@locale": "en",
+  "foodMacroJournal": "Food & Macro Journal",
+  "fruit": "Fruit",
+  "vegetable": "Vegetable",
+  "meat": "Meat",
+  "eggEggProducts": "Egg & Egg Products",
+  "fishSeafood": "Fish & Seafood",
+  "plantProtein": "Plant Protein",
+  "supplements": "Supplements",
+  "breadBakery": "Bread & Bakery",
+  "cereals": "Cereals",
+  "grains": "Grains",
+  "nutsSeeds": "Nuts & Seeds",
+  "milk": "Milk",
+  "yogurt": "Yogurt",
+  "cheese": "Cheese",
+  "creamsButters": "Creams & Butters",
+  "cookingOil": "Cooking Oil",
+  "dressing": "Dressing",
+  "homeRecipe": "Home Recipe",
+  "outsideMeal": "Outside Meal",
+  "sweet": "Sweet",
+  "beverage": "Beverage",
+  "other": "Other",
+  "trainRestDays": "Train / Rest Days",
+  "bulking": "Bulking",
+  "cutting": "Cutting",
+  "maintenance": "Maintenance",
+  "calories": "Calories",
+  "protein": "Protein",
+  "carbs": "Carbs",
+  "fat": "Fat",
+  "tomato": "Tomato",
+  "broccoli": "Broccoli",
+  "spinach": "Spinach",
+  "carrot": "Carrot",
+  "cucumber": "Cucumber",
+  "redBellPepper": "Red Bell Pepper",
+  "onion": "Onion",
+  "zucchini": "Zucchini",
+  "sweetPotato": "Sweet Potato",
+  "lettuce": "Lettuce",
+  "apple": "Apple",
+  "banana": "Banana",
+  "orange": "Orange",
+  "strawberry": "Strawberry",
+  "blueberry": "Blueberry",
+  "mango": "Mango",
+  "grapes": "Grapes",
+  "chickenBreastCooked": "Chicken Breast (cooked)",
+  "egg": "Egg",
+  "salmon": "Salmon",
+  "tunaCanned": "Tuna (canned)",
+  "whiteRiceCooked": "White Rice (cooked)",
+  "pastaCooked": "Pasta (cooked)",
+  "oats": "Oats",
+  "wholeWheatBread": "Whole Wheat Bread",
+  "greekYogurt": "Greek Yogurt",
+  "wholeMilk": "Whole Milk",
+  "cheddarCheese": "Cheddar Cheese",
+  "chickpeasCooked": "Chickpeas (cooked)",
+  "lentilsCooked": "Lentils (cooked)",
+  "blackBeansCooked": "Black Beans (cooked)",
+  "oliveOil": "Olive Oil",
+  "wheyProtein1Scoop": "Whey Protein (1 scoop)",
+  "weekLogger": "Week Logger",
+  "logFood7DaysInARow": "Log food 7 days in a row",
+  "loggingStreaks": "Logging Streaks",
+  "fortnightLogger": "Fortnight Logger",
+  "logFood14DaysInARow": "Log food 14 days in a row",
+  "monthlyLogger": "Monthly Logger",
+  "logFood30DaysInARow": "Log food 30 days in a row",
+  "quarterlyLogger": "Quarterly Logger",
+  "logFood90DaysInARow": "Log food 90 days in a row",
+  "proteinWeek": "Protein Week",
+  "hitProteinGoal7DaysInARow": "Hit protein goal 7 days in a row",
+  "proteinStreaks": "Protein Streaks",
+  "proteinFortnight": "Protein Fortnight",
+  "hitProteinGoal14DaysInARow": "Hit protein goal 14 days in a row",
+  "proteinMonth": "Protein Month",
+  "hitProteinGoal30DaysInARow": "Hit protein goal 30 days in a row",
+  "proteinQuarter": "Protein Quarter",
+  "hitProteinGoal90DaysInARow": "Hit protein goal 90 days in a row",
+  "greenWeek": "Green Week",
+  "logAVeggieFruitDaily7Days": "Log a veggie & fruit daily, 7 days",
+  "special": "Special",
+  "firstStep": "First Step",
+  "logYourFirstFood": "Log your first food",
+  "loggingMilestones": "Logging Milestones",
+  "message10DaysLogged": "10 Days Logged",
+  "logFoodOn10DifferentDays": "Log food on 10 different days",
+  "message30DaysLogged": "30 Days Logged",
+  "logFoodOn30DifferentDays": "Log food on 30 different days",
+  "message100DaysLogged": "100 Days Logged",
+  "logFoodOn100DifferentDays": "Log food on 100 different days",
+  "proteinHit": "Protein Hit",
+  "reachProteinGoalForTheFirstTime": "Reach protein goal for the first time",
+  "proteinMilestones": "Protein Milestones",
+  "message10ProteinDays": "10 Protein Days",
+  "hitProteinGoalOn10Days": "Hit protein goal on 10 days",
+  "message20ProteinDays": "20 Protein Days",
+  "hitProteinGoalOn20Days": "Hit protein goal on 20 days",
+  "message50ProteinDays": "50 Protein Days",
+  "hitProteinGoalOn50Days": "Hit protein goal on 50 days",
+  "message100ProteinDays": "100 Protein Days",
+  "hitProteinGoalOn100Days": "Hit protein goal on 100 days",
+  "perfectDay": "Perfect Day",
+  "allMacrosInRangeOnTheSameDay": "All macros in range on the same day",
+  "perfectDays": "Perfect Days",
+  "hatTrick": "Hat Trick",
+  "message3PerfectDays": "3 perfect days",
+  "perfectWeek": "Perfect Week",
+  "message7PerfectDays": "7 perfect days",
+  "perfectMonth": "Perfect Month",
+  "message30PerfectDays": "30 perfect days",
+  "eatTheRainbow": "Eat the Rainbow",
+  "logAVegetableOrFruit": "Log a vegetable or fruit",
+  "foodCollector": "Food Collector",
+  "add10FoodsToYourDatabase": "Add 10 foods to your database",
+  "foodDatabase": "Food Database",
+  "foodEnthusiast": "Food Enthusiast",
+  "add25FoodsToYourDatabase": "Add 25 foods to your database",
+  "foodExpert": "Food Expert",
+  "add50FoodsToYourDatabase": "Add 50 foods to your database",
+  "foodNerd": "Food Nerd",
+  "add100FoodsToYourDatabase": "Add 100 foods to your database",
+  "foodEncyclopaedia": "Food Encyclopaedia",
+  "add200FoodsToYourDatabase": "Add 200 foods to your database",
+  "homeChef": "Home Chef",
+  "createYourFirstHomeRecipe": "Create your first home recipe",
+  "breakfast": "Breakfast",
+  "lunch": "Lunch",
+  "dinner": "Dinner",
+  "snack": "Snack",
+  "usernameNotFoundTrySigningInWithYourEmail": "Username not found. Try signing in with your email instead.",
+  "signIn": "Sign In",
+  "createAccount": "Create Account",
+  "usernameOrEmail": "Username or email",
+  "email": "Email",
+  "password": "Password",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "donTHaveAnAccountSignUp": "Don''t have an account? Sign up",
+  "alreadyHaveAnAccountSignIn": "Already have an account? Sign in",
+  "versionValueBuildValue": "Version {arg0} · Build {arg1}",
+  "@versionValueBuildValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyLog": "Daily Log",
+  "today": "Today",
+  "errorValue": "Error: {arg0}",
+  "@errorValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "noFoodLoggedYet": "No food logged yet",
+  "tapToAddYourFirstMeal": "Tap + to add your first meal",
+  "nothingLoggedOnThisDay": "Nothing logged on this day",
+  "addFood": "Add Food",
+  "deleteEntry": "Delete entry?",
+  "removeValueFromLog": "Remove {arg0} from log?",
+  "@removeValueFromLog": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "cancel": "Cancel",
+  "delete": "Delete",
+  "srv": "srv",
+  "failedToUpdateEntry": "Failed to update entry",
+  "grams": "Grams",
+  "servings": "Servings",
+  "meal": "Meal",
+  "saveChanges": "Save Changes",
+  "myJournal": "My journal",
+  "logFoodForThisDay": "Log food for this day",
+  "logFood": "Log food",
+  "couldNotLoadThisDayRetry": "Could not load this day. Retry",
+  "noEntriesForThisDay": "No entries for this day",
+  "addToValue": "Add to {arg0}",
+  "@addToValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "mealBreakdown": "Meal Breakdown",
+  "energyAcrossYourMeals": "Energy across your meals",
+  "noMealsLogged": "No meals logged",
+  "proteinValueG": "Protein {arg0} g",
+  "@proteinValueG": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "carbsValueG": "Carbs {arg0} g",
+  "@carbsValueG": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "fatValueG": "Fat {arg0} g",
+  "@fatValueG": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueKcalTotal": "{arg0} kcal total",
+  "@valueKcalTotal": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "tapAMealToRevealDetails": "Tap a meal to reveal details",
+  "topContributors": "Top Contributors",
+  "whereYourValueCameFrom": "Where your {arg0} came from",
+  "@whereYourValueCameFrom": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "ofValueValueGoalValue": "of {arg0} {arg1} goal · {arg2}%",
+  "@ofValueValueGoalValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      }
+    }
+  },
+  "loggedToday": "logged today",
+  "noFoodsLogged": "No foods logged",
+  "noValueLogged": "No {arg0} logged",
+  "@noValueLogged": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "highestImpactFoodsForThisDay": "Highest-impact foods for this day",
+  "cal": "Cal",
+  "pro": "Pro",
+  "carb": "Carb",
+  "valueOfDay": "{arg0}% of day",
+  "@valueOfDay": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "protein2": "PROTEIN",
+  "carbs2": "CARBS",
+  "fat2": "FAT",
+  "valueRepresentsALargerShareOfYourCaloriesThan": "{arg0} represents a larger share of your calories than targeted — likely because other macros are still under their goals.",
+  "@valueRepresentsALargerShareOfYourCaloriesThan": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueSCalorieShareIsSlightlyAboveYourTarget": "{arg0}''s calorie share is slightly above your target ratio, but within a reasonable margin.",
+  "@valueSCalorieShareIsSlightlyAboveYourTarget": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueSContributionToYourTotalCaloriesIsRight": "{arg0}''s contribution to your total calories is right on target.",
+  "@valueSContributionToYourTotalCaloriesIsRight": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueIsSlightlyUnderRepresentedInTodaySCalorie": "{arg0} is slightly under-represented in today''s calorie mix.",
+  "@valueIsSlightlyUnderRepresentedInTodaySCalorie": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueSCalorieShareIsWellBelowYourTarget": "{arg0}''s calorie share is well below your target ratio today.",
+  "@valueSCalorieShareIsWellBelowYourTarget": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "macroSplit": "Macro Split",
+  "shareOfCaloriesByMacro": "Share of calories by macro",
+  "logged": "Logged",
+  "target": "Target",
+  "noTargetSet": "No target set",
+  "valueTarget": "{arg0}% target",
+  "@valueTarget": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueKcalTarget": " · {arg0} kcal target",
+  "@valueKcalTarget": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "logAMealToSeeYourMacroSplit": "Log a meal to see your macro split.",
+  "setYourMacroGoalsToCompareYourSplit": "Set your macro goals to compare your split.",
+  "calorieContributionByMacronutrient": "Calorie contribution by macronutrient",
+  "tapADotToExploreEachMacro": "Tap a dot to explore each macro",
+  "ofCaloriesValueKcal": "of calories  ·  {arg0} kcal",
+  "@ofCaloriesValueKcal": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteEntry2": "Delete Entry",
+  "removeThisFoodFromTheLog": "Remove this food from the log?",
+  "valueServingvalue": "{arg0} serving{arg1}",
+  "@valueServingvalue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "edit": "Edit",
+  "jan": "Jan",
+  "feb": "Feb",
+  "mar": "Mar",
+  "apr": "Apr",
+  "may": "May",
+  "jun": "Jun",
+  "jul": "Jul",
+  "aug": "Aug",
+  "sep": "Sep",
+  "oct": "Oct",
+  "nov": "Nov",
+  "dec": "Dec",
+  "log": "Log",
+  "failedToLoadHistory": "Failed to load history",
+  "noLoggedDaysYet": "No logged days yet",
+  "myJournal2": "My journal.",
+  "thisWeek": "This week",
+  "logHistory": "Log history",
+  "couldNotLoadHistoryRetry": "Could not load history. Retry",
+  "earlierDaysWillAppearHereOnceYouLogThem": "Earlier days will appear here once you log them.",
+  "couldNotLoadMealsRetry": "Could not load meals. Retry",
+  "nothingLoggedYet": "Nothing logged yet.",
+  "viewFullDay": "View full day",
+  "foodEntry": "Food entry",
+  "daysLogged": "Days logged",
+  "daysLogged2": "DAYS LOGGED",
+  "streak": "Streak",
+  "day": "day",
+  "days": "days",
+  "thisWeek2": "THIS WEEK",
+  "badges": "Badges",
+  "allMacroGoalsMet": "All macro goals met",
+  "valueMealvalue": "{arg0} meal{arg1}",
+  "@valueMealvalue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "dashboard": "Dashboard",
+  "previousDay": "Previous day",
+  "nextDay": "Next day",
+  "bars": "Bars",
+  "rings": "Rings",
+  "couldNotLoadDailyTotalsRetry": "Could not load daily totals. Retry",
+  "openThisDayInTheJournal": "Open this day in the journal",
+  "yourTrends": "Your trends",
+  "avgPerMeal": "Avg per Meal",
+  "averagesForMealsYouLogged": "Averages for meals you logged",
+  "noMealsLoggedInThisPeriod": "No meals logged in this period",
+  "dailyAverage": "Daily average",
+  "averageIntakePerMealSlot": "Average intake per meal slot",
+  "failedToLoad": "Failed to load",
+  "dailyAvg": "Daily avg",
+  "mediterraneanChickenBowl": "Mediterranean chicken bowl",
+  "greekYogurtBerriesGranola": "Greek yogurt, berries & granola",
+  "misoSalmonRiceEdamame": "Miso salmon, rice & edamame",
+  "avocadoSoftBoiledEggToast": "Avocado & soft-boiled egg toast",
+  "roastedSweetPotatoChickpeas": "Roasted sweet potato & chickpeas",
+  "roastedTomatoBurrataPasta": "Roasted tomato & burrata pasta",
+  "gingerLimeTofuSoba": "Ginger-lime tofu & soba",
+  "mealInspiration": "Meal inspiration",
+  "valuevalueSuggestion": "{arg0}{arg1} suggestion",
+  "@valuevalueSuggestion": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "basedOnYourJournalAndDailyGoals": "Based on your journal and daily goals",
+  "valueKcalValueGProtein": "{arg0} kcal · {arg1} g protein",
+  "@valueKcalValueGProtein": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "reviewValue": "Review {arg0}  →",
+  "@reviewValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyNutrition": "Weekly Nutrition",
+  "previousWeek": "Previous week",
+  "nextWeek": "Next week",
+  "dailyGoal": "Daily goal",
+  "valueUpcoming": "{arg0} · Upcoming",
+  "@valueUpcoming": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "weeklyAmounts": "Weekly amounts",
+  "consumed": "Consumed",
+  "remaining": "Remaining",
+  "overGoal": "over goal",
+  "noGoal": "No goal",
+  "weeklyReviewIsReady": "Weekly review is ready",
+  "valueValue7DaysLogged": "{arg0} · {arg1}/7 days logged",
+  "@valueValue7DaysLogged": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "dismissWeeklyReview": "Dismiss weekly review",
+  "logWeight": "Log Weight",
+  "weightKg": "Weight (kg)",
+  "bodyFatOpt": "Body fat % (opt)",
+  "save": "Save",
+  "weightTrend": "Weight Trend",
+  "noWeightDataYetTapLogToAddYour": "No weight data yet.\nTap Log to add your first entry.",
+  "weight": "Weight",
+  "bodyFat": "Body Fat",
+  "valueBf": "{arg0}% BF",
+  "@valueBf": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "searchFoods": "Search foods…",
+  "scan": "Scan",
+  "newFood": "New Food",
+  "search": "Search",
+  "all": "All",
+  "retry": "Retry",
+  "noFoodsYetTapNewFoodToAdd": "No foods yet. Tap New Food to add.",
+  "noResultsForValue": "No results for \"{arg0}\"",
+  "@noResultsForValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "noFoodsInValue": "No foods in {arg0}",
+  "@noFoodsInValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "refreshPantry": "Refresh pantry",
+  "myPantry": "My pantry.",
+  "searchFoodsAndRecipes": "Search foods and recipes",
+  "clearSearch": "Clear search",
+  "newRecipe": "New recipe",
+  "newFood2": "New food",
+  "scanBarcode": "Scan barcode",
+  "recipes": "Recipes",
+  "foodsRecipes": "Foods & recipes",
+  "valueValue": "{arg0} {arg1}",
+  "@valueValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "item": "item",
+  "items": "items",
+  "couldNotLoadYourPantryRetry": "Could not load your pantry. Retry",
+  "addYourFirstFoodOrRecipeToGetStarted": "Add your first food or recipe to get started.",
+  "noMatchesInThisView": "No matches in this view.",
+  "todaySTotals": "Today’s totals",
+  "deleteFood": "Delete food?",
+  "removeValueFromYourDatabase": "Remove \"{arg0}\" from your database?",
+  "@removeValueFromYourDatabase": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "per100G": "per 100 g",
+  "perServing": "per serving",
+  "recipe": "Recipe",
+  "serving": "serving",
+  "logValue": "Log {arg0}",
+  "@logValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteRecipe": "Delete recipe?",
+  "removeValueFromYourPantry": "Remove “{arg0}” from your pantry?",
+  "@removeValueFromYourPantry": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotConfirmTheDeletionTryAgain": "Could not confirm the deletion. Try again.",
+  "deleting": "Deleting…",
+  "deleted": "Deleted",
+  "foods": "Foods",
+  "profile": "Profile",
+  "journal": "Journal",
+  "logFoodForToday": "Log food for today",
+  "smartInsight": "Smart Insight",
+  "done": "Done",
+  "couldNotSaveValue": "Could not save: {arg0}",
+  "@couldNotSaveValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "makeItYours": "Make it yours.",
+  "whatShouldWeCallYou": "What should we call you?",
+  "aLittleAboutYou": "A little about you.",
+  "yourMeasurements": "Your measurements.",
+  "howDoYouMove": "How do you move?",
+  "whatSYourGoal": "What’s your goal?",
+  "yourStartingTargets": "Your starting targets.",
+  "buildYourFoodLibraryLogWhatYouEatAnd": "Build your food library, log what you eat and set targets that fit your life.",
+  "pickANameForYourJournal": "Pick a name for your journal.",
+  "ageAndBiologicalSexHelpUsEstimateYourStarting": "Age and biological sex help us estimate your starting targets. You can skip this.",
+  "useTheUnitsYouKnowYouCanUpdateThese": "Use the units you know. You can update these details later.",
+  "thinkOfAnOrdinaryWeek": "Think of an ordinary week.",
+  "chooseHowYouWantToSetYourDailyTargets": "Choose how you want to set your daily targets.",
+  "previousStep": "Previous step",
+  "setupStepValueOfValue": "Setup step {arg0} of {arg1}",
+  "@setupStepValueOfValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "skip": "Skip",
+  "finishSetup": "Finish setup",
+  "getStarted": "Get started",
+  "continueLabel": "Continue",
+  "yourNutritionYourWay": "Your nutrition, your way.",
+  "valuePutsYouInFullControlBuildAFood": "{arg0} puts you in full control. Build a food library from your own grocery supplies, scan barcodes, create recipes from scratch, and set goals that actually fit your lifestyle — not a generic template.",
+  "@valuePutsYouInFullControlBuildAFood": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "firstThingsFirstWhatSYourName": "First things first — what''s your name?",
+  "thisIsHowYouLlAppearInTheApp": "This is how you''ll appear in the app. You can always change it later.",
+  "yourName": "Your name",
+  "displayName": "Display name",
+  "eGCamille": "e.g. Camille",
+  "eGDavid": "e.g. David",
+  "tellUsABitAboutYourself": "Tell us a bit about yourself.",
+  "yourAgeAndBiologicalSexHelpUsCalculateThe": "Your age and biological sex help us calculate the right starting point for your macros.",
+  "age": "Age",
+  "biologicalSex": "Biological sex",
+  "male": "Male",
+  "female": "Female",
+  "nowLetSGetTheNumbersRight": "Now let''s get the numbers right.",
+  "heightAndWeightHelpUsEstimateHowMuchFuel": "Height and weight help us estimate how much fuel your body actually needs each day.",
+  "heightCm": "Height (cm)",
+  "heightFt": "Height (ft)",
+  "weightLb": "Weight (lb)",
+  "bodyFatOptional": "Body fat % (optional)",
+  "enablesMoreAccurateKatchMcardleFormula": "Enables more accurate Katch-McArdle formula",
+  "sedentary": "Sedentary",
+  "littleOrNoExercise": "Little or no exercise",
+  "lightlyActive": "Lightly active",
+  "message13DaysWeek": "1–3 days/week",
+  "moderatelyActive": "Moderately active",
+  "message35DaysWeek": "3–5 days/week",
+  "veryActive": "Very active",
+  "message67DaysWeek": "6–7 days/week",
+  "athlete": "Athlete",
+  "message2PerDayOrPhysicalJob": "2× per day or physical job",
+  "howDoesATypicalWeekLookForYou": "How does a typical week look for you?",
+  "beHonestThereAreNoWrongAnswersThisShapes": "Be honest — there are no wrong answers. This shapes your daily calorie target.",
+  "maintainWeight": "Maintain weight",
+  "keepYourCurrentWeightStable": "Keep your current weight stable",
+  "loseWeight": "Lose weight",
+  "caloricDeficitToShedFat": "Caloric deficit to shed fat",
+  "gainMuscle": "Gain muscle",
+  "caloricSurplusForMuscleGrowth": "Caloric surplus for muscle growth",
+  "trainRestDays2": "Train / Rest days",
+  "differentGoalsForTrainingVsRest": "Different goals for training vs rest",
+  "whatAreYouWorkingTowards": "What are you working towards?",
+  "weLlUseYourAnswerToDialInYour": "We''ll use your answer to dial in your calorie and macro targets.",
+  "howAggressive": "How aggressive?",
+  "moderate": "Moderate",
+  "aggressive": "Aggressive",
+  "yourEstimatedTdeeIsValueKcalDayAdjustAnything": "Your estimated TDEE is {arg0} kcal/day. Adjust anything — you''re in full control.",
+  "@yourEstimatedTdeeIsValueKcalDayAdjustAnything": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "calculatedFromEverythingYouJustToldUsAdjustAnything": "Calculated from everything you just told us. Adjust anything — you''re in full control.",
+  "hereSYourStartingPoint": "Here''s your starting point.",
+  "saving": "Saving…",
+  "trainingDays": "Training days",
+  "restDays": "Rest days",
+  "achievements": "Achievements",
+  "valueUnlocked": "{arg0} unlocked",
+  "@valueUnlocked": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "unlocked": "Unlocked",
+  "locked": "Locked",
+  "sedentaryDeskJob": "Sedentary (desk job)",
+  "light13Week": "Light (1–3×/week)",
+  "moderate35Week": "Moderate (3–5×/week)",
+  "active67Week": "Active (6–7×/week)",
+  "veryActive2Day": "Very active (2×/day)",
+  "otherPreferNotToSay": "Other / prefer not to say",
+  "bodyStats": "Body Stats",
+  "measurements": "Measurements",
+  "yrs": "yrs",
+  "height": "Height",
+  "bodyFat2": "Body fat",
+  "activityProfile": "Activity & profile",
+  "sex": "Sex",
+  "activityLevel": "Activity level",
+  "saveStats": "Save Stats",
+  "statsSaved": "Stats saved",
+  "chooseAnOption": "Choose an option",
+  "closeValue": "Close {arg0}",
+  "@closeValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "dailyGoals": "Daily Goals",
+  "goalMode": "Goal Mode",
+  "setupMode": "Setup Mode",
+  "trainDay": "Train Day",
+  "restDay": "Rest Day",
+  "targetsValue": "Targets — {arg0}",
+  "@targetsValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "activeGoalMode": "Active goal mode",
+  "goalMode2": "Goal mode",
+  "closeGoalMode": "Close goal mode",
+  "appliesFromTodayUntilYourNextScheduledChange": "Applies from today until your next scheduled change.",
+  "applyFromToday": "Apply from today",
+  "goalModeApplied": "Goal mode applied",
+  "appliedOnThisDeviceCouldNotSyncTryAgain": "Applied on this device. Could not sync. Try again.",
+  "couldNotSaveYourGoalModeTryAgain": "Could not save your goal mode. Try again.",
+  "caloriesKcal": "Calories (kcal)",
+  "proteinG": "Protein (g)",
+  "carbsG": "Carbs (g)",
+  "fatG": "Fat (g)",
+  "saveGoals": "Save Goals",
+  "goalsSaved": "Goals saved",
+  "notSignedIn": "Not signed in",
+  "usernameUpdated": "Username updated",
+  "thatUsernameIsAlreadyTaken": "That username is already taken",
+  "confirmationSentToValue": "Confirmation sent to {arg0}",
+  "@confirmationSentToValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "changePassword": "Change Password",
+  "newPassword": "New password",
+  "confirmPassword": "Confirm password",
+  "passwordMustBeAtLeast6Characters": "Password must be at least 6 characters",
+  "passwordsDoNotMatch": "Passwords do not match",
+  "passwordUpdated": "Password updated",
+  "username": "Username",
+  "yourUsername": "your_username",
+  "youExampleCom": "you@example.com",
+  "manageAccount": "Manage account",
+  "accountDetails": "Account details",
+  "security": "Security",
+  "signOut": "Sign out",
+  "general": "General",
+  "account": "Account",
+  "preferences": "Preferences",
+  "appearance": "Appearance",
+  "language": "Language",
+  "systemDefault": "System default",
+  "dark": "Dark",
+  "light": "Light",
+  "english": "English",
+  "savedOnThisDeviceCouldNotSyncTryAgain": "Saved on this device. Could not sync. Try again.",
+  "couldNotSaveYourChangesTryAgain": "Could not save your changes. Try again.",
+  "uploadFailedValue": "Upload failed: {arg0}",
+  "@uploadFailedValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "failedToRemovePhotoValue": "Failed to remove photo: {arg0}",
+  "@failedToRemovePhotoValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "profilePhoto": "Profile photo",
+  "takePhoto": "Take Photo",
+  "chooseFromGallery": "Choose from Gallery",
+  "removePhoto": "Remove Photo",
+  "user": "User",
+  "accountAppearanceLanguage": "Account, appearance & language",
+  "goalModeMacroTargets": "Goal mode & macro targets",
+  "ageWeightHeightActivity": "Age, weight, height & activity",
+  "badgesMilestones": "Badges & milestones",
+  "weeklyReports": "Weekly Reports",
+  "insightsHistoryFromPastWeeks": "Insights & history from past weeks",
+  "aiConnections": "AI connections",
+  "readOnlyAccessForAiAgents": "Read-only access for AI agents",
+  "signOut2": "Sign Out",
+  "changeProfilePhoto": "Change profile photo",
+  "nutrition": "Nutrition",
+  "caloriesMacroTargets": "Calories & macro targets",
+  "suggestions": "Suggestions",
+  "mealIdeasMealCompletion": "Meal ideas & meal completion",
+  "progress": "Progress",
+  "measurementsActivity": "Measurements & activity",
+  "valueValueUnlocked": "{arg0} {arg1} unlocked",
+  "@valueValueUnlocked": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "badge": "badge",
+  "badges2": "badges",
+  "theme": "Theme",
+  "aiConnections2": "AI Connections",
+  "manageReadOnlyAccessToYourJournal": "Manage read-only access to your journal",
+  "releaseNotesForYourInstalledBuild": "Release notes for your installed build",
+  "version": "Version",
+  "signOut3": "Sign out?",
+  "couldNotSignOutPleaseTryAgain": "Could not sign out. Please try again.",
+  "pinchToZoomDragToReposition": "Pinch to zoom  •  Drag to reposition",
+  "usePhoto": "Use Photo",
+  "personalizedMealIdeas": "Personalized meal ideas",
+  "useYourJournalAndDailyGoalsOnTodayTurn": "Use your journal and daily goals on Today. Turn off to see daily meal inspiration.",
+  "mealCompletion": "Meal completion",
+  "suggestAFoodToRoundOutAMealWhile": "Suggest a food to round out a meal while you log it.",
+  "suggestionsUse14OrMoreLoggedDaysInThe": "Suggestions use 14 or more logged days in the past 90 days. Preferences are saved on this device.",
+  "yourFeedback": "Your feedback",
+  "unavailableFood": "Unavailable food",
+  "valueValue2": "{arg0} · {arg1}",
+  "@valueValue2": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "hidden": "Hidden",
+  "lessOften": "Less often",
+  "restore": "Restore",
+  "failedToAddEntryTryAgain": "Failed to add entry. Try again.",
+  "loggedOnceBefore": "Logged once before",
+  "loggedValueTimesBefore": "Logged {arg0} times before",
+  "@loggedValueTimesBefore": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "ideaValueOfValue": "Idea {arg0} of {arg1}",
+  "@ideaValueOfValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "anotherIdea": "Another idea →",
+  "suggestionFeedback": "Suggestion feedback",
+  "suggestLessOften": "Suggest less often",
+  "donTSuggestAgain": "Don’t suggest again",
+  "afterValue": "After {arg0}",
+  "@afterValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "energy": "Energy",
+  "toRoundOutYourMeal": "To round out your meal",
+  "dismissSuggestion": "Dismiss suggestion",
+  "serv": "serv.",
+  "addToMeal": "Add to meal",
+  "reviewMeal": "Review meal",
+  "closeMealDraft": "Close meal draft",
+  "fromYourJournalTapAFoodToAdjustIts": "From your journal · Tap a food to adjust its portion.",
+  "removeValue": "Remove {arg0}",
+  "@removeValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "addAnotherFood": "Add another food",
+  "couldNotConfirmTheSaveRetryToFinishLogging": "Could not confirm the save. Retry to finish logging this meal.",
+  "retrySave": "Retry save",
+  "logValueValueKcal": "Log {arg0} · {arg1} kcal",
+  "@logValueValueKcal": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "logValueValue": "Log {arg0} {arg1}",
+  "@logValueValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "foodLogged": "Food logged",
+  "mealLogged": "Meal logged",
+  "logging": "Logging…",
+  "reviewMealValue": "Review meal ({arg0})",
+  "@reviewMealValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "closeFoodLog": "Close food log",
+  "logFood2": "Log Food",
+  "noFoodsFound": "No foods found",
+  "valueKcalPValueg": "{arg0} kcal · P {arg1}g",
+  "@valueKcalPValueg": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "changeSelectedFood": "Change selected food",
+  "logRecipe": "Log recipe",
+  "logThisFood": "Log this food",
+  "recipeLogged": "Recipe logged",
+  "updatePortion": "Update portion",
+  "addToLog": "Add to Log",
+  "searchFoodsRecipes": "Search foods & recipes",
+  "yourFoods": "Your foods",
+  "searchResults": "Search results",
+  "yourFoodLibraryIsEmpty": "Your food library is empty.",
+  "valueGProtein": "{arg0} g protein",
+  "@valueGProtein": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueByValue": "\"{arg0}\" by {arg1}",
+  "@valueByValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "aFoodWithASimilarNameAndIdenticalMacros": "A food with a similar name and identical macros already exists.",
+  "anIdenticalFoodIsAlreadyInYourDatabase": "An identical food is already in your database.",
+  "aFoodWithThisNameAlreadyExistsDifferentBrand": "A food with this name already exists (different brand).",
+  "possibleDuplicate": "Possible duplicate",
+  "valueExistingValueSaveAnyway": "{arg0}\n\nExisting: {arg1}\n\nSave anyway?",
+  "@valueExistingValueSaveAnyway": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "saveAnyway": "Save Anyway",
+  "failedToSaveFood": "Failed to save food",
+  "editRecipe": "Edit Recipe",
+  "editFood": "Edit Food",
+  "newRecipe2": "New Recipe",
+  "reviewSave": "Review & save",
+  "orEnterManually": "or enter manually",
+  "name": "Name *",
+  "brandOptional": "Brand (optional)",
+  "per100G2": "Per 100 g",
+  "perServing2": "Per serving",
+  "servingSizeG": "Serving size (g)",
+  "enterGramsToCalculateMacrosPerServing": "Enter grams to calculate macros per serving.",
+  "categoryOptional": "Category (optional)",
+  "none": "— None —",
+  "saveFood": "Save Food",
+  "scannedSuccessfully": "Scanned successfully",
+  "scanBarcode2": "Scan Barcode",
+  "reviewTheDetailsBelowThenSave": "Review the details below, then save",
+  "pointYourCameraAtAProductBarcodeForInstant": "Point your camera at a product barcode\nfor instant nutrition data",
+  "recipeNameIsRequired": "Recipe name is required.",
+  "addAtLeastOneIngredientWithAQuantity": "Add at least one ingredient with a quantity.",
+  "totalSizeGIsRequiredForAPer100G": "Total size (g) is required for a per-100g recipe.",
+  "failedToSaveRecipe": "Failed to save recipe",
+  "recipeName": "Recipe name *",
+  "totalRecipeSizeG": "Total recipe size (g) *",
+  "weightOfTheFinishedBatch": "Weight of the finished batch",
+  "ingredients": "Ingredients",
+  "ingredients2": "INGREDIENTS",
+  "add": "Add",
+  "selectFood": "Select food…",
+  "instructionsOptional": "Instructions (optional)",
+  "instructionsOptional2": "INSTRUCTIONS (OPTIONAL)",
+  "eGMixAllIngredientsCookOnMediumHeat": "E.g. Mix all ingredients, cook on medium heat for 20 min…",
+  "saveRecipe": "Save Recipe",
+  "changesSaved": "Changes saved",
+  "recipeSaved": "Recipe saved",
+  "computedMacrosValue": "Computed macros — {arg0}",
+  "@computedMacrosValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueKcalValuegP100G": "{arg0} kcal · {arg1}g P  /100g",
+  "@valueKcalValuegP100G": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "valueKcalValuegPServing": "{arg0} kcal · {arg1}g P  /serving",
+  "@valueKcalValuegPServing": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "mealJournalAndPortions": "Meal journal and portions",
+  "foodsAndRecipes": "Foods and recipes",
+  "nutritionGoalsAndSchedule": "Nutrition goals and schedule",
+  "bodyMeasurementsAndWeightHistory": "Body measurements and weight history",
+  "connectionToken": "Connection token",
+  "itStaysActiveUntilYouRevokeIt": "It stays active until you revoke it.",
+  "itExpiresAfter30DaysYouCanRevokeIt": "It expires after 30 days. You can revoke it at any time.",
+  "copyToken": "Copy token",
+  "couldNotCreateThisConnection": "Could not create this connection",
+  "permissionsUpdatedTheSameTokenStillWorks": "Permissions updated. The same token still works.",
+  "thisConnectionHasChangedOrExpiredReviewItAgain": "This connection has changed or expired. Review it again.",
+  "couldNotUpdateThisConnection": "Could not update this connection",
+  "expirationUpdatedTheSameTokenStillWorks": "Expiration updated. The same token still works.",
+  "couldNotUpdateTheExpiration": "Could not update the expiration",
+  "revokeValue": "Revoke {arg0}?",
+  "@revokeValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "thisConnectionWillLoseAccessToFutureReads": "This connection will lose access to future reads.",
+  "revokeAccess": "Revoke access",
+  "couldNotRevokeThisConnection": "Could not revoke this connection",
+  "giveANamedAiAgentReadOnlyAccessTo": "Give a named AI agent read-only access to the data you select.",
+  "aiAccessIsUnavailableRetry": "AI access is unavailable. Retry",
+  "noConnectionsYet": "No connections yet.",
+  "newConnection": "New connection",
+  "revoked": "Revoked",
+  "expired": "Expired",
+  "untilRevoked": "Until revoked",
+  "expiresValue": "Expires {arg0}",
+  "@expiresValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "manageValue": "Manage {arg0}",
+  "@manageValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "editPermissions": "Edit permissions",
+  "changeExpiration": "Change expiration",
+  "editAccessForValue": "Edit access for {arg0}",
+  "@editAccessForValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "allowReadAccess": "Allow read access",
+  "agentName": "Agent name",
+  "offTokenExpiresAfter30Days": "Off: token expires after 30 days",
+  "savingLetsThisAgentReadTheNewlySelectedData": "Saving lets this agent read the newly selected data immediately.",
+  "savePermissions": "Save permissions",
+  "createReadOnlyToken": "Create read-only token",
+  "expirationForValue": "Expiration for {arg0}",
+  "@expirationForValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "theCurrentTokenWillStayActiveUntilYouRevoke": "The current token will stay active until you revoke it.",
+  "savingSetsTheTokenToExpire30DaysFrom": "Saving sets the token to expire 30 days from today.",
+  "saveExpiration": "Save expiration",
+  "dailyEnergy": "Daily energy",
+  "ofValueKcal": "of {arg0} kcal",
+  "@ofValueKcal": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "kcalLogged": "kcal logged",
+  "energyGoalReached": "Energy goal reached",
+  "valueKcalValue": "{arg0} kcal {arg1}",
+  "@valueKcalValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "aboveGoal": "above goal",
+  "remaining2": "remaining",
+  "newBadgeUnlocked": "New badge unlocked",
+  "congratsValueValue": "Congrats, {arg0}! {arg1}.",
+  "@congratsValueValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "there": "there",
+  "seeAll": "See all →",
+  "valueValueUnlocked2": "{arg0} / {arg1} unlocked",
+  "@valueValueUnlocked2": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "logMealsToStartEarningBadges": "Log meals to start earning badges",
+  "pointTheCameraAtAProductBarcode": "Point the camera at a product barcode.",
+  "barcodeReadLookingUpProduct": "Barcode read. Looking up product…",
+  "productFound": "Product found.",
+  "productNotFoundAimAtAnotherBarcodeOrRetry": "Product not found. Aim at another barcode or retry.",
+  "lookupFailedTryAgain": "Lookup failed. Try again.",
+  "closeScanner": "Close scanner",
+  "retryBarcodeLookup": "Retry barcode lookup",
+  "setUpASupportedFingerprintOrFaceUnlockIn": "Set up a supported fingerprint or face unlock in Android settings.",
+  "couldNotSaveYourSecuritySetting": "Could not save your security setting.",
+  "unlockWithBiometrics": "Unlock with biometrics",
+  "securitySettingUnavailable": "Security setting unavailable.",
+  "requireBiometricsWhenTableStartsOnThisDevice": "Require biometrics when À Table starts on this device.",
+  "couldNotReadTheSecuritySettingSignInAgain": "Could not read the security setting. Sign in again to continue.",
+  "tryAgainOrSignOutAndSignInWith": "Try again, or sign out and sign in with your password.",
+  "unlockTable": "Unlock À Table",
+  "signOutAndSignInAgain": "Sign out and sign in again",
+  "clearComparison": "Clear comparison",
+  "addValueMoreFoodToCompare": "Add {arg0} more food to compare",
+  "@addValueMoreFoodToCompare": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "compareValueFoods": "Compare {arg0} foods",
+  "@compareValueFoods": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "compareFoods": "Compare Foods",
+  "valuesShownPer100G1Serving": "Values shown per 100 g / 1 serving",
+  "composition": "Composition",
+  "history": "History",
+  "added": "Added",
+  "avgQty": "Avg qty",
+  "favMeal": "Fav meal",
+  "addedValue": "Added {arg0}",
+  "@addedValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "servings2": "servings",
+  "noPortionsLoggedYet": "No portions logged yet.",
+  "timesLogged": "Times logged",
+  "averagePortion": "Average portion",
+  "loggedPortions": "Logged portions",
+  "showMoreValue": "Show more ({arg0})",
+  "@showMoreValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "showFewer": "Show fewer",
+  "whenYouLogIt": "When you log it",
+  "yAxisGrams": "y-axis: grams",
+  "yAxisServings": "y-axis: servings",
+  "food": "Food",
+  "editRecipe2": "Edit recipe",
+  "editFood2": "Edit food",
+  "closeDetails": "Close details",
+  "unknownFood": "Unknown food",
+  "ingredientsValue": "Ingredients ({arg0})",
+  "@ingredientsValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "instructions": "Instructions",
+  "portionGoals": "Portion & goals",
+  "goalContribution": "Goal contribution",
+  "portion": "Portion",
+  "qty": "Qty",
+  "valueOfGoal": "· {arg0} of goal",
+  "@valueOfGoal": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "inComparisonValueValue": "In comparison ({arg0}/{arg1})",
+  "@inComparisonValueValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "compareFullValueValue": "Compare full ({arg0}/{arg1})",
+  "@compareFullValueValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "addToCompare": "Add to compare",
+  "addedToLibrary": "Added to library",
+  "closeConfirmation": "Close confirmation",
+  "continueToLog": "Continue to log",
+  "logNow": "Log now",
+  "addedToLibrary2": "Added to Library",
+  "logNow2": "Log Now",
+  "goalReached": "Goal reached",
+  "valueValueValue": "{arg0} {arg1} {arg2}",
+  "@valueValueValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      },
+      "arg2": {
+        "type": "String"
+      }
+    }
+  },
+  "left": "left",
+  "macroBreakdown": "Macro Breakdown",
+  "ofGoal": "of goal",
+  "goalValueValue": "Goal {arg0} {arg1}",
+  "@goalValueValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "noGoalSet": "No goal set",
+  "tapAPillToSwitchTheActiveMacro": "Tap a pill to switch the active macro",
+  "valueOver": "{arg0} over",
+  "@valueOver": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueLeft": "{arg0} left",
+  "@valueLeft": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "couldNotRemoveTheScheduledChangeTryAgain": "Could not remove the scheduled change. Try again.",
+  "goalModeValue": "Goal Mode — {arg0}",
+  "@goalModeValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "setsTheGoalModeForThisDayOnly": "Sets the goal mode for this day only",
+  "clearOverrideUseDefault": "Clear override (use default)",
+  "appliesFromThisDateUntilTheNextScheduledChange": "Applies from this date until the next scheduled change.",
+  "saveGoalMode": "Save goal mode",
+  "goalModeSaved": "Goal mode saved",
+  "removeScheduledChange": "Remove scheduled change",
+  "removing": "Removing…",
+  "scheduledChangeRemoved": "Scheduled change removed",
+  "close": "Close",
+  "someItemsFailedToLog": "Some items failed to log",
+  "selectItemsToLog": "Select items to log",
+  "logValueItemvalue": "Log {arg0} item{arg1}",
+  "@logValueItemvalue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "optionValue": "Option {arg0}",
+  "@optionValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "removeFromSuggestions": "Remove from suggestions",
+  "macroImpact": "Macro impact",
+  "startYourDayRight": "Start your day right",
+  "fuelYourAfternoon": "Fuel your afternoon",
+  "nourishYourEvening": "Nourish your evening",
+  "smartBitesAnytime": "Smart bites anytime",
+  "basedOnValueDaysOfHistory": "Based on {arg0} days of history",
+  "@basedOnValueDaysOfHistory": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "unableToLoadInsights": "Unable to load insights",
+  "valueMore": " +{arg0} more",
+  "@valueMore": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "almostThere": "Almost there",
+  "allMealsLoggedToday": "All meals logged today",
+  "logValueMoreDayvalueToUnlockSmartInsight": "Log {arg0} more day{arg1} to unlock Smart Insight",
+  "@logValueMoreDayvalueToUnlockSmartInsight": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "comeBackTomorrowForYourNextSuggestions": "Come back tomorrow for your next suggestions",
+  "value14Days": "{arg0} / 14 days",
+  "@value14Days": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "whatIsSmartInsight": "What is Smart Insight?",
+  "gotIt": "Got it",
+  "weeklyCalories": "Weekly Calories",
+  "unableToLoadReport": "Unable to load report",
+  "noActivityRecordedLastWeek": "No activity recorded last week",
+  "fullWeekLogged": "Full week logged!",
+  "perfectDayAchieved": "Perfect day achieved",
+  "proteinGoalEveryDay": "Protein goal every day",
+  "message5DaysConsistent": "5+ days consistent",
+  "weeklyReview": "WEEKLY REVIEW",
+  "avgKcal": "Avg kcal",
+  "avgProtein": "Avg protein",
+  "dailyBreakdown": "Daily Breakdown",
+  "train": "TRAIN",
+  "rest": "REST",
+  "bulk": "BULK",
+  "cut": "CUT",
+  "maint": "MAINT",
+  "weeklyAverages": "Weekly Averages",
+  "calorieJourney": "Calorie Journey",
+  "weeklySurplus": "weekly surplus",
+  "weeklyDeficit": "weekly deficit",
+  "cumulativeBalance": "Cumulative balance",
+  "mealSpotlight": "Meal Spotlight",
+  "proteinByMeal": "Protein by meal",
+  "macroTrends": "Macro Trends",
+  "goal": "Goal",
+  "proteinCarbsFat": "Protein · Carbs · Fat",
+  "weekdaysVsWeekend": "Weekdays vs. Weekend",
+  "weekdays": "Weekdays",
+  "weekend": "Weekend",
+  "valueValueDays": "{arg0}/{arg1} days",
+  "@valueValueDays": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "noData": "No data",
+  "weekOverWeek": "Week over Week",
+  "vsPreviousWeekValueDaysLogged": "vs previous week ({arg0} days logged)",
+  "@vsPreviousWeekValueDaysLogged": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "foodVariety": "Food Variety",
+  "uniqueFoods": "unique foods",
+  "mostLogged": "Most logged",
+  "valueThisWeek": "{arg0}× this week",
+  "@valueThisWeek": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "highlights": "Highlights",
+  "yourCompletedWeeks": "Your completed weeks",
+  "unableToLoadHistory": "Unable to load history",
+  "noCompletedWeeksYet": "No completed weeks yet",
+  "reportsAppearAfterAFullMondaySundayWeek": "Reports appear after a full Monday–Sunday week.",
+  "latestReview": "Latest review",
+  "value7DaysLoggedValue": "{arg0}/7 days logged · {arg1}",
+  "@value7DaysLoggedValue": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "reportsAppearOnceAFullMonSunWeekPasses": "Reports appear once a full Mon–Sun week passes.",
+  "value7DaysLogged": "{arg0}/7 days logged",
+  "@value7DaysLogged": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "overview": "Overview",
+  "trends": "Trends",
+  "meals": "Meals",
+  "weeklyReview2": "Weekly Review",
+  "closeWeeklyReview": "Close weekly review",
+  "avgCalories": "Avg calories",
+  "message1DayWithAllFourGoalsMet": "1 day with all four goals met",
+  "valueDaysWithAllFourGoalsMet": "{arg0} days with all four goals met",
+  "@valueDaysWithAllFourGoalsMet": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "fullWeekLogged2": "Full week logged",
+  "valueDaysLoggedThisWeek": "{arg0} days logged this week",
+  "@valueDaysLoggedThisWeek": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "proteinGoalMetOnEveryLoggedDay": "Protein goal met on every logged day",
+  "dayByDay": "Day by day",
+  "goalsMetOnEachLoggedDay": "Goals met on each logged day",
+  "value4GoalsMet": "{arg0}/4 goals met",
+  "@value4GoalsMet": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueGoal": "{arg0} goal",
+  "@valueGoal": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "valueValue3": "{arg0}, {arg1}",
+  "@valueValue3": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "valueOf4GoalsMet": "{arg0} of 4 goals met",
+  "@valueOf4GoalsMet": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "noLog": "no log",
+  "weeklyTrends": "Weekly trends",
+  "eachMarkerShowsThatDaySGoal": "Each marker shows that day’s goal",
+  "weeklyAverages2": "Weekly averages",
+  "weeklyBalance": "Weekly balance",
+  "weekdaysVsWeekend2": "Weekdays vs. weekend",
+  "valueValueLogged": "{arg0} · {arg1} logged",
+  "@valueValueLogged": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      },
+      "arg1": {
+        "type": "String"
+      }
+    }
+  },
+  "previousWeekValueDaysLogged": "Previous week · {arg0} days logged",
+  "@previousWeekValueDaysLogged": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "totalsAcrossTheWeek": "Totals across the week",
+  "noValueRecordedForThisWeek": "No {arg0} recorded for this week",
+  "@noValueRecordedForThisWeek": {
+    "placeholders": {
+      "arg0": {
+        "type": "String"
+      }
+    }
+  },
+  "uniqueFoods2": "Unique foods",
+  "portionCount": "{count, plural, one{{amount} serving} other{{amount} servings}}",
+  "@portionCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      },
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "mealCount": "{count, plural, one{{count} meal} other{{count} meals}}",
+  "@mealCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "foodCount": "{count, plural, one{Log {count} food} other{Log {count} foods}}",
+  "@foodCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "itemCount": "{count, plural, one{{count} item} other{{count} items}}",
+  "@itemCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "unlockedBadgeCount": "{count, plural, one{{count} badge unlocked} other{{count} badges unlocked}}",
+  "@unlockedBadgeCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "logItemCount": "{count, plural, one{Log {count} item} other{Log {count} items}}",
+  "@logItemCount": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "insightDaysRemaining": "{count, plural, one{Log {count} more day to unlock Smart Insight} other{Log {count} more days to unlock Smart Insight}}",
+  "@insightDaysRemaining": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "compareMoreFoods": "{count, plural, one{Add {count} more food to compare} other{Add {count} more foods to compare}}",
+  "@compareMoreFoods": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  },
+  "authenticationFailed": "Could not sign in. Check your credentials and try again.",
+  "genericSaveError": "Could not save your changes. Please try again.",
+  "insightDescription": "Smart Insight analyses your past meals and suggests the best food combinations to close your remaining macro targets for today. It learns from your actual eating habits — the more you log, the smarter it gets.",
+  "agentTokenInstructions": "Copy this one-time token to the agent’s secure credential prompt. {expiry}",
+  "@agentTokenInstructions": {
+    "placeholders": {
+      "expiry": {
+        "type": "String"
+      }
+    }
+  },
+  "suggestionForMeal": "{meal} suggestion",
+  "@suggestionForMeal": {
+    "placeholders": {
+      "meal": {
+        "type": "String"
+      }
+    }
+  },
+  "periodWeek": "1W",
+  "periodMonth": "1M",
+  "periodQuarter": "3M",
+  "periodYear": "1Y",
+  "agentPrivacyNotice": "The agent can receive the selected data, including history. Its own privacy settings apply to data it has already read.",
+  "replayAnimation": "Replay animation",
+  "previewComplete": "Preview complete",
+  "previewAnswersNotice": "These answers are only used in this preview.",
+  "targetAmount": "of {amount}",
+  "goalAmount": "goal {amount} {unit}",
+  "@targetAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      }
+    }
+  },
+  "@goalAmount": {
+    "placeholders": {
+      "amount": {
+        "type": "String"
+      },
+      "unit": {
+        "type": "String"
+      }
+    }
+  },
+  "triplePerfectBadge": "×3 PERFECT",
+  "authPasswordMinimum": "{count, plural, one{Use a password with at least {count} character.} other{Use a password with at least {count} characters.}}",
+  "authPasswordLonger": "Your password is too short. Choose a longer password.",
+  "authPasswordCharacters": "Use a mix of character types, such as uppercase and lowercase letters, numbers and symbols.",
+  "authPasswordCompromised": "This password has appeared in a data breach. Choose a different password.",
+  "authWeakPassword": "This password does not meet the security requirements. Choose a longer, more complex password.",
+  "authInvalidCredentials": "Incorrect username, email or password.",
+  "authEmailNotConfirmed": "Confirm your email address before signing in. Check your inbox.",
+  "authAccountExists": "An account already uses this email address. Try signing in.",
+  "authInvalidEmail": "Check your email address and try again.",
+  "authSignupDisabled": "Account creation is currently unavailable. Try again later.",
+  "authRateLimited": "Too many attempts. Wait a few minutes before trying again.",
+  "authAccountUnavailable": "This account is unavailable. Contact support.",
+  "authSignupFailed": "Could not create your account. Please try again.",
+  "@authPasswordMinimum": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  }
+}

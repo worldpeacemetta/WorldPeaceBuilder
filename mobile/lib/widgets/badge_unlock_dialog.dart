@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'dart:math' show pi, cos, sin, Random;
 
 import 'package:flutter/material.dart';
@@ -110,7 +111,7 @@ class _BadgeUnlockDialogState extends ConsumerState<_BadgeUnlockDialog>
                       vertical: 5,
                     ),
                     child: Text(
-                      'New badge unlocked',
+                      context.l10n.newBadgeUnlocked,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: accent,
@@ -138,13 +139,13 @@ class _BadgeUnlockDialogState extends ConsumerState<_BadgeUnlockDialog>
                 ),
                 const SizedBox(height: 13),
                 Text(
-                  widget.def.name,
+                  localizedLabel(context, widget.def.name),
                   style: AtTable.display(context, 38),
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  widget.def.category,
+                  localizedLabel(context, widget.def.category),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: accent,
@@ -154,7 +155,8 @@ class _BadgeUnlockDialogState extends ConsumerState<_BadgeUnlockDialog>
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Congrats, $username! ${widget.def.desc}.',
+                  context.l10n.congratsValueValue((username).toString(),
+                      (localizedLabel(context, widget.def.desc)).toString()),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: cs.textMuted,
@@ -173,7 +175,7 @@ class _BadgeUnlockDialogState extends ConsumerState<_BadgeUnlockDialog>
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text('Continue'),
+                    child: Text(context.l10n.continueLabel),
                   ),
                 ),
               ],
@@ -186,15 +188,9 @@ class _BadgeUnlockDialogState extends ConsumerState<_BadgeUnlockDialog>
 
   @override
   Widget build(BuildContext context) {
-    final username =
-        Supabase
-                .instance
-                .client
-                .auth
-                .currentUser
-                ?.userMetadata?['display_username']
-            as String? ??
-        'there';
+    final username = Supabase.instance.client.auth.currentUser
+            ?.userMetadata?['display_username'] as String? ??
+        context.l10n.there;
 
     return Center(
       child: Material(
@@ -219,98 +215,100 @@ class _BadgeUnlockDialogState extends ConsumerState<_BadgeUnlockDialog>
   }
 
   Widget _classicCard(String username) => Container(
-    margin: const EdgeInsets.symmetric(horizontal: 32),
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(24),
-      boxShadow: [
-        BoxShadow(
-          color: Colors.black.withValues(alpha: 0.18),
-          blurRadius: 32,
-          offset: const Offset(0, 8),
+        margin: const EdgeInsets.symmetric(horizontal: 32),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.18),
+              blurRadius: 32,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-      ],
-    ),
-    child: Padding(
-      padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'New badge unlocked',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1A1A2E),
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Congrats, $username! ${widget.def.desc}.',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 15,
-              color: Color(0xFF555577),
-              height: 1.4,
-            ),
-          ),
-          const SizedBox(height: 28),
-          // Glow + badge
-          Container(
-            width: 140,
-            height: 140,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: widget.def.colorStart.withValues(alpha: 0.35),
-                  blurRadius: 40,
-                  spreadRadius: 12,
-                ),
-              ],
-            ),
-            child: Center(child: BadgeWidget(def: widget.def, size: 100)),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            widget.def.name,
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1A1A2E),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            widget.def.category,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: Color(0xFF888899),
-            ),
-          ),
-          const SizedBox(height: 28),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton(
-              onPressed: _dismiss,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF2E7D5E),
-                padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                context.l10n.newBadgeUnlocked,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1A1A2E),
                 ),
               ),
-              child: const Text(
-                'Continue',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              const SizedBox(height: 8),
+              Text(
+                context.l10n.congratsValueValue((username).toString(),
+                    (localizedLabel(context, widget.def.desc)).toString()),
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: Color(0xFF555577),
+                  height: 1.4,
+                ),
               ),
-            ),
+              const SizedBox(height: 28),
+              // Glow + badge
+              Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: widget.def.colorStart.withValues(alpha: 0.35),
+                      blurRadius: 40,
+                      spreadRadius: 12,
+                    ),
+                  ],
+                ),
+                child: Center(child: BadgeWidget(def: widget.def, size: 100)),
+              ),
+              const SizedBox(height: 20),
+              Text(
+                localizedLabel(context, widget.def.name),
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1A1A2E),
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                localizedLabel(context, widget.def.category),
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: Color(0xFF888899),
+                ),
+              ),
+              const SizedBox(height: 28),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _dismiss,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF2E7D5E),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  child: Text(
+                    context.l10n.continueLabel,
+                    style: const TextStyle(
+                        fontSize: 16, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 // ---------------------------------------------------------------------------

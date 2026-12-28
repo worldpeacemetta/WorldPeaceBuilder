@@ -5,8 +5,9 @@ import 'open_food_facts.dart';
 Future<Map<String, dynamic>?> lookupScannedFood(
   String barcode, {
   Future<Map<String, dynamic>?> Function(String)? fallback,
+  String language = 'en',
 }) async {
-  final food = await fetchFoodByBarcode(barcode);
+  final food = await fetchFoodByBarcode(barcode, language: language);
   final hasMacros = ['protein', 'carbs', 'fat'].any((key) {
     final value = food?[key];
     return value is num && value.isFinite && value >= 0;

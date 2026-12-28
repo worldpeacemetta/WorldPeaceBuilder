@@ -1,8 +1,8 @@
+import '../../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../core/utils.dart';
 import '../../../providers/weekly_report_provider.dart';
 import '../../../theme.dart';
 import '../../../widgets/at_table.dart';
@@ -100,11 +100,13 @@ class _WeeklyReviewNoticeState extends ConsumerState<WeeklyReviewNotice> {
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Text(
-                                    'Weekly review is ready',
+                                    context.l10n.weeklyReviewIsReady,
                                     style: AtTable.display(context, 23),
                                   ),
                                   Text(
-                                    '${weekRangeLabel(monday)} · ${report.daysLogged}/7 days logged',
+                                    context.l10n.valueValue7DaysLogged(
+                                        (context.weekRange(monday)).toString(),
+                                        (report.daysLogged).toString()),
                                     style: TextStyle(
                                       color: colors.textMuted,
                                       fontSize: 11,
@@ -126,7 +128,7 @@ class _WeeklyReviewNoticeState extends ConsumerState<WeeklyReviewNotice> {
                 ),
                 IconButton(
                   onPressed: _dismiss,
-                  tooltip: 'Dismiss weekly review',
+                  tooltip: context.l10n.dismissWeeklyReview,
                   color: colors.textMuted,
                   icon: const Icon(Icons.close, size: 17),
                 ),

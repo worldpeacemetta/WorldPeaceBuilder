@@ -1,3 +1,5 @@
+import '../../core/utils.dart';
+import '../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -38,9 +40,9 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
   Map<String, String> get _activityOptions => {
         for (final option in _activities.entries)
           if (option.key == 'very_active' && _activity == 'athlete')
-            'athlete': option.value
+            'athlete': localizedLabel(context, option.value)
           else
-            option.key: option.value,
+            option.key: localizedLabel(context, option.value),
       };
 
   @override
@@ -58,6 +60,15 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
     _activity = b.activity;
   }
 
+  bool _localizedInputs = false;
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_localizedInputs) return;
+    _localizedInputs = true;
+    context.localizeInputs([_ageCtrl, _heightCtrl, _weightCtrl, _bfCtrl]);
+  }
+
   @override
   void dispose() {
     _ageCtrl.dispose();
@@ -71,9 +82,9 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
     final settings = ref.read(settingsProvider);
     final updated = settings.bodyStats.copyWith(
       age: int.tryParse(_ageCtrl.text),
-      heightCm: double.tryParse(_heightCtrl.text),
-      weightKg: double.tryParse(_weightCtrl.text),
-      bodyFatPct: double.tryParse(_bfCtrl.text),
+      heightCm: parseDecimal(_heightCtrl.text),
+      weightKg: parseDecimal(_weightCtrl.text),
+      bodyFatPct: parseDecimal(_bfCtrl.text),
       sex: _sex,
       activity: _activity,
     );
@@ -86,10 +97,10 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
   Widget build(BuildContext context) {
     return ProfileAppearance(
       builder: (context, atTable) => ProfileSettingsPage(
-        title: 'Body Stats',
+        title: context.l10n.bodyStats,
         atTable: atTable,
         children: [
-          ProfileSectionLabel('Measurements', atTable: atTable),
+          ProfileSectionLabel(context.l10n.measurements, atTable: atTable),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -97,17 +108,25 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: _numField('Age', _ageCtrl, 'yrs')),
+                      Expanded(
+                          child: _numField(
+                              context.l10n.age, _ageCtrl, context.l10n.yrs)),
                       const SizedBox(width: 12),
-                      Expanded(child: _numField('Height', _heightCtrl, 'cm')),
+                      Expanded(
+                          child: _numField(
+                              context.l10n.height, _heightCtrl, 'cm')),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      Expanded(child: _numField('Weight', _weightCtrl, 'kg')),
+                      Expanded(
+                          child: _numField(
+                              context.l10n.weight, _weightCtrl, 'kg')),
                       const SizedBox(width: 12),
-                      Expanded(child: _numField('Body fat', _bfCtrl, '%')),
+                      Expanded(
+                          child:
+                              _numField(context.l10n.bodyFat2, _bfCtrl, '%')),
                     ],
                   ),
                 ],
@@ -115,7 +134,8 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
             ),
           ),
           const SizedBox(height: 24),
-          ProfileSectionLabel(atTable ? 'Activity & profile' : 'Profile',
+          ProfileSectionLabel(
+              atTable ? context.l10n.activityProfile : context.l10n.profile,
               atTable: atTable),
           Card(
             child: Padding(
@@ -125,17 +145,18 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
                   _choiceField(
                     context,
                     atTable: atTable,
-                    title: 'Sex',
+                    title: context.l10n.sex,
                     icon: Icons.person_outline_rounded,
                     selected: _sex,
-                    options: _sexOptions,
+                    options: _sexOptions
+                        .map((k, v) => MapEntry(k, localizedLabel(context, v))),
                     onSelected: (value) => setState(() => _sex = value),
                   ),
                   const SizedBox(height: 12),
                   _choiceField(
                     context,
                     atTable: atTable,
-                    title: 'Activity level',
+                    title: context.l10n.activityLevel,
                     icon: Icons.directions_run_rounded,
                     selected: _activity,
                     options: _activityOptions,
@@ -148,8 +169,8 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
           const SizedBox(height: 24),
           ProfileSaveButton(
             atTable: atTable,
-            label: 'Save Stats',
-            confirmationLabel: 'Stats saved',
+            label: context.l10n.saveStats,
+            confirmationLabel: context.l10n.statsSaved,
             onSave: _save,
           ),
           const SizedBox(height: 32),
@@ -194,7 +215,7 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
         title: Text(title,
             style: TextStyle(color: colors.textMuted, fontSize: 12)),
         subtitle: Text(
-          options[selected] ?? 'Choose an option',
+          options[selected] ?? context.l10n.chooseAnOption,
           style:
               TextStyle(color: colors.textPrimary, fontWeight: FontWeight.w700),
         ),
@@ -219,7 +240,8 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
                   children: [
                     AtTableSheetTitle(
                       title: title,
-                      closeLabel: 'Close ${title.toLowerCase()}',
+                      closeLabel: context.l10n
+                          .closeValue((title.toLowerCase()).toString()),
                       onClose: () => Navigator.pop(context),
                     ),
                     const SizedBox(height: 12),

@@ -1,3 +1,5 @@
+import '../l10n/food_localization.dart';
+import '../l10n/localization.dart';
 import 'dart:math';
 import 'dart:ui' show lerpDouble;
 
@@ -7,7 +9,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/constants.dart';
 import '../core/utils.dart';
-import '../models/entry.dart';
 import '../models/food.dart';
 import '../providers/date_provider.dart';
 import '../providers/entries_provider.dart';
@@ -24,7 +25,7 @@ import 'smart_insight/sparkle.dart';
 
 void showSmartInsightSheet(BuildContext context, WidgetRef ref) {
   final container = ProviderScope.containerOf(context);
-  final cardColor  = Theme.of(context).extension<AppColorScheme>()!.card;
+  final cardColor = Theme.of(context).extension<AppColorScheme>()!.card;
   showModalBottomSheet(
     context: context,
     isScrollControlled: true,
@@ -44,33 +45,33 @@ void showSmartInsightSheet(BuildContext context, WidgetRef ref) {
 // ---------------------------------------------------------------------------
 
 Color _mealColor(String meal) => switch (meal) {
-  'breakfast' => AppColors.kcal,
-  'lunch'     => AppColors.carbs,
-  'dinner'    => AppColors.protein,
-  'snack'     => AppColors.fat,
-  _           => AppColors.textMuted,
-};
+      'breakfast' => AppColors.kcal,
+      'lunch' => AppColors.carbs,
+      'dinner' => AppColors.protein,
+      'snack' => AppColors.fat,
+      _ => AppColors.textMuted,
+    };
 
 IconData _mealIcon(String meal) => switch (meal) {
-  'breakfast' => Icons.wb_sunny_rounded,
-  'lunch'     => Icons.lunch_dining,
-  'dinner'    => Icons.dinner_dining,
-  'snack'     => Icons.local_cafe_rounded,
-  _           => Icons.restaurant_rounded,
-};
+      'breakfast' => Icons.wb_sunny_rounded,
+      'lunch' => Icons.lunch_dining,
+      'dinner' => Icons.dinner_dining,
+      'snack' => Icons.local_cafe_rounded,
+      _ => Icons.restaurant_rounded,
+    };
 
-String _mealTagline(String meal) => switch (meal) {
-  'breakfast' => 'Start your day right',
-  'lunch'     => 'Fuel your afternoon',
-  'dinner'    => 'Nourish your evening',
-  'snack'     => 'Smart bites anytime',
-  _           => '',
-};
+String _mealTagline(BuildContext context, String meal) => switch (meal) {
+      'breakfast' => context.l10n.startYourDayRight,
+      'lunch' => context.l10n.fuelYourAfternoon,
+      'dinner' => context.l10n.nourishYourEvening,
+      'snack' => context.l10n.smartBitesAnytime,
+      _ => '',
+    };
 
-String _qtyLabel(String unit, double qty) {
+String _qtyLabel(BuildContext context, String unit, double qty) {
   if (unit == 'perServing') {
     final n = qty.round();
-    return '$n serving${n == 1 ? '' : 's'}';
+    return context.l10n.portionCount(n, context.formatNumber(n));
   }
   return '${qty.round()}g';
 }
@@ -84,7 +85,7 @@ class _SmartInsightSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cs           = AppColorScheme.of(context);
+    final cs = AppColorScheme.of(context);
     final insightAsync = ref.watch(smartInsightProvider);
 
     return DraggableScrollableSheet(
@@ -97,7 +98,8 @@ class _SmartInsightSheet extends ConsumerWidget {
           Center(
             child: Container(
               margin: const EdgeInsets.only(top: 10, bottom: 4),
-              width: 40, height: 4,
+              width: 40,
+              height: 4,
               decoration: BoxDecoration(
                 color: cs.border,
                 borderRadius: BorderRadius.circular(2),
@@ -117,15 +119,18 @@ class _SmartInsightSheet extends ConsumerWidget {
                       children: [
                         SpinningSparkle(size: 18, color: cs.smartInsightColor),
                         const SizedBox(width: 6),
-                        Text('Smart Insight',
-                            style: Theme.of(context).textTheme.titleMedium
+                        Text(context.l10n.smartInsight,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
                                 ?.copyWith(fontWeight: FontWeight.w700)),
                       ],
                     ),
                     if (insightAsync.valueOrNull?.loggedDays != null &&
                         insightAsync.value!.loggedDays > 0)
                       Text(
-                        'Based on ${insightAsync.value!.loggedDays} days of history',
+                        context.l10n.basedOnValueDaysOfHistory(
+                            (insightAsync.value!.loggedDays).toString()),
                         style: TextStyle(fontSize: 12, color: cs.textMuted),
                       ),
                   ],
@@ -133,7 +138,7 @@ class _SmartInsightSheet extends ConsumerWidget {
                 const Spacer(),
                 TextButton(
                   onPressed: Navigator.of(context).pop,
-                  child: const Text('Done'),
+                  child: Text(context.l10n.done),
                 ),
               ],
             ),
@@ -145,7 +150,7 @@ class _SmartInsightSheet extends ConsumerWidget {
               loading: () => const Center(
                   child: CircularProgressIndicator(strokeWidth: 2)),
               error: (_, __) => Center(
-                child: Text('Unable to load insights',
+                child: Text(context.l10n.unableToLoadInsights,
                     style: TextStyle(color: cs.textMuted)),
               ),
               data: (result) {
@@ -175,13 +180,16 @@ class _SmartInsightSheet extends ConsumerWidget {
 // ---------------------------------------------------------------------------
 
 /// How much the previous card's bottom strip peeks above the active card.
-const _kPeekAbove  = 91.0;
+const _kPeekAbove = 91.0;
+
 /// How much the first behind-below card peeks below the active card.
 const _kPeekBelow1 = 103.0;
+
 /// How much the second behind-below card peeks below the first behind card.
 const _kPeekBelow2 = 91.0;
+
 /// Horizontal scale for non-active cards — subtle inward shrink signals depth.
-const _kBackScale  = 0.95;
+const _kBackScale = 0.95;
 
 // ---------------------------------------------------------------------------
 // Card deck — slot selector + option carousel
@@ -210,15 +218,15 @@ class _CardDeckState extends State<_CardDeck> {
   @override
   Widget build(BuildContext context) {
     final currentSlot = widget.slots[_slotIndex];
-    final options     = widget.suggestions[currentSlot]!;
+    final options = widget.suggestions[currentSlot]!;
 
     return Column(
       children: [
         const SizedBox(height: 8),
         if (widget.slots.length > 1) ...[
           _SlotSelector(
-            slots:          widget.slots,
-            selectedIndex:  _slotIndex,
+            slots: widget.slots,
+            selectedIndex: _slotIndex,
             onSlotSelected: (i) => setState(() => _slotIndex = i),
           ),
           const SizedBox(height: 12),
@@ -226,11 +234,11 @@ class _CardDeckState extends State<_CardDeck> {
           const SizedBox(height: 4),
         Expanded(
           child: _OptionCarousel(
-            key:           ValueKey('slot_${_slotIndex}_${options.length}'),
-            options:       options,
-            slot:          currentSlot,
+            key: ValueKey('slot_${_slotIndex}_${options.length}'),
+            options: options,
+            slot: currentSlot,
             parentContext: widget.parentContext,
-            ref:           widget.ref,
+            ref: widget.ref,
           ),
         ),
         const _InfoRow(),
@@ -251,8 +259,8 @@ class _SlotSelector extends StatelessWidget {
     required this.onSlotSelected,
   });
 
-  final List<String>      slots;
-  final int               selectedIndex;
+  final List<String> slots;
+  final int selectedIndex;
   final ValueChanged<int> onSlotSelected;
 
   @override
@@ -261,29 +269,27 @@ class _SlotSelector extends StatelessWidget {
     return SizedBox(
       height: 36,
       child: ListView.separated(
-        scrollDirection:  Axis.horizontal,
-        padding:          const EdgeInsets.symmetric(horizontal: 16),
-        itemCount:        slots.length,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        itemCount: slots.length,
         separatorBuilder: (_, __) => const SizedBox(width: 8),
         itemBuilder: (_, i) {
-          final slot       = slots[i];
+          final slot = slots[i];
           final isSelected = i == selectedIndex;
-          final color      = _mealColor(slot);
+          final color = _mealColor(slot);
           return GestureDetector(
             onTap: () => onSlotSelected(i),
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
-              curve:    Curves.easeOut,
-              padding:  const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+              curve: Curves.easeOut,
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
               decoration: BoxDecoration(
                 color: isSelected
                     ? color.withValues(alpha: 0.15)
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
-                  color: isSelected
-                      ? color.withValues(alpha: 0.60)
-                      : cs.border,
+                  color: isSelected ? color.withValues(alpha: 0.60) : cs.border,
                   width: 1,
                 ),
               ),
@@ -292,16 +298,17 @@ class _SlotSelector extends StatelessWidget {
                 children: [
                   Icon(
                     _mealIcon(slot),
-                    size:  13,
+                    size: 13,
                     color: isSelected ? color : cs.textMuted,
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    mealLabels[slot] ?? slot,
+                    localizedMealLabels(context)[slot] ?? slot,
                     style: TextStyle(
-                      fontSize:   13,
-                      fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                      color:      isSelected ? color : cs.textMuted,
+                      fontSize: 13,
+                      fontWeight:
+                          isSelected ? FontWeight.w700 : FontWeight.w500,
+                      color: isSelected ? color : cs.textMuted,
                     ),
                   ),
                 ],
@@ -332,9 +339,9 @@ class _OptionCarousel extends StatefulWidget {
   });
 
   final List<MealInsight> options;
-  final String            slot;
-  final BuildContext      parentContext;
-  final WidgetRef         ref;
+  final String slot;
+  final BuildContext parentContext;
+  final WidgetRef ref;
 
   @override
   State<_OptionCarousel> createState() => _OptionCarouselState();
@@ -345,7 +352,7 @@ class _OptionCarouselState extends State<_OptionCarousel>
   late final AnimationController _ctrl;
 
   double _cardHeight = 300.0;
-  double _dragRaw    = 0.0;
+  double _dragRaw = 0.0;
 
   int get _n => widget.options.length;
 
@@ -364,8 +371,8 @@ class _OptionCarouselState extends State<_OptionCarousel>
   /// kPeekAbove == kPeekBelow2 keeps total deck height == availH for every
   /// active page, so the ClipRect never cuts off a visible peek strip.
   double _topFor(int i) {
-    final p         = _ctrl.value;
-    final rel       = i.toDouble() - p;
+    final p = _ctrl.value;
+    final rel = i.toDouble() - p;
     // Shift active card down by kPeekAbove once a previous card exists (p ≥ 1).
     final activeTop = p.clamp(0.0, 1.0) * _kPeekAbove;
 
@@ -420,7 +427,7 @@ class _OptionCarouselState extends State<_OptionCarousel>
   void _onPanEnd(DragEndDetails d) {
     if (_cardHeight <= 0) return;
     final velocity = -d.velocity.pixelsPerSecond.dy / _cardHeight;
-    final maxPage  = _n - 1;
+    final maxPage = _n - 1;
     final int target;
     if (velocity > 1.2) {
       target = (_ctrl.value.floor() + 1).clamp(0, maxPage);
@@ -441,14 +448,14 @@ class _OptionCarouselState extends State<_OptionCarousel>
 
   @override
   Widget build(BuildContext context) {
-    final cs            = AppColorScheme.of(context);
-    final color         = _mealColor(widget.slot);
-    final today         = todayISO();
+    final cs = AppColorScheme.of(context);
+    final color = _mealColor(widget.slot);
+    final today = todayISO();
     final currentMacros = widget.ref.read(macroTotalsProvider(today));
-    final goals         = widget.ref.read(settingsProvider).goalsForDate(today);
-    final n             = widget.options.length;
-    final p             = _ctrl.value;
-    final activeDot     = p.round().clamp(0, n - 1);
+    final goals = widget.ref.read(settingsProvider).goalsForDate(today);
+    final n = widget.options.length;
+    final p = _ctrl.value;
+    final activeDot = p.round().clamp(0, n - 1);
 
     // Render back-to-front: furthest from active page drawn first (behind).
     // Equal-distance tie: more-negative rel card drawn first, so the incoming
@@ -468,12 +475,13 @@ class _OptionCarouselState extends State<_OptionCarousel>
           child: LayoutBuilder(builder: (_, box) {
             // cardH fills availH minus the two peek strips so the deck sits
             // flush at page=0.  Floor at 80 dp for tiny screens.
-            _cardHeight = max(80.0, box.maxHeight - _kPeekBelow1 - _kPeekBelow2);
+            _cardHeight =
+                max(80.0, box.maxHeight - _kPeekBelow1 - _kPeekBelow2);
             return GestureDetector(
-              behavior:    HitTestBehavior.opaque,
-              onPanStart:  _onPanStart,
+              behavior: HitTestBehavior.opaque,
+              onPanStart: _onPanStart,
               onPanUpdate: _onPanUpdate,
-              onPanEnd:    _onPanEnd,
+              onPanEnd: _onPanEnd,
               child: ClipRect(
                 child: Stack(
                   fit: StackFit.expand,
@@ -494,12 +502,12 @@ class _OptionCarouselState extends State<_OptionCarousel>
               final active = i == activeDot;
               return AnimatedContainer(
                 duration: const Duration(milliseconds: 220),
-                curve:    Curves.easeOut,
-                margin:   const EdgeInsets.symmetric(horizontal: 3),
-                width:    active ? 20 : 6,
-                height:   6,
+                curve: Curves.easeOut,
+                margin: const EdgeInsets.symmetric(horizontal: 3),
+                width: active ? 20 : 6,
+                height: 6,
                 decoration: BoxDecoration(
-                  color:        active ? color : cs.border,
+                  color: active ? color : cs.border,
                   borderRadius: BorderRadius.circular(3),
                 ),
               );
@@ -518,17 +526,19 @@ class _OptionCarouselState extends State<_OptionCarousel>
     MacroGoals goals,
   ) {
     final top = _topFor(i);
-    if (top > availH + 4 || top + _cardHeight < -4) return const SizedBox.shrink();
+    if (top > availH + 4 || top + _cardHeight < -4) {
+      return const SizedBox.shrink();
+    }
 
-    final absRel      = (i.toDouble() - _ctrl.value).abs().clamp(0.0, 1.0);
-    final scale       = 1.0 - absRel * (1.0 - _kBackScale);
-    final shadowBlur  = lerpDouble(20.0, 4.0,  absRel)!;
+    final absRel = (i.toDouble() - _ctrl.value).abs().clamp(0.0, 1.0);
+    final scale = 1.0 - absRel * (1.0 - _kBackScale);
+    final shadowBlur = lerpDouble(20.0, 4.0, absRel)!;
     final shadowAlpha = lerpDouble(0.12, 0.03, absRel)!;
 
     return Positioned(
-      top:    top,
-      left:   0,
-      right:  0,
+      top: top,
+      left: 0,
+      right: 0,
       height: _cardHeight,
       child: Transform.scale(
         scale: scale,
@@ -537,22 +547,22 @@ class _OptionCarouselState extends State<_OptionCarousel>
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
-                color:        Colors.black.withValues(alpha: shadowAlpha),
-                blurRadius:   shadowBlur,
-                offset:       const Offset(0, 4),
+                color: Colors.black.withValues(alpha: shadowAlpha),
+                blurRadius: shadowBlur,
+                offset: const Offset(0, 4),
                 spreadRadius: 1,
               ),
             ],
           ),
           child: _MealSlotCard(
-            meal:          widget.slot,
-            insight:       widget.options[i],
-            optionIdx:     i,
-            optionCount:   widget.options.length,
-            onViewDetail:  () => showMealDetailSheet(
+            meal: widget.slot,
+            insight: widget.options[i],
+            optionIdx: i,
+            optionCount: widget.options.length,
+            onViewDetail: () => showMealDetailSheet(
                 widget.parentContext, widget.ref, widget.options[i], i + 1),
             currentMacros: currentMacros,
-            goals:         goals,
+            goals: goals,
           ),
         ),
       ),
@@ -585,12 +595,14 @@ class _MealSlotCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs    = AppColorScheme.of(context);
+    final cs = AppColorScheme.of(context);
     final color = _mealColor(meal);
-    final m     = insight.totalMacros;
-    final names = insight.items.take(3).map((i) => i.food.name).join(', ');
+    final m = insight.totalMacros;
+    final names =
+        insight.items.take(3).map((i) => foodName(context, i.food)).join(', ');
     final extra = insight.items.length > 3
-        ? ' +${insight.items.length - 3} more' : '';
+        ? context.l10n.valueMore((insight.items.length - 3).toString())
+        : '';
 
     return GestureDetector(
       onTap: onViewDetail,
@@ -617,7 +629,8 @@ class _MealSlotCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Container(
-                      width: 64, height: 64,
+                      width: 64,
+                      height: 64,
                       decoration: BoxDecoration(
                         color: color.withValues(alpha: 0.14),
                         borderRadius: BorderRadius.circular(16),
@@ -634,7 +647,7 @@ class _MealSlotCard extends StatelessWidget {
                             children: [
                               Expanded(
                                 child: Text(
-                                  mealLabels[meal] ?? meal,
+                                  localizedMealLabels(context)[meal] ?? meal,
                                   style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
@@ -652,7 +665,8 @@ class _MealSlotCard extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(20),
                                   ),
                                   child: Text(
-                                    'Option ${optionIdx + 1}',
+                                    context.l10n.optionValue(
+                                        (optionIdx + 1).toString()),
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w700,
@@ -665,7 +679,7 @@ class _MealSlotCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            _mealTagline(meal),
+                            _mealTagline(context, meal),
                             style: TextStyle(fontSize: 12, color: cs.textMuted),
                           ),
                           const SizedBox(height: 8),
@@ -685,15 +699,15 @@ class _MealSlotCard extends StatelessWidget {
               Container(
                 decoration: BoxDecoration(
                   color: color.withValues(alpha: 0.07),
-                  borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(19)),
+                  borderRadius:
+                      const BorderRadius.vertical(bottom: Radius.circular(19)),
                 ),
                 padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
                     MacroDonut(
-                      label: 'Protein',
+                      label: context.l10n.protein,
                       addition: m.protein,
                       current: currentMacros.protein,
                       goal: goals.protein,
@@ -701,7 +715,7 @@ class _MealSlotCard extends StatelessWidget {
                       unit: 'g',
                     ),
                     MacroDonut(
-                      label: 'Carbs',
+                      label: context.l10n.carbs,
                       addition: m.carbs,
                       current: currentMacros.carbs,
                       goal: goals.carbs,
@@ -709,7 +723,7 @@ class _MealSlotCard extends StatelessWidget {
                       unit: 'g',
                     ),
                     MacroDonut(
-                      label: 'Fat',
+                      label: context.l10n.fat,
                       addition: m.fat,
                       current: currentMacros.fat,
                       goal: goals.fat,
@@ -768,7 +782,7 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs        = AppColorScheme.of(context);
+    final cs = AppColorScheme.of(context);
     final remaining = (14 - loggedDays).clamp(0, 14);
     return Center(
       child: Padding(
@@ -780,7 +794,9 @@ class _EmptyState extends StatelessWidget {
                 size: 48, color: AppColors.kcal.withValues(alpha: 0.6)),
             const SizedBox(height: 16),
             Text(
-              loggedDays < 14 ? 'Almost there' : 'All meals logged today',
+              loggedDays < 14
+                  ? context.l10n.almostThere
+                  : context.l10n.allMealsLoggedToday,
               style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -789,11 +805,10 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: 8),
             Text(
               loggedDays < 14
-                  ? 'Log $remaining more day${remaining == 1 ? '' : 's'} to unlock Smart Insight'
-                  : 'Come back tomorrow for your next suggestions',
+                  ? context.l10n.insightDaysRemaining(remaining)
+                  : context.l10n.comeBackTomorrowForYourNextSuggestions,
               textAlign: TextAlign.center,
-              style:
-                  TextStyle(fontSize: 13, color: cs.textMuted, height: 1.4),
+              style: TextStyle(fontSize: 13, color: cs.textMuted, height: 1.4),
             ),
             if (loggedDays < 14) ...[
               const SizedBox(height: 20),
@@ -807,7 +822,7 @@ class _EmptyState extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 6),
-              Text('$loggedDays / 14 days',
+              Text(context.l10n.value14Days((loggedDays).toString()),
                   style: TextStyle(fontSize: 11, color: cs.textMuted)),
             ],
           ],
@@ -837,19 +852,16 @@ class _InfoRow extends StatelessWidget {
             children: [
               SequentialStarsSparkle(color: cs.smartInsightColor),
               const SizedBox(height: 10),
-              const Text('What is Smart Insight?'),
+              Text(context.l10n.whatIsSmartInsight),
             ],
           ),
-          content: const Text(
-            'Smart Insight analyses your past meals and suggests the best '
-            'food combinations to close your remaining macro targets for today. '
-            'It learns from your actual eating habits — the more you log, '
-            'the smarter it gets.',
+          content: Text(
+            context.l10n.insightDescription,
           ),
           actions: [
             TextButton(
               onPressed: Navigator.of(context).pop,
-              child: const Text('Got it'),
+              child: Text(context.l10n.gotIt),
             ),
           ],
         ),
@@ -861,7 +873,7 @@ class _InfoRow extends StatelessWidget {
           children: [
             Icon(Icons.info_outline_rounded, size: 14, color: cs.textMuted),
             const SizedBox(width: 6),
-            Text('What is Smart Insight?',
+            Text(context.l10n.whatIsSmartInsight,
                 style: TextStyle(fontSize: 12, color: cs.textMuted)),
           ],
         ),

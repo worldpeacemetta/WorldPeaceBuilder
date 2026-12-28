@@ -1,13 +1,15 @@
+import '../l10n/food_localization.dart';
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
-import 'package:intl/intl.dart';
 
 import '../models/food.dart';
 import '../theme.dart';
 import 'at_table.dart';
 import 'at_table_traced_check.dart';
 
-String _nutritionNumber(num value) => NumberFormat('#,##0.##').format(value);
+String _nutritionNumber(BuildContext context, num value) =>
+    context.formatNumber(value, decimals: 2);
 
 /// Shows an animated confirmation sheet after a food is saved.
 /// Returns true if the user tapped "Log Now".
@@ -68,8 +70,8 @@ class _AtTableFoodSavedSheet extends StatelessWidget {
             ),
             const SizedBox(height: 13),
             AtTableSheetTitle(
-              title: 'Added to library',
-              closeLabel: 'Close confirmation',
+              title: context.l10n.addedToLibrary,
+              closeLabel: context.l10n.closeConfirmation,
               onClose: () => Navigator.pop(context, false),
             ),
             const SizedBox(height: 13),
@@ -83,13 +85,15 @@ class _AtTableFoodSavedSheet extends StatelessWidget {
                   children: [
                     const _LibraryConfirmationMark(),
                     Text(
-                      food.displayName,
+                      foodDisplayName(context, food),
                       textAlign: TextAlign.center,
                       style: AtTable.display(context, 33),
                     ),
                     const SizedBox(height: 5),
                     Text(
-                      food.unit == 'perServing' ? 'Per serving' : 'Per 100 g',
+                      food.unit == 'perServing'
+                          ? context.l10n.perServing2
+                          : context.l10n.per100G2,
                       style: TextStyle(color: colors.textMuted),
                     ),
                     const SizedBox(height: 12),
@@ -101,23 +105,23 @@ class _AtTableFoodSavedSheet extends StatelessWidget {
                       runSpacing: 10,
                       children: [
                         _MacroChip(
-                          'Calories',
-                          '${_nutritionNumber(food.kcal)} kcal',
+                          context.l10n.calories,
+                          '${_nutritionNumber(context, food.kcal)} kcal',
                           colors.kcalColor,
                         ),
                         _MacroChip(
-                          'Protein',
-                          '${_nutritionNumber(food.protein)} g',
+                          context.l10n.protein,
+                          '${_nutritionNumber(context, food.protein)} g',
                           colors.proteinColor,
                         ),
                         _MacroChip(
-                          'Carbs',
-                          '${_nutritionNumber(food.carbs)} g',
+                          context.l10n.carbs,
+                          '${_nutritionNumber(context, food.carbs)} g',
                           colors.carbsColor,
                         ),
                         _MacroChip(
-                          'Fat',
-                          '${_nutritionNumber(food.fat)} g',
+                          context.l10n.fat,
+                          '${_nutritionNumber(context, food.fat)} g',
                           colors.fatColor,
                         ),
                       ],
@@ -133,12 +137,14 @@ class _AtTableFoodSavedSheet extends StatelessWidget {
               ),
               onPressed: () => Navigator.pop(context, true),
               icon: const Icon(Icons.playlist_add_rounded, size: 18),
-              label: Text(returnToLog ? 'Continue to log' : 'Log now'),
+              label: Text(returnToLog
+                  ? context.l10n.continueToLog
+                  : context.l10n.logNow),
             ),
             if (!returnToLog)
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Done'),
+                child: Text(context.l10n.done),
               ),
           ],
         ),
@@ -300,7 +306,7 @@ class _FoodSavedSheetState extends State<_FoodSavedSheet>
                             child: Column(
                               children: [
                                 Text(
-                                  'Added to Library',
+                                  context.l10n.addedToLibrary2,
                                   style: Theme.of(context)
                                       .textTheme
                                       .titleLarge
@@ -311,7 +317,7 @@ class _FoodSavedSheetState extends State<_FoodSavedSheet>
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  widget.food.displayName,
+                                  foodDisplayName(context, widget.food),
                                   style: TextStyle(
                                     fontSize: 15,
                                     color: cs.textMuted,
@@ -337,22 +343,23 @@ class _FoodSavedSheetState extends State<_FoodSavedSheet>
                                     children: [
                                       _MacroChip(
                                         'Kcal',
-                                        _nutritionNumber(widget.food.kcal),
+                                        _nutritionNumber(
+                                            context, widget.food.kcal),
                                         AppColorScheme.of(context).kcalColor,
                                       ),
                                       _MacroChip(
-                                        'Protein',
-                                        '${_nutritionNumber(widget.food.protein)}g',
+                                        context.l10n.protein,
+                                        '${_nutritionNumber(context, widget.food.protein)}g',
                                         AppColors.protein,
                                       ),
                                       _MacroChip(
-                                        'Carbs',
-                                        '${_nutritionNumber(widget.food.carbs)}g',
+                                        context.l10n.carbs,
+                                        '${_nutritionNumber(context, widget.food.carbs)}g',
                                         AppColors.carbs,
                                       ),
                                       _MacroChip(
-                                        'Fat',
-                                        '${_nutritionNumber(widget.food.fat)}g',
+                                        context.l10n.fat,
+                                        '${_nutritionNumber(context, widget.food.fat)}g',
                                         AppColors.fat,
                                       ),
                                     ],
@@ -377,8 +384,8 @@ class _FoodSavedSheetState extends State<_FoodSavedSheet>
                                     ),
                                     child: Text(
                                       widget.returnToLog
-                                          ? 'Continue to log'
-                                          : 'Log Now',
+                                          ? context.l10n.continueToLog
+                                          : context.l10n.logNow2,
                                     ),
                                   ),
                                 ),
@@ -389,7 +396,7 @@ class _FoodSavedSheetState extends State<_FoodSavedSheet>
                                     onPressed: () =>
                                         Navigator.pop(context, false),
                                     child: Text(
-                                      'Done',
+                                      context.l10n.done,
                                       style: TextStyle(
                                         color: cs.textMuted,
                                         fontSize: 14,

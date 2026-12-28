@@ -1,8 +1,8 @@
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 
 import '../models/food.dart';
 import '../theme.dart';
-import 'at_table.dart';
 
 class AtTableMealTotals extends StatelessWidget {
   const AtTableMealTotals({super.key, required this.macros});
@@ -13,9 +13,9 @@ class AtTableMealTotals extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = AppColorScheme.of(context);
     final totals = [
-      ('Protein', macros.protein, colors.proteinColor),
-      ('Carbs', macros.carbs, colors.carbsColor),
-      ('Fat', macros.fat, colors.fatColor),
+      (context.l10n.protein, macros.protein, colors.proteinColor),
+      (context.l10n.carbs, macros.carbs, colors.carbsColor),
+      (context.l10n.fat, macros.fat, colors.fatColor),
     ];
     return Wrap(
       spacing: 8,
@@ -27,7 +27,7 @@ class AtTableMealTotals extends StatelessWidget {
               children: [
                 TextSpan(text: index == 0 ? '$label ' : '·  $label '),
                 TextSpan(
-                  text: '${AtTable.number(grams)} g',
+                  text: '${context.number(grams)} g',
                   style: TextStyle(color: color, fontWeight: FontWeight.w600),
                 ),
               ],

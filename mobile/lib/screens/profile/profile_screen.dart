@@ -1,3 +1,5 @@
+import '../../l10n/food_localization.dart';
+import '../../l10n/localization.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -37,9 +39,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   String? _avatarUrl;
   bool _uploading = false;
   late final _installedBuild = AndroidUpdates().installed().then<Installed?>(
-    (build) => build,
-    onError: (Object _) => null,
-  );
+        (build) => build,
+        onError: (Object _) => null,
+      );
 
   @override
   void initState() {
@@ -90,27 +92,27 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     try {
       final storagePath = '$userId/avatar';
       await _supabase.storage.from('avatars').uploadBinary(
-        storagePath,
-        croppedBytes,
-        fileOptions: const FileOptions(contentType: 'image/png', upsert: true),
-      );
+            storagePath,
+            croppedBytes,
+            fileOptions:
+                const FileOptions(contentType: 'image/png', upsert: true),
+          );
 
       final publicUrl =
           _supabase.storage.from('avatars').getPublicUrl(storagePath);
 
       await _supabase
           .from('profiles')
-          .update({'avatar_url': publicUrl})
-          .eq('id', userId);
+          .update({'avatar_url': publicUrl}).eq('id', userId);
 
       if (mounted) {
         setState(() => _avatarUrl =
             '$publicUrl?v=${DateTime.now().millisecondsSinceEpoch}');
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Upload failed: $e')),
+          SnackBar(content: Text(context.l10n.genericSaveError)),
         );
       }
     } finally {
@@ -129,13 +131,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       await _supabase.storage.from('avatars').remove(['$userId/avatar']);
       await _supabase
           .from('profiles')
-          .update({'avatar_url': null})
-          .eq('id', userId);
+          .update({'avatar_url': null}).eq('id', userId);
       if (mounted) setState(() => _avatarUrl = null);
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to remove photo: $e')),
+          SnackBar(content: Text(context.l10n.genericSaveError)),
         );
       }
     } finally {
@@ -148,7 +149,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   void _showAvatarSheet(BuildContext context, {required bool atTable}) {
     showProfileDrawer(
       context,
-      title: 'Profile photo',
+      title: context.l10n.profilePhoto,
       atTable: atTable,
       builder: (context) => ListView(
         shrinkWrap: true,
@@ -156,7 +157,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         children: [
           _SheetOption(
             icon: Icons.camera_alt_outlined,
-            label: 'Take Photo',
+            label: context.l10n.takePhoto,
             onTap: () {
               Navigator.pop(context);
               _pickAndUpload(ImageSource.camera);
@@ -164,7 +165,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ),
           _SheetOption(
             icon: Icons.photo_library_outlined,
-            label: 'Choose from Gallery',
+            label: context.l10n.chooseFromGallery,
             onTap: () {
               Navigator.pop(context);
               _pickAndUpload(ImageSource.gallery);
@@ -174,7 +175,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const Divider(indent: 16, endIndent: 16),
             _SheetOption(
               icon: Icons.delete_outline,
-              label: 'Remove Photo',
+              label: context.l10n.removePhoto,
               color: AppColors.danger,
               onTap: () {
                 Navigator.pop(context);
@@ -203,7 +204,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final name = (user?.userMetadata?['display_username'] as String?)?.trim();
     final displayName = name != null && name.isNotEmpty
         ? name
-        : user?.email?.split('@').first ?? 'User';
+        : user?.email?.split('@').first ?? context.l10n.user;
     final email = user?.email ?? '';
     final initial = displayName.isEmpty
         ? 'U'
@@ -218,7 +219,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile'),
+        title: Text(context.l10n.profile),
         centerTitle: true,
       ),
       body: ListView(
@@ -323,48 +324,48 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 icon: Icons.settings_outlined,
                 iconColor: AppColors.protein,
                 iconBg: AppColors.protein.withValues(alpha: 0.12),
-                title: 'General',
-                subtitle: 'Account, appearance & language',
+                title: context.l10n.general,
+                subtitle: context.l10n.accountAppearanceLanguage,
                 onTap: () => context.push('/profile/general'),
               ),
               _CategoryRow(
                 icon: Icons.track_changes_rounded,
                 iconColor: AppColors.protein,
                 iconBg: AppColors.protein.withValues(alpha: 0.12),
-                title: 'Daily Goals',
-                subtitle: 'Goal mode & macro targets',
+                title: context.l10n.dailyGoals,
+                subtitle: context.l10n.goalModeMacroTargets,
                 onTap: () => context.push('/profile/goals'),
               ),
               _CategoryRow(
                 icon: Icons.monitor_weight_outlined,
                 iconColor: AppColors.protein,
                 iconBg: AppColors.protein.withValues(alpha: 0.12),
-                title: 'Body Stats',
-                subtitle: 'Age, weight, height & activity',
+                title: context.l10n.bodyStats,
+                subtitle: context.l10n.ageWeightHeightActivity,
                 onTap: () => context.push('/profile/stats'),
               ),
               _CategoryRow(
                 icon: Icons.emoji_events_outlined,
                 iconColor: AppColors.protein,
                 iconBg: AppColors.protein.withValues(alpha: 0.12),
-                title: 'Achievements',
-                subtitle: 'Badges & milestones',
+                title: context.l10n.achievements,
+                subtitle: context.l10n.badgesMilestones,
                 onTap: () => context.push('/badges'),
               ),
               _CategoryRow(
                 icon: Icons.bar_chart_rounded,
                 iconColor: AppColors.kcal,
                 iconBg: AppColors.kcal.withValues(alpha: 0.12),
-                title: 'Weekly Reports',
-                subtitle: 'Insights & history from past weeks',
+                title: context.l10n.weeklyReports,
+                subtitle: context.l10n.insightsHistoryFromPastWeeks,
                 onTap: () => context.push('/profile/weekly-reports'),
               ),
               _CategoryRow(
                 icon: Icons.link_rounded,
                 iconColor: AppColors.protein,
                 iconBg: AppColors.protein.withValues(alpha: 0.12),
-                title: 'AI connections',
-                subtitle: 'Read-only access for AI agents',
+                title: context.l10n.aiConnections,
+                subtitle: context.l10n.readOnlyAccessForAiAgents,
                 onTap: () => showAgentConnectionsSheet(context, atTable: false),
                 isLast: true,
               ),
@@ -377,8 +378,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           OutlinedButton.icon(
             onPressed: () => _confirmSignOut(context),
             icon: const Icon(Icons.logout, color: AppColors.danger),
-            label: const Text(
-              'Sign Out',
+            label: Text(
+              context.l10n.signOut2,
               style: TextStyle(color: AppColors.danger),
             ),
             style: OutlinedButton.styleFrom(
@@ -414,16 +415,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       required String subtitle,
       required VoidCallback onTap,
       bool isLast = false,
-    }) => _CategoryRow(
-      icon: icon,
-      iconColor: ink,
-      iconBg: Color.alphaBlend(ink.withValues(alpha: 0.1), colors.bg),
-      title: title,
-      subtitle: subtitle,
-      onTap: onTap,
-      isLast: isLast,
-      atTable: true,
-    );
+    }) =>
+        _CategoryRow(
+          icon: icon,
+          iconColor: ink,
+          iconBg: Color.alphaBlend(ink.withValues(alpha: 0.1), colors.bg),
+          title: title,
+          subtitle: subtitle,
+          onTap: onTap,
+          isLast: isLast,
+          atTable: true,
+        );
 
     void openAccount() {
       Navigator.of(context, rootNavigator: true).push<void>(
@@ -441,10 +443,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       ),
       body: ListView(
         key: const PageStorageKey('at-table-profile-scroll'),
-        padding: EdgeInsets.fromLTRB(20, 7, 20,
-            24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+            20, 7, 20, 24 + MediaQuery.paddingOf(context).bottom),
         children: [
-          Text('Profile', style: AtTable.display(context, 54)),
+          Text(context.l10n.profile, style: AtTable.display(context, 54)),
           const SizedBox(height: 17),
           Material(
             color: colors.card,
@@ -458,7 +460,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 children: [
                   Semantics(
                     button: true,
-                    label: 'Change profile photo',
+                    label: context.l10n.changeProfilePhoto,
                     child: InkWell(
                       onTap: _uploading
                           ? null
@@ -475,17 +477,24 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                                   child: _uploading
                                       ? const SizedBox.square(
                                           dimension: 22,
-                                          child: CircularProgressIndicator(strokeWidth: 2),
+                                          child: CircularProgressIndicator(
+                                              strokeWidth: 2),
                                         )
                                       : _avatarUrl == null
-                                          ? Center(child: Text(initial, style: AtTable.display(context, 43)))
+                                          ? Center(
+                                              child: Text(initial,
+                                                  style: AtTable.display(
+                                                      context, 43)))
                                           : Image.network(
                                               _avatarUrl!,
                                               width: 68,
                                               height: 68,
                                               fit: BoxFit.cover,
-                                              errorBuilder: (_, __, ___) => Center(
-                                                child: Text(initial, style: AtTable.display(context, 43)),
+                                              errorBuilder: (_, __, ___) =>
+                                                  Center(
+                                                child: Text(initial,
+                                                    style: AtTable.display(
+                                                        context, 43)),
                                               ),
                                             ),
                                 ),
@@ -496,9 +505,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                               right: 0,
                               child: CircleAvatar(
                                 radius: 11,
-                                backgroundColor: Theme.of(context).colorScheme.primary,
-                                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                                child: const Icon(Icons.camera_alt_outlined, size: 12),
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.primary,
+                                foregroundColor:
+                                    Theme.of(context).colorScheme.onPrimary,
+                                child: const Icon(Icons.camera_alt_outlined,
+                                    size: 12),
                               ),
                             ),
                           ],
@@ -511,7 +523,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
                       title: Text(name, style: AtTable.display(context, 34)),
-                      subtitle: const Text('Manage account'),
+                      subtitle: Text(context.l10n.manageAccount),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: openAccount,
                     ),
@@ -521,23 +533,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 21),
-          const ProfileSectionLabel('Nutrition', atTable: true),
+          ProfileSectionLabel(context.l10n.nutrition, atTable: true),
           _CategoryCard(rows: [
             row(
               icon: Icons.track_changes_outlined,
               ink: colors.kcalColor,
-              title: 'Daily Goals',
-              subtitle: 'Calories & macro targets',
+              title: context.l10n.dailyGoals,
+              subtitle: context.l10n.caloriesMacroTargets,
               onTap: () => context.push('/profile/goals'),
             ),
             row(
               icon: Icons.restaurant_menu,
               ink: colors.fatColor,
-              title: 'Suggestions',
-              subtitle: 'Meal ideas & meal completion',
+              title: context.l10n.suggestions,
+              subtitle: context.l10n.mealIdeasMealCompletion,
               onTap: () => showProfileDrawer(
                 context,
-                title: 'Suggestions',
+                title: context.l10n.suggestions,
                 atTable: true,
                 builder: (_) => const _Suggestions(),
               ),
@@ -545,41 +557,41 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ]),
           const SizedBox(height: 21),
-          const ProfileSectionLabel('Progress', atTable: true),
+          ProfileSectionLabel(context.l10n.progress, atTable: true),
           _CategoryCard(rows: [
             row(
               icon: Icons.bar_chart_outlined,
               ink: colors.kcalColor,
-              title: 'Weekly Reports',
-              subtitle: 'Insights & history from past weeks',
+              title: context.l10n.weeklyReports,
+              subtitle: context.l10n.insightsHistoryFromPastWeeks,
               onTap: () => context.push('/profile/weekly-reports'),
             ),
             row(
               icon: Icons.monitor_weight_outlined,
               ink: colors.proteinColor,
-              title: 'Body Stats',
-              subtitle: 'Measurements & activity',
+              title: context.l10n.bodyStats,
+              subtitle: context.l10n.measurementsActivity,
               onTap: () => context.push('/profile/stats'),
             ),
             row(
               icon: Icons.emoji_events_outlined,
               ink: colors.fatColor,
-              title: 'Achievements',
+              title: context.l10n.achievements,
               subtitle: earnedBadges > 0
-                  ? '$earnedBadges ${earnedBadges == 1 ? 'badge' : 'badges'} unlocked'
-                  : 'Badges & milestones',
+                  ? context.l10n.unlockedBadgeCount(earnedBadges)
+                  : context.l10n.badgesMilestones,
               onTap: () => context.push('/badges'),
               isLast: true,
             ),
           ]),
           const SizedBox(height: 21),
-          const ProfileSectionLabel('Preferences', atTable: true),
+          ProfileSectionLabel(context.l10n.preferences, atTable: true),
           _CategoryCard(rows: [
             row(
               icon: Icons.palette_outlined,
               ink: colors.carbsColor,
-              title: 'Appearance',
-              subtitle: 'Theme',
+              title: context.l10n.appearance,
+              subtitle: context.l10n.theme,
               onTap: () => showProfilePreference(
                 context,
                 atTable: true,
@@ -589,8 +601,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             row(
               icon: Icons.language,
               ink: colors.kcalColor,
-              title: 'Language',
-              subtitle: settings.language == 'fr' ? 'Français' : 'English',
+              title: context.l10n.language,
+              subtitle:
+                  settings.language == 'fr' ? 'Français' : context.l10n.english,
               onTap: () => showProfilePreference(
                 context,
                 atTable: true,
@@ -600,8 +613,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             row(
               icon: Icons.link_rounded,
               ink: colors.proteinColor,
-              title: 'AI Connections',
-              subtitle: 'Manage read-only access to your journal',
+              title: context.l10n.aiConnections2,
+              subtitle: context.l10n.manageReadOnlyAccessToYourJournal,
               onTap: () => showAgentConnectionsSheet(context, atTable: true),
               isLast: true,
             ),
@@ -615,10 +628,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
               row(
                 icon: Icons.new_releases_outlined,
                 ink: colors.fatColor,
-                title: settings.language == 'fr'
-                    ? 'Nouveautés'
-                    : 'What’s New',
-                subtitle: 'Release notes for your installed build',
+                title: settings.language == 'fr' ? 'Nouveautés' : 'What’s New',
+                subtitle: context.l10n.releaseNotesForYourInstalledBuild,
                 onTap: () => showInstalledReleaseNotes(
                   context,
                   french: settings.language == 'fr',
@@ -640,16 +651,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       future: supportsAppUpdates ? _installedBuild : null,
       builder: (context, snapshot) {
         final build = snapshot.data;
-        final buildLabel = french ? 'Version' : 'Build';
+        final buildLabel = french ? context.l10n.version : 'Build';
         return Text(
           [
-            '$appName · $appSubtitle',
+            '$appName · ${context.l10n.foodMacroJournal}',
             if (build != null) '${build.version} · $buildLabel ${build.code}',
           ].join('\n'),
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: AppColorScheme.of(context).textMuted,
-          ),
+                color: AppColorScheme.of(context).textMuted,
+              ),
         );
       },
     );
@@ -670,16 +681,16 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Sign out?'),
+        title: Text(context.l10n.signOut3),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(context.l10n.cancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Sign Out',
+            child: Text(
+              context.l10n.signOut2,
               style: TextStyle(color: AppColors.danger),
             ),
           ),
@@ -692,7 +703,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       } catch (_) {
         if (context.mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Could not sign out. Please try again.')),
+            SnackBar(content: Text(context.l10n.couldNotSignOutPleaseTryAgain)),
           );
         }
       }
@@ -720,7 +731,8 @@ class _SheetOption extends StatelessWidget {
     final c = color ?? AppColorScheme.of(context).textPrimary;
     return ListTile(
       leading: Icon(icon, color: c),
-      title: Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w500)),
+      title:
+          Text(label, style: TextStyle(color: c, fontWeight: FontWeight.w500)),
       onTap: onTap,
     );
   }
@@ -902,8 +914,8 @@ class _AvatarCropScreenState extends State<_AvatarCropScreen> {
               alignment: Alignment.topLeft,
               child: TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text(
-                  'Cancel',
+                child: Text(
+                  context.l10n.cancel,
                   style: TextStyle(color: Colors.white, fontSize: 16),
                 ),
               ),
@@ -921,7 +933,7 @@ class _AvatarCropScreenState extends State<_AvatarCropScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        'Pinch to zoom  •  Drag to reposition',
+                        context.l10n.pinchToZoomDragToReposition,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.6),
                           fontSize: 13,
@@ -933,14 +945,13 @@ class _AvatarCropScreenState extends State<_AvatarCropScreen> {
                         child: ElevatedButton(
                           onPressed: _confirm,
                           style: ElevatedButton.styleFrom(
-                            padding:
-                                const EdgeInsets.symmetric(vertical: 14),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
                             textStyle: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
-                          child: const Text('Use Photo'),
+                          child: Text(context.l10n.usePhoto),
                         ),
                       ),
                     ],
@@ -1043,7 +1054,8 @@ class _CategoryRow extends StatelessWidget {
             bottom: isLast ? const Radius.circular(16) : Radius.zero,
           ),
           child: Padding(
-            padding: EdgeInsets.symmetric(horizontal: atTable ? 13 : 16, vertical: atTable ? 10 : 14),
+            padding: EdgeInsets.symmetric(
+                horizontal: atTable ? 13 : 16, vertical: atTable ? 10 : 14),
             child: Row(
               children: [
                 Container(
@@ -1062,11 +1074,13 @@ class _CategoryRow extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: atTable ? AtTable.display(context, 27) : TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                          color: AppColorScheme.of(context).textPrimary,
-                        ),
+                        style: atTable
+                            ? AtTable.display(context, 27)
+                            : TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                                color: AppColorScheme.of(context).textPrimary,
+                              ),
                       ),
                       const SizedBox(height: 2),
                       Text(
@@ -1106,7 +1120,7 @@ class _Suggestions extends ConsumerWidget {
         ? <String, String>{}
         : {
             for (final food in ref.watch(foodListProvider))
-              food.id: food.displayName,
+              food.id: foodDisplayName(context, food),
           };
     return ListView(
       shrinkWrap: true,
@@ -1114,28 +1128,28 @@ class _Suggestions extends ConsumerWidget {
       children: [
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Personalized meal ideas'),
-          subtitle: const Text(
-            'Use your journal and daily goals on Today. Turn off to see daily meal inspiration.',
+          title: Text(context.l10n.personalizedMealIdeas),
+          subtitle: Text(
+            context.l10n.useYourJournalAndDailyGoalsOnTodayTurn,
           ),
           value: settings.mealIdeas,
           onChanged: (v) => editor.setSuggestions(ideas: v),
         ),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Meal completion'),
-          subtitle: const Text(
-            'Suggest a food to round out a meal while you log it.',
+          title: Text(context.l10n.mealCompletion),
+          subtitle: Text(
+            context.l10n.suggestAFoodToRoundOutAMealWhile,
           ),
           value: settings.mealCompletion,
           onChanged: (v) => editor.setSuggestions(completion: v),
         ),
-        const Text(
-          'Suggestions use 14 or more logged days in the past 90 days. Preferences are saved on this device.',
+        Text(
+          context.l10n.suggestionsUse14OrMoreLoggedDaysInThe,
         ),
         if (hidden.isNotEmpty) ...[
           const Divider(height: 32),
-          Text('Your feedback', style: AtTable.display(context, 26)),
+          Text(context.l10n.yourFeedback, style: AtTable.display(context, 26)),
           for (final key in hidden)
             ListTile(
               contentPadding: EdgeInsets.zero,
@@ -1144,15 +1158,20 @@ class _Suggestions extends ConsumerWidget {
                     .split('::')
                     .last
                     .split('|')
-                    .map((id) => names[id] ?? 'Unavailable food')
+                    .map((id) => names[id] ?? context.l10n.unavailableFood)
                     .join(', '),
               ),
               subtitle: Text(
-                '${key.split("::").first} · ${settings.blockedCombos.contains(key) ? "Hidden" : "Less often"}',
+                context.l10n.valueValue2(
+                    (localizedMeal(context, key.split("::").first)).toString(),
+                    (settings.blockedCombos.contains(key)
+                            ? context.l10n.hidden
+                            : context.l10n.lessOften)
+                        .toString()),
               ),
               trailing: TextButton(
                 onPressed: () => editor.restoreCombo(key),
-                child: const Text('Restore'),
+                child: Text(context.l10n.restore),
               ),
             ),
         ],

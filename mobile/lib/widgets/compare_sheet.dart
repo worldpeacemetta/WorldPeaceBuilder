@@ -1,3 +1,5 @@
+import '../l10n/food_localization.dart';
+import '../l10n/localization.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -11,10 +13,10 @@ import '../theme.dart';
 // Imported by food_detail_sheet.dart to colour the "Add to compare" indicator.
 
 Color compareColor(AppColorScheme colors, int slot) => switch (slot) {
-  0 => colors.proteinColor,
-  1 => colors.carbsColor,
-  _ => colors.fatColor,
-};
+      0 => colors.proteinColor,
+      1 => colors.carbsColor,
+      _ => colors.fatColor,
+    };
 
 // ── Floating bar shown at the bottom of food_db_screen ───────────────────────
 
@@ -65,7 +67,7 @@ class CompareBar extends ConsumerWidget {
               IconButton(
                 icon: Icon(Icons.close, size: 18, color: cs.textMuted),
                 onPressed: () => ref.read(compareProvider.notifier).clear(),
-                tooltip: 'Clear comparison',
+                tooltip: context.l10n.clearComparison,
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               ),
@@ -78,7 +80,7 @@ class CompareBar extends ConsumerWidget {
               if (!canCompare)
                 Expanded(
                   child: Text(
-                    'Add ${2 - foods.length} more food to compare',
+                    context.l10n.compareMoreFoods(2 - foods.length),
                     style: TextStyle(fontSize: 12, color: cs.textMuted),
                   ),
                 ),
@@ -86,9 +88,9 @@ class CompareBar extends ConsumerWidget {
                 Expanded(
                   child: ElevatedButton.icon(
                     icon: const Icon(Icons.compare_arrows_rounded, size: 18),
-                    label: Text('Compare ${foods.length} foods'),
-                    onPressed: () =>
-                        showCompareSheet(context, foods),
+                    label: Text(context.l10n
+                        .compareValueFoods((foods.length).toString())),
+                    onPressed: () => showCompareSheet(context, foods),
                   ),
                 ),
             ],
@@ -131,7 +133,7 @@ class _FoodChip extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 100),
             child: Text(
-              food.name,
+              foodName(context, food),
               style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w500,
@@ -202,7 +204,7 @@ class _CompareSheet extends StatelessWidget {
                   const Icon(Icons.compare_arrows_rounded, size: 20),
                   const SizedBox(width: 8),
                   Text(
-                    'Compare Foods',
+                    context.l10n.compareFoods,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.w700),
                   ),
@@ -221,13 +223,13 @@ class _CompareSheet extends StatelessWidget {
                   const SizedBox(height: 20),
                   // ── Per-100g note ──────────────────────────────────────
                   Text(
-                    'Values shown per 100 g / 1 serving',
+                    context.l10n.valuesShownPer100G1Serving,
                     style: TextStyle(fontSize: 11, color: cs.textMuted),
                   ),
                   const SizedBox(height: 16),
                   // ── Macro sections ─────────────────────────────────────
                   _MacroSection(
-                    label: 'Calories',
+                    label: context.l10n.calories,
                     unit: 'kcal',
                     values: foods.map((f) => f.kcal).toList(),
                     color: cs.kcalColor,
@@ -235,7 +237,7 @@ class _CompareSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   _MacroSection(
-                    label: 'Protein',
+                    label: context.l10n.protein,
                     unit: 'g',
                     values: foods.map((f) => f.protein).toList(),
                     color: cs.proteinColor,
@@ -243,7 +245,7 @@ class _CompareSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   _MacroSection(
-                    label: 'Carbs',
+                    label: context.l10n.carbs,
                     unit: 'g',
                     values: foods.map((f) => f.carbs).toList(),
                     color: cs.carbsColor,
@@ -251,7 +253,7 @@ class _CompareSheet extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
                   _MacroSection(
-                    label: 'Fat',
+                    label: context.l10n.fat,
                     unit: 'g',
                     values: foods.map((f) => f.fat).toList(),
                     color: cs.fatColor,
@@ -294,8 +296,8 @@ class _FoodHeaderRow extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: color.withValues(alpha: 0.2),
                       shape: BoxShape.circle,
-                      border:
-                          Border.all(color: color.withValues(alpha: 0.6), width: 1.5),
+                      border: Border.all(
+                          color: color.withValues(alpha: 0.6), width: 1.5),
                     ),
                     child: Center(
                       child: Text(
@@ -309,7 +311,7 @@ class _FoodHeaderRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    food.name,
+                    foodName(context, food),
                     style: const TextStyle(
                         fontSize: 12, fontWeight: FontWeight.w600),
                     textAlign: TextAlign.center,

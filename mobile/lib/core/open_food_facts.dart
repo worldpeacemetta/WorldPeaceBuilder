@@ -3,7 +3,8 @@ import 'package:http/http.dart' as http;
 
 /// Fetches nutrition data from Open Food Facts by barcode.
 /// Returns null when the product has no usable record. Lookup failures throw.
-Future<Map<String, dynamic>?> fetchFoodByBarcode(String barcode) async {
+Future<Map<String, dynamic>?> fetchFoodByBarcode(String barcode,
+    {String language = 'en'}) async {
   final uri = Uri(
     scheme: 'https',
     host: 'world.openfoodfacts.org',
@@ -36,7 +37,11 @@ Future<Map<String, dynamic>?> fetchFoodByBarcode(String barcode) async {
     return value is String ? double.tryParse(value) : null;
   }
 
-  final name = (product['product_name'] as String?)?.trim() ?? '';
+  final localized =
+      language == 'fr' ? (product['product_name_fr'] as String?)?.trim() : null;
+  final name = localized != null && localized.isNotEmpty
+      ? localized
+      : (product['product_name'] as String?)?.trim() ?? '';
   final brand = (product['brands'] as String?)?.trim() ?? '';
   if (name.isEmpty) return null;
 

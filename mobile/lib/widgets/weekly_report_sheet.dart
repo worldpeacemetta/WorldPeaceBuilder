@@ -1,9 +1,10 @@
+import '../l10n/food_localization.dart';
+import '../l10n/localization.dart';
 import 'dart:math' as math;
 
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../core/utils.dart';
 import '../models/food.dart';
 import '../providers/log_history_provider.dart';
@@ -19,22 +20,23 @@ import 'weekly_review_at_table.dart';
 
 const _mealColors = {
   'breakfast': AppColors.protein,
-  'lunch':     AppColors.carbs,
-  'dinner':    AppColors.fat,
-  'snack':     AppColors.kcal,
-  'other':     Color(0xFF94A3B8),
+  'lunch': AppColors.carbs,
+  'dinner': AppColors.fat,
+  'snack': AppColors.kcal,
+  'other': Color(0xFF94A3B8),
 };
 
 const _mealEmojis = {
   'breakfast': '🌅',
-  'lunch':     '☀️',
-  'dinner':    '🌙',
-  'snack':     '🍿',
+  'lunch': '☀️',
+  'dinner': '🌙',
+  'snack': '🍿',
 };
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 
-void showWeeklyReportSheet(BuildContext context, WidgetRef ref, String mondayISO) {
+void showWeeklyReportSheet(
+    BuildContext context, WidgetRef ref, String mondayISO) {
   final container = ProviderScope.containerOf(context);
   final theme = Theme.of(context);
   showModalBottomSheet(
@@ -46,8 +48,11 @@ void showWeeklyReportSheet(BuildContext context, WidgetRef ref, String mondayISO
       child: Consumer(
         builder: (_, ref, __) {
           final atTable = ref.watch(visualStyleProvider) == VisualStyle.atTable;
-          final sheet = _WeeklyReportSheet(mondayISO: mondayISO, atTable: atTable);
-          return atTable ? Theme(data: AtTable.theme(theme), child: sheet) : sheet;
+          final sheet =
+              _WeeklyReportSheet(mondayISO: mondayISO, atTable: atTable);
+          return atTable
+              ? Theme(data: AtTable.theme(theme), child: sheet)
+              : sheet;
         },
       ),
     ),
@@ -63,22 +68,22 @@ class _WeeklyReportSheet extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final cs    = AppColorScheme.of(context);
+    final cs = AppColorScheme.of(context);
     final async = ref.watch(weeklyReportProvider(mondayISO));
 
     return DraggableScrollableSheet(
       initialChildSize: 0.94,
-      minChildSize:     0.5,
-      maxChildSize:     1.0,
+      minChildSize: 0.5,
+      maxChildSize: 1.0,
       builder: (ctx, scrollCtrl) => Container(
         decoration: BoxDecoration(
-          color:        cs.bg,
+          color: cs.bg,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
         ),
         child: async.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error:   (_, __) => Center(
-            child: Text('Unable to load report',
+          error: (_, __) => Center(
+            child: Text(context.l10n.unableToLoadReport,
                 style: TextStyle(color: AppColorScheme.of(context).textMuted)),
           ),
           data: (report) {
@@ -87,10 +92,12 @@ class _WeeklyReportSheet extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.bar_chart_outlined, size: 40, color: AppColors.textMuted),
+                    const Icon(Icons.bar_chart_outlined,
+                        size: 40, color: AppColors.textMuted),
                     const SizedBox(height: 12),
-                    Text('No activity recorded last week',
-                        style: TextStyle(color: AppColorScheme.of(context).textMuted)),
+                    Text(context.l10n.noActivityRecordedLastWeek,
+                        style: TextStyle(
+                            color: AppColorScheme.of(context).textMuted)),
                   ],
                 ),
               );
@@ -114,16 +121,16 @@ class _WeeklyReportSheet extends ConsumerWidget {
 
 class _ReportBody extends StatelessWidget {
   const _ReportBody({required this.report, required this.scrollCtrl});
-  final WeeklyReportData  report;
-  final ScrollController  scrollCtrl;
+  final WeeklyReportData report;
+  final ScrollController scrollCtrl;
 
   @override
   Widget build(BuildContext context) {
-    final cs      = AppColorScheme.of(context);
-    final bottom  = MediaQuery.of(context).padding.bottom;
-    final hasWoW  = report.prevWeekAvg != null;
+    final cs = AppColorScheme.of(context);
+    final bottom = MediaQuery.of(context).padding.bottom;
+    final hasWoW = report.prevWeekAvg != null;
     final hasWknd = report.weekdayLogged > 0 || report.weekendLogged > 0;
-    final achievements = _collectAchievements(report);
+    final achievements = _collectAchievements(context, report);
 
     return ListView(
       controller: scrollCtrl,
@@ -133,9 +140,10 @@ class _ReportBody extends StatelessWidget {
         Center(
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 12),
-            width: 40, height: 4,
+            width: 40,
+            height: 4,
             decoration: BoxDecoration(
-              color: cs.border, borderRadius: BorderRadius.circular(2)),
+                color: cs.border, borderRadius: BorderRadius.circular(2)),
           ),
         ),
 
@@ -177,13 +185,24 @@ class _ReportBody extends StatelessWidget {
     );
   }
 
-  List<_Achievement> _collectAchievements(WeeklyReportData r) {
+  List<_Achievement> _collectAchievements(
+      BuildContext context, WeeklyReportData r) {
     final list = <_Achievement>[];
-    if (r.allDaysLogged)           list.add(const _Achievement(Icons.star_rounded,        'Full week logged!',          AppColors.kcal));
-    if (r.hadPerfectDay)           list.add(const _Achievement(Icons.emoji_events_rounded, 'Perfect day achieved',       Color(0xFFFBBF24)));
-    if (r.proteinEveryLoggedDay)   list.add(const _Achievement(Icons.fitness_center,       'Protein goal every day',     AppColors.protein));
+    if (r.allDaysLogged) {
+      list.add(_Achievement(
+          Icons.star_rounded, context.l10n.fullWeekLogged, AppColors.kcal));
+    }
+    if (r.hadPerfectDay) {
+      list.add(_Achievement(Icons.emoji_events_rounded,
+          context.l10n.perfectDayAchieved, Color(0xFFFBBF24)));
+    }
+    if (r.proteinEveryLoggedDay) {
+      list.add(_Achievement(Icons.fitness_center,
+          context.l10n.proteinGoalEveryDay, AppColors.protein));
+    }
     if (r.daysLogged >= 5 && !r.allDaysLogged) {
-      list.add(const _Achievement(Icons.local_fire_department, '5+ days consistent',       AppColors.carbs));
+      list.add(_Achievement(Icons.local_fire_department,
+          context.l10n.message5DaysConsistent, AppColors.carbs));
     }
     return list;
   }
@@ -208,7 +227,7 @@ class _HeroHeader extends StatelessWidget {
             AppColors.protein.withValues(alpha: 0.1),
           ],
           begin: Alignment.topLeft,
-          end:   Alignment.bottomRight,
+          end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: cs.kcalColor.withValues(alpha: 0.28)),
@@ -217,17 +236,21 @@ class _HeroHeader extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'WEEKLY REVIEW',
+            context.l10n.weeklyReview,
             style: TextStyle(
-              fontSize: 10, fontWeight: FontWeight.w700,
-              color: cs.kcalColor, letterSpacing: 1.5,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              color: cs.kcalColor,
+              letterSpacing: 1.5,
             ),
           ),
           const SizedBox(height: 4),
           Text(
-            weekRangeLabel(report.weekStart),
+            context.weekRange(report.weekStart),
             style: TextStyle(
-              fontSize: 22, fontWeight: FontWeight.w800, color: cs.textPrimary),
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: cs.textPrimary),
           ),
           const SizedBox(height: 16),
           Row(
@@ -235,7 +258,7 @@ class _HeroHeader extends StatelessWidget {
               _HeroStat(
                 icon: Icons.calendar_today_rounded,
                 value: '${report.daysLogged}/7',
-                label: 'Days logged',
+                label: context.l10n.daysLogged,
                 color: cs.kcalColor,
               ),
               const SizedBox(width: 8),
@@ -244,7 +267,7 @@ class _HeroHeader extends StatelessWidget {
                 value: report.avgActual.kcal > 0
                     ? report.avgActual.kcal.round().toString()
                     : '—',
-                label: 'Avg kcal',
+                label: context.l10n.avgKcal,
                 color: AppColors.protein,
               ),
               const SizedBox(width: 8),
@@ -253,7 +276,7 @@ class _HeroHeader extends StatelessWidget {
                 value: report.avgActual.protein > 0
                     ? '${report.avgActual.protein.round()}g'
                     : '—',
-                label: 'Avg protein',
+                label: context.l10n.avgProtein,
                 color: AppColors.carbs,
               ),
             ],
@@ -272,9 +295,9 @@ class _HeroStat extends StatelessWidget {
     required this.color,
   });
   final IconData icon;
-  final String   value;
-  final String   label;
-  final Color    color;
+  final String value;
+  final String label;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -283,9 +306,9 @@ class _HeroStat extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
-          color:        color.withValues(alpha: 0.08),
+          color: color.withValues(alpha: 0.08),
           borderRadius: BorderRadius.circular(12),
-          border:       Border.all(color: color.withValues(alpha: 0.2)),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,7 +318,7 @@ class _HeroStat extends StatelessWidget {
             Text(
               value,
               style: TextStyle(
-                fontSize: 16, fontWeight: FontWeight.w800, color: color),
+                  fontSize: 16, fontWeight: FontWeight.w800, color: color),
             ),
             Text(
               label,
@@ -316,17 +339,15 @@ class _DailyBreakdownCard extends StatelessWidget {
   const _DailyBreakdownCard({required this.report});
   final WeeklyReportData report;
 
-  static const _letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
   @override
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
 
     return SectionCard(
-      title: 'Daily Breakdown',
+      title: context.l10n.dailyBreakdown,
       child: Row(
         children: List.generate(7, (i) {
-          final day   = report.days[i];
+          final day = report.days[i];
           final color = modeColor(day.modeLabel, context);
           final score = day.score;
           final isBest = report.bestDayIndex == i;
@@ -339,7 +360,8 @@ class _DailyBreakdownCard extends StatelessWidget {
                   alignment: Alignment.center,
                   children: [
                     Container(
-                      width: 34, height: 34,
+                      width: 34,
+                      height: 34,
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(
@@ -352,12 +374,15 @@ class _DailyBreakdownCard extends StatelessWidget {
                       ),
                     ),
                     if (!day.logged)
-                      Text('—', style: TextStyle(color: cs.textMuted, fontSize: 11)),
+                      Text('—',
+                          style: TextStyle(color: cs.textMuted, fontSize: 11)),
                     if (isBest && day.logged)
                       Positioned(
-                        top: 0, right: 0,
+                        top: 0,
+                        right: 0,
                         child: Container(
-                          width: 10, height: 10,
+                          width: 10,
+                          height: 10,
                           decoration: BoxDecoration(
                             color: const Color(0xFFFBBF24),
                             shape: BoxShape.circle,
@@ -370,16 +395,18 @@ class _DailyBreakdownCard extends StatelessWidget {
                 const SizedBox(height: 5),
                 // Day letter
                 Text(
-                  _letters[i],
+                  context.weekdayInitial(i),
                   style: TextStyle(
-                    fontSize: 11, fontWeight: FontWeight.w600,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
                     color: day.logged ? cs.textPrimary : cs.textMuted,
                   ),
                 ),
                 const SizedBox(height: 3),
                 // Mode label abbreviation
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 3, vertical: 1),
                   decoration: BoxDecoration(
                     color: day.logged
                         ? color.withValues(alpha: 0.12)
@@ -387,9 +414,10 @@ class _DailyBreakdownCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(4),
                   ),
                   child: Text(
-                    day.logged ? _shortMode(day.modeLabel) : '·',
+                    day.logged ? _shortMode(context, day.modeLabel) : '·',
                     style: TextStyle(
-                      fontSize: 7.5, fontWeight: FontWeight.w700,
+                      fontSize: 7.5,
+                      fontWeight: FontWeight.w700,
                       color: day.logged ? color : cs.textMuted,
                     ),
                   ),
@@ -402,13 +430,13 @@ class _DailyBreakdownCard extends StatelessWidget {
     );
   }
 
-  String _shortMode(String label) => switch (label) {
-    'Train Day'   => 'TRAIN',
-    'Rest Day'    => 'REST',
-    'Bulking'     => 'BULK',
-    'Cutting'     => 'CUT',
-    _             => 'MAINT',
-  };
+  String _shortMode(BuildContext context, String label) => switch (label) {
+        'Train Day' => context.l10n.train,
+        'Rest Day' => context.l10n.rest,
+        'Bulking' => context.l10n.bulk,
+        'Cutting' => context.l10n.cut,
+        _ => context.l10n.maint,
+      };
 }
 
 // ── Macro averages ────────────────────────────────────────────────────────────
@@ -421,25 +449,53 @@ class _MacroAveragesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     final rows = [
-      ('Calories', 'kcal', report.avgActual.kcal,    report.avgGoal.kcal,    report.daysHitKcal,    cs.kcalColor),
-      ('Protein',  'g',    report.avgActual.protein,  report.avgGoal.protein,  report.daysHitProtein,  AppColors.protein),
-      ('Carbs',    'g',    report.avgActual.carbs,    report.avgGoal.carbs,    report.daysHitCarbs,    AppColors.carbs),
-      ('Fat',      'g',    report.avgActual.fat,      report.avgGoal.fat,      report.daysHitFat,      AppColors.fat),
+      (
+        context.l10n.calories,
+        'kcal',
+        report.avgActual.kcal,
+        report.avgGoal.kcal,
+        report.daysHitKcal,
+        cs.kcalColor
+      ),
+      (
+        context.l10n.protein,
+        'g',
+        report.avgActual.protein,
+        report.avgGoal.protein,
+        report.daysHitProtein,
+        AppColors.protein
+      ),
+      (
+        context.l10n.carbs,
+        'g',
+        report.avgActual.carbs,
+        report.avgGoal.carbs,
+        report.daysHitCarbs,
+        AppColors.carbs
+      ),
+      (
+        context.l10n.fat,
+        'g',
+        report.avgActual.fat,
+        report.avgGoal.fat,
+        report.daysHitFat,
+        AppColors.fat
+      ),
     ];
 
     return SectionCard(
-      title: 'Weekly Averages',
+      title: context.l10n.weeklyAverages,
       child: Column(
         children: [
           for (int i = 0; i < rows.length; i++) ...[
             if (i > 0) const SizedBox(height: 16),
             _MacroRow(
-              label:    rows[i].$1,
-              unit:     rows[i].$2,
-              actual:   rows[i].$3,
-              goal:     rows[i].$4,
-              daysHit:  rows[i].$5,
-              color:    rows[i].$6,
+              label: rows[i].$1,
+              unit: rows[i].$2,
+              actual: rows[i].$3,
+              goal: rows[i].$4,
+              daysHit: rows[i].$5,
+              color: rows[i].$6,
             ),
           ],
         ],
@@ -462,12 +518,12 @@ class _MacroRow extends StatelessWidget {
   final String unit;
   final double actual;
   final double goal;
-  final int    daysHit;
-  final Color  color;
+  final int daysHit;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final cs       = AppColorScheme.of(context);
+    final cs = AppColorScheme.of(context);
     final progress = safeProgress(actual, goal);
 
     return Column(
@@ -493,15 +549,18 @@ class _MacroRow extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
               decoration: BoxDecoration(
-                color:  daysHit > 0 ? color.withValues(alpha: 0.12) : cs.bg,
+                color: daysHit > 0 ? color.withValues(alpha: 0.12) : cs.bg,
                 borderRadius: BorderRadius.circular(8),
                 border: Border.all(
-                  color: daysHit > 0 ? color.withValues(alpha: 0.35) : cs.border),
+                    color: daysHit > 0
+                        ? color.withValues(alpha: 0.35)
+                        : cs.border),
               ),
               child: Text(
                 '$daysHit/7 d',
                 style: TextStyle(
-                  fontSize: 9, fontWeight: FontWeight.w600,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w600,
                   color: daysHit > 0 ? color : cs.textMuted,
                 ),
               ),
@@ -512,10 +571,10 @@ class _MacroRow extends StatelessWidget {
         ClipRRect(
           borderRadius: BorderRadius.circular(4),
           child: LinearProgressIndicator(
-            value:           progress,
-            minHeight:       6,
+            value: progress,
+            minHeight: 6,
             backgroundColor: color.withValues(alpha: 0.12),
-            valueColor:      AlwaysStoppedAnimation<Color>(color),
+            valueColor: AlwaysStoppedAnimation<Color>(color),
           ),
         ),
       ],
@@ -531,10 +590,10 @@ class _CalorieJourneyCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs        = AppColorScheme.of(context);
+    final cs = AppColorScheme.of(context);
     final kcalColor = cs.kcalColor;
     final isSurplus = report.totalSurplus >= 0;
-    final balColor  = isSurplus ? AppColors.success : AppColors.danger;
+    final balColor = isSurplus ? AppColors.success : AppColors.danger;
 
     // Bar groups — one per day
     final maxKcal = report.days
@@ -547,14 +606,14 @@ class _CalorieJourneyCard extends StatelessWidget {
         x: i,
         barRods: [
           BarChartRodData(
-            toY:          day.logged ? day.totals.kcal : 0,
-            width:        20,
+            toY: day.logged ? day.totals.kcal : 0,
+            width: 20,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(6)),
             gradient: day.logged
                 ? LinearGradient(
                     colors: [kcalColor, kcalColor.withValues(alpha: 0.5)],
                     begin: Alignment.topCenter,
-                    end:   Alignment.bottomCenter,
+                    end: Alignment.bottomCenter,
                   )
                 : null,
             color: day.logged ? null : cs.border.withValues(alpha: 0.4),
@@ -568,12 +627,14 @@ class _CalorieJourneyCard extends StatelessWidget {
     for (int i = 0; i < report.cumulativeBalance.length; i++) {
       balSpots.add(FlSpot(i.toDouble(), report.cumulativeBalance[i]));
     }
-    final balMin = report.cumulativeBalance.fold(0.0, (a, b) => math.min(a, b)) * 1.2;
-    final balMax = report.cumulativeBalance.fold(0.0, (a, b) => math.max(a, b)) * 1.2;
+    final balMin =
+        report.cumulativeBalance.fold(0.0, (a, b) => math.min(a, b)) * 1.2;
+    final balMax =
+        report.cumulativeBalance.fold(0.0, (a, b) => math.max(a, b)) * 1.2;
     final balRange = math.max(math.max(balMax, -balMin), 200.0);
 
     return SectionCard(
-      title: 'Calorie Journey',
+      title: context.l10n.calorieJourney,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -581,8 +642,11 @@ class _CalorieJourneyCard extends StatelessWidget {
           Row(
             children: [
               Icon(
-                isSurplus ? Icons.trending_up_rounded : Icons.trending_down_rounded,
-                color: balColor, size: 16,
+                isSurplus
+                    ? Icons.trending_up_rounded
+                    : Icons.trending_down_rounded,
+                color: balColor,
+                size: 16,
               ),
               const SizedBox(width: 6),
               RichText(
@@ -590,12 +654,15 @@ class _CalorieJourneyCard extends StatelessWidget {
                   style: TextStyle(fontSize: 12, color: cs.textMuted),
                   children: [
                     TextSpan(
-                      text: '${isSurplus ? '+' : ''}${report.totalSurplus.round()} kcal ',
+                      text:
+                          '${isSurplus ? '+' : ''}${report.totalSurplus.round()} kcal ',
                       style: TextStyle(
                           fontWeight: FontWeight.w700, color: balColor),
                     ),
                     TextSpan(
-                      text: isSurplus ? 'weekly surplus' : 'weekly deficit',
+                      text: isSurplus
+                          ? context.l10n.weeklySurplus
+                          : context.l10n.weeklyDeficit,
                     ),
                   ],
                 ),
@@ -610,28 +677,31 @@ class _CalorieJourneyCard extends StatelessWidget {
             child: BarChart(
               BarChartData(
                 alignment: BarChartAlignment.spaceAround,
-                maxY:      maxKcal * 1.15,
-                minY:      0,
+                maxY: maxKcal * 1.15,
+                minY: 0,
                 barGroups: barGroups,
-                gridData:  FlGridData(show: false),
+                gridData: FlGridData(show: false),
                 borderData: FlBorderData(show: false),
                 barTouchData: BarTouchData(enabled: false),
                 titlesData: FlTitlesData(
-                  leftTitles:  AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  topTitles:   AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  leftTitles:
+                      AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles:
+                      AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles:
+                      AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 20,
                       getTitlesWidget: (v, _) {
-                        const letters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
                         final i = v.toInt();
                         if (i < 0 || i > 6) return const SizedBox.shrink();
                         return Padding(
                           padding: const EdgeInsets.only(top: 4),
-                          child: Text(letters[i],
-                              style: TextStyle(fontSize: 10, color: cs.textMuted)),
+                          child: Text(context.weekdayInitial(i),
+                              style:
+                                  TextStyle(fontSize: 10, color: cs.textMuted)),
                         );
                       },
                     ),
@@ -650,8 +720,9 @@ class _CalorieJourneyCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
                 child: Text(
-                  'Cumulative balance',
-                  style: TextStyle(fontSize: 10, color: cs.textMuted, letterSpacing: 0.4),
+                  context.l10n.cumulativeBalance,
+                  style: TextStyle(
+                      fontSize: 10, color: cs.textMuted, letterSpacing: 0.4),
                 ),
               ),
               Expanded(child: Divider(color: cs.border, height: 1)),
@@ -665,36 +736,44 @@ class _CalorieJourneyCard extends StatelessWidget {
               height: 90,
               child: LineChart(
                 LineChartData(
-                  gridData:   FlGridData(show: false),
+                  gridData: FlGridData(show: false),
                   borderData: FlBorderData(show: false),
-                  minX: 0, maxX: 6,
-                  minY: -balRange, maxY: balRange,
+                  minX: 0,
+                  maxX: 6,
+                  minY: -balRange,
+                  maxY: balRange,
                   lineTouchData: LineTouchData(enabled: false),
                   extraLinesData: ExtraLinesData(horizontalLines: [
                     HorizontalLine(
-                      y:           0,
-                      color:       cs.textMuted.withValues(alpha: 0.35),
+                      y: 0,
+                      color: cs.textMuted.withValues(alpha: 0.35),
                       strokeWidth: 1,
-                      dashArray:   [4, 4],
+                      dashArray: [4, 4],
                     ),
                   ]),
                   titlesData: FlTitlesData(
-                    leftTitles:   AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    rightTitles:  AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    topTitles:    AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    bottomTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    leftTitles:
+                        AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    rightTitles:
+                        AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    topTitles:
+                        AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    bottomTitles:
+                        AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   ),
                   lineBarsData: [
                     LineChartBarData(
-                      spots:    balSpots,
+                      spots: balSpots,
                       isCurved: true,
-                      color:    balColor,
+                      color: balColor,
                       barWidth: 2.5,
                       dotData: FlDotData(
                         show: true,
                         getDotPainter: (spot, _, __, ___) => FlDotCirclePainter(
-                          radius:      3.5,
-                          color:       spot.y >= 0 ? AppColors.success : AppColors.danger,
+                          radius: 3.5,
+                          color: spot.y >= 0
+                              ? AppColors.success
+                              : AppColors.danger,
                           strokeWidth: 0,
                           strokeColor: Colors.transparent,
                         ),
@@ -707,9 +786,9 @@ class _CalorieJourneyCard extends StatelessWidget {
                             Colors.transparent,
                           ],
                           begin: Alignment.topCenter,
-                          end:   Alignment.bottomCenter,
+                          end: Alignment.bottomCenter,
                         ),
-                        cutOffY:      0,
+                        cutOffY: 0,
                         applyCutOffY: true,
                       ),
                       aboveBarData: BarAreaData(
@@ -720,9 +799,9 @@ class _CalorieJourneyCard extends StatelessWidget {
                             Colors.transparent,
                           ],
                           begin: Alignment.bottomCenter,
-                          end:   Alignment.topCenter,
+                          end: Alignment.topCenter,
                         ),
-                        cutOffY:      0,
+                        cutOffY: 0,
                         applyCutOffY: true,
                       ),
                     ),
@@ -751,27 +830,28 @@ class _MealSpotlightCardState extends State<_MealSpotlightCard> {
 
   @override
   Widget build(BuildContext context) {
-    final cs      = AppColorScheme.of(context);
-    final report  = widget.report;
-    final slots   = ['breakfast', 'lunch', 'dinner', 'snack'];
+    final cs = AppColorScheme.of(context);
+    final report = widget.report;
+    final slots = ['breakfast', 'lunch', 'dinner', 'snack'];
 
     // Donut sections — kcal by slot (exclude slots with 0 kcal).
     // secIdx tracks the position WITHIN sections so _touched aligns with
     // touchedSectionIndex returned by fl_chart (which skips empty slots).
-    final totalKcal = slots.fold(0.0, (s, sl) => s + (report.kcalBySlot[sl] ?? 0));
-    final sections  = <PieChartSectionData>[];
+    final totalKcal =
+        slots.fold(0.0, (s, sl) => s + (report.kcalBySlot[sl] ?? 0));
+    final sections = <PieChartSectionData>[];
     int secIdx = 0;
     for (final sl in slots) {
       final kcal = report.kcalBySlot[sl] ?? 0;
       if (kcal <= 0) continue;
       final isTouched = _touched == secIdx;
-      final color     = _mealColors[sl]!;
+      final color = _mealColors[sl]!;
       sections.add(PieChartSectionData(
-        value:      kcal,
-        color:      color,
-        radius:     isTouched ? 58 : 48,
-        showTitle:  isTouched,
-        title:      '${(kcal / totalKcal * 100).round()}%',
+        value: kcal,
+        color: color,
+        radius: isTouched ? 58 : 48,
+        showTitle: isTouched,
+        title: '${(kcal / totalKcal * 100).round()}%',
         titleStyle: const TextStyle(
             fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white),
       ));
@@ -784,7 +864,7 @@ class _MealSpotlightCardState extends State<_MealSpotlightCard> {
         .fold(1.0, (a, b) => math.max(a, b));
 
     return SectionCard(
-      title: 'Meal Spotlight',
+      title: context.l10n.mealSpotlight,
       child: Column(
         children: [
           Row(
@@ -792,22 +872,24 @@ class _MealSpotlightCardState extends State<_MealSpotlightCard> {
             children: [
               // Donut
               SizedBox(
-                width: 150, height: 150,
+                width: 150,
+                height: 150,
                 child: Stack(
                   alignment: Alignment.center,
                   children: [
                     PieChart(
                       PieChartData(
                         startDegreeOffset: -90,
-                        sectionsSpace:     2,
+                        sectionsSpace: 2,
                         centerSpaceRadius: 38,
-                        sections:          sections.isEmpty ? _emptySlices() : sections,
+                        sections: sections.isEmpty ? _emptySlices() : sections,
                         pieTouchData: PieTouchData(
                           touchCallback: (event, response) {
                             setState(() {
                               if (event.isInterestedForInteractions &&
                                   response?.touchedSection != null) {
-                                _touched = response!.touchedSection!.touchedSectionIndex;
+                                _touched = response!
+                                    .touchedSection!.touchedSectionIndex;
                               } else {
                                 _touched = null;
                               }
@@ -822,11 +904,13 @@ class _MealSpotlightCardState extends State<_MealSpotlightCard> {
                         Text(
                           '${totalKcal.round()}',
                           style: TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.w800,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
                               color: cs.kcalColor),
                         ),
                         Text('kcal',
-                            style: TextStyle(fontSize: 10, color: cs.textMuted)),
+                            style:
+                                TextStyle(fontSize: 10, color: cs.textMuted)),
                       ],
                     ),
                   ],
@@ -839,25 +923,29 @@ class _MealSpotlightCardState extends State<_MealSpotlightCard> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: slots.map((sl) {
-                    final kcal  = report.kcalBySlot[sl] ?? 0;
+                    final kcal = report.kcalBySlot[sl] ?? 0;
                     final color = _mealColors[sl]!;
-                    final pct   = totalKcal > 0 ? (kcal / totalKcal * 100).round() : 0;
+                    final pct =
+                        totalKcal > 0 ? (kcal / totalKcal * 100).round() : 0;
                     return Padding(
                       padding: const EdgeInsets.symmetric(vertical: 4),
                       child: Row(
                         children: [
-                          Text(_mealEmojis[sl]!, style: const TextStyle(fontSize: 12)),
+                          Text(_mealEmojis[sl]!,
+                              style: const TextStyle(fontSize: 12)),
                           const SizedBox(width: 6),
                           Expanded(
                             child: Text(
                               sl[0].toUpperCase() + sl.substring(1),
-                              style: TextStyle(fontSize: 11, color: cs.textMuted),
+                              style:
+                                  TextStyle(fontSize: 11, color: cs.textMuted),
                             ),
                           ),
                           Text(
                             '$pct%',
                             style: TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.w700,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
                                 color: kcal > 0 ? color : cs.textMuted),
                           ),
                         ],
@@ -876,8 +964,9 @@ class _MealSpotlightCardState extends State<_MealSpotlightCard> {
               Expanded(child: Divider(color: cs.border, height: 1)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text('Protein by meal',
-                    style: TextStyle(fontSize: 10, color: cs.textMuted, letterSpacing: 0.4)),
+                child: Text(context.l10n.proteinByMeal,
+                    style: TextStyle(
+                        fontSize: 10, color: cs.textMuted, letterSpacing: 0.4)),
               ),
               Expanded(child: Divider(color: cs.border, height: 1)),
             ],
@@ -889,44 +978,50 @@ class _MealSpotlightCardState extends State<_MealSpotlightCard> {
             height: 110,
             child: BarChart(
               BarChartData(
-                alignment:    BarChartAlignment.spaceAround,
-                maxY:         maxProtein * 1.25,
-                minY:         0,
+                alignment: BarChartAlignment.spaceAround,
+                maxY: maxProtein * 1.25,
+                minY: 0,
                 barTouchData: BarTouchData(enabled: false),
-                gridData:     FlGridData(show: false),
-                borderData:   FlBorderData(show: false),
+                gridData: FlGridData(show: false),
+                borderData: FlBorderData(show: false),
                 barGroups: List.generate(slots.length, (i) {
-                  final sl      = slots[i];
+                  final sl = slots[i];
                   final protein = report.proteinBySlot[sl] ?? 0;
-                  final color   = _mealColors[sl]!;
+                  final color = _mealColors[sl]!;
                   return BarChartGroupData(
                     x: i,
                     barRods: [
                       BarChartRodData(
-                        toY:          protein,
-                        width:        28,
-                        borderRadius: const BorderRadius.vertical(top: Radius.circular(7)),
+                        toY: protein,
+                        width: 28,
+                        borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(7)),
                         gradient: LinearGradient(
                           colors: [color, color.withValues(alpha: 0.5)],
                           begin: Alignment.topCenter,
-                          end:   Alignment.bottomCenter,
+                          end: Alignment.bottomCenter,
                         ),
                       ),
                     ],
                   );
                 }),
                 titlesData: FlTitlesData(
-                  leftTitles:  AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                  topTitles:   AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  leftTitles:
+                      AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  rightTitles:
+                      AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                  topTitles:
+                      AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   bottomTitles: AxisTitles(
                     sideTitles: SideTitles(
                       showTitles: true,
                       reservedSize: 32,
                       getTitlesWidget: (v, _) {
                         final i = v.toInt();
-                        if (i < 0 || i >= slots.length) return const SizedBox.shrink();
-                        final sl      = slots[i];
+                        if (i < 0 || i >= slots.length) {
+                          return const SizedBox.shrink();
+                        }
+                        final sl = slots[i];
                         final protein = report.proteinBySlot[sl] ?? 0;
                         return Column(
                           mainAxisSize: MainAxisSize.min,
@@ -934,7 +1029,10 @@ class _MealSpotlightCardState extends State<_MealSpotlightCard> {
                             Text(_mealEmojis[sl]!,
                                 style: const TextStyle(fontSize: 13)),
                             Text('${protein.round()}g',
-                                style: TextStyle(fontSize: 8, color: AppColorScheme.of(context).textMuted)),
+                                style: TextStyle(
+                                    fontSize: 8,
+                                    color:
+                                        AppColorScheme.of(context).textMuted)),
                           ],
                         );
                       },
@@ -950,13 +1048,13 @@ class _MealSpotlightCardState extends State<_MealSpotlightCard> {
   }
 
   List<PieChartSectionData> _emptySlices() => [
-    PieChartSectionData(
-      value:     1,
-      color:     AppColorScheme.of(context).border,
-      radius:    48,
-      showTitle: false,
-    ),
-  ];
+        PieChartSectionData(
+          value: 1,
+          color: AppColorScheme.of(context).border,
+          radius: 48,
+          showTitle: false,
+        ),
+      ];
 }
 
 // ── Macro Trends ──────────────────────────────────────────────────────────────
@@ -965,21 +1063,19 @@ class _MacroTrendCard extends StatelessWidget {
   const _MacroTrendCard({required this.report});
   final WeeklyReportData report;
 
-  static const _dayLetters = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-
   @override
   Widget build(BuildContext context) {
-    final cs        = AppColorScheme.of(context);
+    final cs = AppColorScheme.of(context);
     final kcalColor = cs.kcalColor;
 
     final loggedCount = report.days.where((d) => d.logged).length;
     if (loggedCount < 2) return const SizedBox.shrink();
 
-    final kcalSpots     = <FlSpot>[];
+    final kcalSpots = <FlSpot>[];
     final kcalGoalSpots = <FlSpot>[];
-    final proteinSpots  = <FlSpot>[];
-    final carbsSpots    = <FlSpot>[];
-    final fatSpots      = <FlSpot>[];
+    final proteinSpots = <FlSpot>[];
+    final carbsSpots = <FlSpot>[];
+    final fatSpots = <FlSpot>[];
 
     for (int i = 0; i < 7; i++) {
       final day = report.days[i];
@@ -1006,47 +1102,48 @@ class _MacroTrendCard extends StatelessWidget {
     ].fold(1.0, math.max);
 
     FlTitlesData _titles({required bool showBottom}) => FlTitlesData(
-      leftTitles:   AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      rightTitles:  AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      topTitles:    AxisTitles(sideTitles: SideTitles(showTitles: false)),
-      bottomTitles: AxisTitles(
-        sideTitles: SideTitles(
-          showTitles: showBottom,
-          reservedSize: 18,
-          getTitlesWidget: (v, _) {
-            final i = v.toInt();
-            if (i < 0 || i > 6) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.only(top: 4),
-              child: Text(_dayLetters[i],
-                  style: TextStyle(fontSize: 10, color: cs.textMuted)),
-            );
-          },
-        ),
-      ),
-    );
+          leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          rightTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: showBottom,
+              reservedSize: 18,
+              getTitlesWidget: (v, _) {
+                final i = v.toInt();
+                if (i < 0 || i > 6) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(context.weekdayInitial(i),
+                      style: TextStyle(fontSize: 10, color: cs.textMuted)),
+                );
+              },
+            ),
+          ),
+        );
 
-    LineChartBarData _line(List<FlSpot> spots, Color color, {bool dashed = false}) =>
+    LineChartBarData _line(List<FlSpot> spots, Color color,
+            {bool dashed = false}) =>
         LineChartBarData(
-          spots:    spots,
+          spots: spots,
           isCurved: true,
-          color:    color,
+          color: color,
           barWidth: dashed ? 1.5 : 2,
           dotData: FlDotData(
             show: true,
             getDotPainter: (_, __, ___, ____) => FlDotCirclePainter(
-              radius:      3,
-              color:       color,
+              radius: 3,
+              color: color,
               strokeWidth: 0,
               strokeColor: Colors.transparent,
             ),
           ),
-          dashArray:    dashed ? [4, 3] : null,
+          dashArray: dashed ? [4, 3] : null,
           belowBarData: BarAreaData(show: false),
         );
 
     return SectionCard(
-      title: 'Macro Trends',
+      title: context.l10n.macroTrends,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1055,17 +1152,19 @@ class _MacroTrendCard extends StatelessWidget {
             height: 110,
             child: LineChart(
               LineChartData(
-                minX: 0, maxX: 6,
-                minY: 0, maxY: maxKcal * 1.2,
-                gridData:      FlGridData(show: false),
-                borderData:    FlBorderData(show: false),
+                minX: 0,
+                maxX: 6,
+                minY: 0,
+                maxY: maxKcal * 1.2,
+                gridData: FlGridData(show: false),
+                borderData: FlBorderData(show: false),
                 lineTouchData: LineTouchData(enabled: false),
-                titlesData:    _titles(showBottom: false),
+                titlesData: _titles(showBottom: false),
                 lineBarsData: [
                   if (kcalGoalSpots.length >= 2)
-                    _line(kcalGoalSpots, kcalColor.withValues(alpha: 0.4), dashed: true),
-                  if (kcalSpots.length >= 2)
-                    _line(kcalSpots, kcalColor),
+                    _line(kcalGoalSpots, kcalColor.withValues(alpha: 0.4),
+                        dashed: true),
+                  if (kcalSpots.length >= 2) _line(kcalSpots, kcalColor),
                 ],
               ),
             ),
@@ -1075,9 +1174,12 @@ class _MacroTrendCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _TrendLegendLine(color: kcalColor, label: 'Calories'),
+              _TrendLegendLine(color: kcalColor, label: context.l10n.calories),
               const SizedBox(width: 16),
-              _TrendLegendLine(color: kcalColor.withValues(alpha: 0.4), label: 'Goal', dashed: true),
+              _TrendLegendLine(
+                  color: kcalColor.withValues(alpha: 0.4),
+                  label: context.l10n.goal,
+                  dashed: true),
             ],
           ),
 
@@ -1087,8 +1189,9 @@ class _MacroTrendCard extends StatelessWidget {
               Expanded(child: Divider(color: cs.border, height: 1)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 10),
-                child: Text('Protein · Carbs · Fat',
-                    style: TextStyle(fontSize: 10, color: cs.textMuted, letterSpacing: 0.4)),
+                child: Text(context.l10n.proteinCarbsFat,
+                    style: TextStyle(
+                        fontSize: 10, color: cs.textMuted, letterSpacing: 0.4)),
               ),
               Expanded(child: Divider(color: cs.border, height: 1)),
             ],
@@ -1100,16 +1203,20 @@ class _MacroTrendCard extends StatelessWidget {
             height: 110,
             child: LineChart(
               LineChartData(
-                minX: 0, maxX: 6,
-                minY: 0, maxY: maxMacro * 1.2,
-                gridData:      FlGridData(show: false),
-                borderData:    FlBorderData(show: false),
+                minX: 0,
+                maxX: 6,
+                minY: 0,
+                maxY: maxMacro * 1.2,
+                gridData: FlGridData(show: false),
+                borderData: FlBorderData(show: false),
                 lineTouchData: LineTouchData(enabled: false),
-                titlesData:    _titles(showBottom: true),
+                titlesData: _titles(showBottom: true),
                 lineBarsData: [
-                  if (proteinSpots.length >= 2) _line(proteinSpots, AppColors.protein),
-                  if (carbsSpots.length   >= 2) _line(carbsSpots,   AppColors.carbs),
-                  if (fatSpots.length     >= 2) _line(fatSpots,     AppColors.fat),
+                  if (proteinSpots.length >= 2)
+                    _line(proteinSpots, AppColors.protein),
+                  if (carbsSpots.length >= 2)
+                    _line(carbsSpots, AppColors.carbs),
+                  if (fatSpots.length >= 2) _line(fatSpots, AppColors.fat),
                 ],
               ),
             ),
@@ -1118,11 +1225,13 @@ class _MacroTrendCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              _TrendLegendLine(color: AppColors.protein, label: 'Protein'),
+              _TrendLegendLine(
+                  color: AppColors.protein, label: context.l10n.protein),
               const SizedBox(width: 16),
-              _TrendLegendLine(color: AppColors.carbs,   label: 'Carbs'),
+              _TrendLegendLine(
+                  color: AppColors.carbs, label: context.l10n.carbs),
               const SizedBox(width: 16),
-              _TrendLegendLine(color: AppColors.fat,     label: 'Fat'),
+              _TrendLegendLine(color: AppColors.fat, label: context.l10n.fat),
             ],
           ),
         ],
@@ -1132,10 +1241,11 @@ class _MacroTrendCard extends StatelessWidget {
 }
 
 class _TrendLegendLine extends StatelessWidget {
-  const _TrendLegendLine({required this.color, required this.label, this.dashed = false});
-  final Color  color;
+  const _TrendLegendLine(
+      {required this.color, required this.label, this.dashed = false});
+  final Color color;
   final String label;
-  final bool   dashed;
+  final bool dashed;
 
   @override
   Widget build(BuildContext context) {
@@ -1143,12 +1253,15 @@ class _TrendLegendLine extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         SizedBox(
-          width: 18, height: 10,
-          child: CustomPaint(painter: _LinePainter(color: color, dashed: dashed)),
+          width: 18,
+          height: 10,
+          child:
+              CustomPaint(painter: _LinePainter(color: color, dashed: dashed)),
         ),
         const SizedBox(width: 4),
         Text(label,
-            style: TextStyle(fontSize: 10, color: AppColorScheme.of(context).textMuted)),
+            style: TextStyle(
+                fontSize: 10, color: AppColorScheme.of(context).textMuted)),
       ],
     );
   }
@@ -1157,28 +1270,30 @@ class _TrendLegendLine extends StatelessWidget {
 class _LinePainter extends CustomPainter {
   const _LinePainter({required this.color, required this.dashed});
   final Color color;
-  final bool  dashed;
+  final bool dashed;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color       = color
+      ..color = color
       ..strokeWidth = 1.5
-      ..strokeCap   = StrokeCap.round;
+      ..strokeCap = StrokeCap.round;
     final y = size.height / 2;
     if (!dashed) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), paint);
     } else {
       double x = 0;
       while (x < size.width) {
-        canvas.drawLine(Offset(x, y), Offset(math.min(x + 4, size.width), y), paint);
+        canvas.drawLine(
+            Offset(x, y), Offset(math.min(x + 4, size.width), y), paint);
         x += 7;
       }
     }
   }
 
   @override
-  bool shouldRepaint(_LinePainter old) => old.color != color || old.dashed != dashed;
+  bool shouldRepaint(_LinePainter old) =>
+      old.color != color || old.dashed != dashed;
 }
 
 // ── Weekday vs Weekend ────────────────────────────────────────────────────────
@@ -1192,26 +1307,26 @@ class _WeekdayWeekendCard extends StatelessWidget {
     final cs = AppColorScheme.of(context);
 
     return SectionCard(
-      title: 'Weekdays vs. Weekend',
+      title: context.l10n.weekdaysVsWeekend,
       child: Row(
         children: [
           Expanded(
             child: _DayTypeColumn(
-              label:  'Weekdays',
+              label: context.l10n.weekdays,
               logged: report.weekdayLogged,
-              total:  5,
-              avg:    report.weekdayAvg,
-              color:  AppColors.protein,
+              total: 5,
+              avg: report.weekdayAvg,
+              color: AppColors.protein,
             ),
           ),
           Container(width: 1, height: 100, color: cs.border),
           Expanded(
             child: _DayTypeColumn(
-              label:  'Weekend',
+              label: context.l10n.weekend,
               logged: report.weekendLogged,
-              total:  2,
-              avg:    report.weekendAvg,
-              color:  cs.kcalColor,
+              total: 2,
+              avg: report.weekendAvg,
+              color: cs.kcalColor,
             ),
           ),
         ],
@@ -1228,11 +1343,11 @@ class _DayTypeColumn extends StatelessWidget {
     required this.avg,
     required this.color,
   });
-  final String      label;
-  final int         logged;
-  final int         total;
+  final String label;
+  final int logged;
+  final int total;
   final MacroValues avg;
-  final Color       color;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -1241,33 +1356,44 @@ class _DayTypeColumn extends StatelessWidget {
       children: [
         Text(label,
             style: TextStyle(
-                fontSize: 11, fontWeight: FontWeight.w600, color: cs.textMuted)),
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: cs.textMuted)),
         const SizedBox(height: 4),
         Text(
-          '$logged/$total days',
+          context.l10n.valueValueDays((logged).toString(), (total).toString()),
           style: TextStyle(fontSize: 10, color: cs.textMuted),
         ),
         const SizedBox(height: 10),
         if (logged > 0) ...[
           _MiniStat(value: '${avg.kcal.round()}', unit: 'kcal', color: color),
           const SizedBox(height: 6),
-          _MiniStat(value: '${avg.protein.round()}g', unit: 'protein', color: AppColors.protein),
+          _MiniStat(
+              value: '${avg.protein.round()}g',
+              unit: 'protein',
+              color: AppColors.protein),
           const SizedBox(height: 6),
-          _MiniStat(value: '${avg.carbs.round()}g', unit: 'carbs', color: AppColors.carbs),
+          _MiniStat(
+              value: '${avg.carbs.round()}g',
+              unit: 'carbs',
+              color: AppColors.carbs),
           const SizedBox(height: 6),
-          _MiniStat(value: '${avg.fat.round()}g', unit: 'fat', color: AppColors.fat),
+          _MiniStat(
+              value: '${avg.fat.round()}g', unit: 'fat', color: AppColors.fat),
         ] else
-          Text('No data', style: TextStyle(fontSize: 11, color: cs.textMuted)),
+          Text(context.l10n.noData,
+              style: TextStyle(fontSize: 11, color: cs.textMuted)),
       ],
     );
   }
 }
 
 class _MiniStat extends StatelessWidget {
-  const _MiniStat({required this.value, required this.unit, required this.color});
+  const _MiniStat(
+      {required this.value, required this.unit, required this.color});
   final String value;
   final String unit;
-  final Color  color;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
@@ -1279,8 +1405,7 @@ class _MiniStat extends StatelessWidget {
             style: TextStyle(
                 fontSize: 14, fontWeight: FontWeight.w700, color: color)),
         const SizedBox(width: 3),
-        Text(unit,
-            style: TextStyle(fontSize: 10, color: cs.textMuted)),
+        Text(unit, style: TextStyle(fontSize: 10, color: cs.textMuted)),
       ],
     );
   }
@@ -1298,14 +1423,15 @@ class _WeekOverWeekCard extends StatelessWidget {
     final curr = report.avgActual;
 
     return SectionCard(
-      title: 'Week over Week',
+      title: context.l10n.weekOverWeek,
       child: Column(
         children: [
           // Prev week note
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: Text(
-              'vs previous week (${report.prevWeekLogged} days logged)',
+              context.l10n.vsPreviousWeekValueDaysLogged(
+                  (report.prevWeekLogged).toString()),
               style: TextStyle(
                   fontSize: 10, color: AppColorScheme.of(context).textMuted),
             ),
@@ -1313,19 +1439,27 @@ class _WeekOverWeekCard extends StatelessWidget {
           Row(
             children: [
               _DeltaChip(
-                  label: 'Calories', curr: curr.kcal, prev: prev.kcal,
+                  label: context.l10n.calories,
+                  curr: curr.kcal,
+                  prev: prev.kcal,
                   color: AppColorScheme.of(context).kcalColor),
               const SizedBox(width: 8),
               _DeltaChip(
-                  label: 'Protein',  curr: curr.protein, prev: prev.protein,
+                  label: context.l10n.protein,
+                  curr: curr.protein,
+                  prev: prev.protein,
                   color: AppColors.protein),
               const SizedBox(width: 8),
               _DeltaChip(
-                  label: 'Carbs',    curr: curr.carbs,   prev: prev.carbs,
+                  label: context.l10n.carbs,
+                  curr: curr.carbs,
+                  prev: prev.carbs,
                   color: AppColors.carbs),
               const SizedBox(width: 8),
               _DeltaChip(
-                  label: 'Fat',      curr: curr.fat,     prev: prev.fat,
+                  label: context.l10n.fat,
+                  curr: curr.fat,
+                  prev: prev.fat,
                   color: AppColors.fat),
             ],
           ),
@@ -1345,23 +1479,23 @@ class _DeltaChip extends StatelessWidget {
   final String label;
   final double curr;
   final double prev;
-  final Color  color;
+  final Color color;
 
   @override
   Widget build(BuildContext context) {
-    final cs      = AppColorScheme.of(context);
-    final delta   = prev > 0 ? ((curr - prev) / prev * 100) : 0.0;
-    final isUp    = delta >= 0;
-    final sign    = isUp ? '+' : '';
-    final dColor  = isUp ? AppColors.success : AppColors.danger;
+    final cs = AppColorScheme.of(context);
+    final delta = prev > 0 ? ((curr - prev) / prev * 100) : 0.0;
+    final isUp = delta >= 0;
+    final sign = isUp ? '+' : '';
+    final dColor = isUp ? AppColors.success : AppColors.danger;
 
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
         decoration: BoxDecoration(
-          color:        color.withValues(alpha: 0.07),
+          color: color.withValues(alpha: 0.07),
           borderRadius: BorderRadius.circular(12),
-          border:       Border.all(color: color.withValues(alpha: 0.2)),
+          border: Border.all(color: color.withValues(alpha: 0.2)),
         ),
         child: Column(
           children: [
@@ -1372,8 +1506,12 @@ class _DeltaChip extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(isUp ? Icons.arrow_upward_rounded : Icons.arrow_downward_rounded,
-                    size: 11, color: dColor),
+                Icon(
+                    isUp
+                        ? Icons.arrow_upward_rounded
+                        : Icons.arrow_downward_rounded,
+                    size: 11,
+                    color: dColor),
                 const SizedBox(width: 2),
                 Text(
                   '$sign${delta.abs().round()}%',
@@ -1400,7 +1538,7 @@ class _FoodVarietyCard extends StatelessWidget {
     final cs = AppColorScheme.of(context);
 
     return SectionCard(
-      title: 'Food Variety',
+      title: context.l10n.foodVariety,
       child: Row(
         children: [
           // Unique foods stat
@@ -1408,23 +1546,27 @@ class _FoodVarietyCard extends StatelessWidget {
             child: Column(
               children: [
                 Container(
-                  width: 56, height: 56,
+                  width: 56,
+                  height: 56,
                   decoration: BoxDecoration(
-                    color:        AppColors.protein.withValues(alpha: 0.12),
-                    shape:        BoxShape.circle,
-                    border:       Border.all(color: AppColors.protein.withValues(alpha: 0.3)),
+                    color: AppColors.protein.withValues(alpha: 0.12),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: AppColors.protein.withValues(alpha: 0.3)),
                   ),
                   child: Center(
                     child: Text(
                       '${report.uniqueFoodsCount}',
                       style: const TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.w800,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w800,
                           color: AppColors.protein),
                     ),
                   ),
                 ),
                 const SizedBox(height: 6),
-                Text('unique foods', style: TextStyle(fontSize: 11, color: cs.textMuted)),
+                Text(context.l10n.uniqueFoods,
+                    style: TextStyle(fontSize: 11, color: cs.textMuted)),
               ],
             ),
           ),
@@ -1438,21 +1580,24 @@ class _FoodVarietyCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Most logged',
+                  Text(context.l10n.mostLogged,
                       style: TextStyle(fontSize: 10, color: cs.textMuted)),
                   const SizedBox(height: 6),
                   if (report.topFoodName != null) ...[
                     Text(
-                      report.topFoodName!,
+                      localizedSeedName(
+                          context, report.topFoodId, report.topFoodName!),
                       style: TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w700,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
                           color: cs.textPrimary),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      '${report.topFoodFrequency}× this week',
+                      context.l10n
+                          .valueThisWeek((report.topFoodFrequency).toString()),
                       style: TextStyle(fontSize: 11, color: cs.kcalColor),
                     ),
                   ] else
@@ -1472,8 +1617,8 @@ class _FoodVarietyCard extends StatelessWidget {
 class _Achievement {
   const _Achievement(this.icon, this.label, this.color);
   final IconData icon;
-  final String   label;
-  final Color    color;
+  final String label;
+  final Color color;
 }
 
 class _HighlightsCard extends StatelessWidget {
@@ -1483,11 +1628,12 @@ class _HighlightsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SectionCard(
-      title: 'Highlights',
+      title: context.l10n.highlights,
       child: Wrap(
-        spacing:   10,
+        spacing: 10,
         runSpacing: 10,
-        children: achievements.map((a) => _AchievementChip(achievement: a)).toList(),
+        children:
+            achievements.map((a) => _AchievementChip(achievement: a)).toList(),
       ),
     );
   }
@@ -1503,9 +1649,9 @@ class _AchievementChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color:        c.withValues(alpha: 0.1),
+        color: c.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(24),
-        border:       Border.all(color: c.withValues(alpha: 0.35)),
+        border: Border.all(color: c.withValues(alpha: 0.35)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -1514,8 +1660,8 @@ class _AchievementChip extends StatelessWidget {
           const SizedBox(width: 6),
           Text(
             achievement.label,
-            style: TextStyle(
-                fontSize: 12, fontWeight: FontWeight.w600, color: c),
+            style:
+                TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c),
           ),
         ],
       ),
@@ -1539,7 +1685,7 @@ class WeeklyReportsScreen extends ConsumerWidget {
           final cs = AppColorScheme.of(context);
           return Scaffold(
             appBar: AppBar(
-              title: atTable ? null : const Text('Weekly Reports'),
+              title: atTable ? null : Text(context.l10n.weeklyReports),
             ),
             body: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1554,14 +1700,14 @@ class WeeklyReportsScreen extends ConsumerWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Weekly Reports',
+                              context.l10n.weeklyReports,
                               style: AtTable.display(
                                 context,
                                 42,
                               ).copyWith(color: WeeklyReviewCover.ink),
                             ),
-                            const Text(
-                              'Your completed weeks',
+                            Text(
+                              context.l10n.yourCompletedWeeks,
                               style: TextStyle(
                                 color: WeeklyReviewCover.mutedInk,
                               ),
@@ -1577,7 +1723,7 @@ class WeeklyReportsScreen extends ConsumerWidget {
                         const Center(child: CircularProgressIndicator()),
                     error: (_, __) => Center(
                       child: Text(
-                        'Unable to load history',
+                        context.l10n.unableToLoadHistory,
                         style: TextStyle(color: cs.textMuted),
                       ),
                     ),
@@ -1607,16 +1753,16 @@ class WeeklyReportsScreen extends ConsumerWidget {
   List<(String, int)> _computeAvailableWeeks(List<String> loggedDates) {
     if (loggedDates.isEmpty) return [];
 
-    final now            = DateTime.now();
-    final currentMonday  = now.subtract(Duration(days: now.weekday - 1));
+    final now = DateTime.now();
+    final currentMonday = now.subtract(Duration(days: now.weekday - 1));
     final currentMondayISO = isoDate(
       DateTime(currentMonday.year, currentMonday.month, currentMonday.day),
     );
 
     final weekMap = <String, int>{};
     for (final d in loggedDates) {
-      final dt   = DateTime.parse(d);
-      final mon  = dt.subtract(Duration(days: dt.weekday - 1));
+      final dt = DateTime.parse(d);
+      final mon = dt.subtract(Duration(days: dt.weekday - 1));
       final mISO = isoDate(DateTime(mon.year, mon.month, mon.day));
       // Skip the current week — it's not yet complete.
       if (mISO == currentMondayISO) continue;
@@ -1642,13 +1788,16 @@ class _AtTableReportsArchive extends StatelessWidget {
     return CustomScrollView(
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(14, 0, 14, MediaQuery.paddingOf(context).bottom + 18),
+          padding: EdgeInsets.fromLTRB(
+              14, 0, 14, MediaQuery.paddingOf(context).bottom + 18),
           sliver: weeks.isEmpty
               ? SliverToBoxAdapter(
                   child: SectionCard(
-                    title: 'No completed weeks yet',
+                    title: context.l10n.noCompletedWeeksYet,
                     atTable: true,
-                    child: Text('Reports appear after a full Monday–Sunday week.', style: TextStyle(color: cs.textMuted)),
+                    child: Text(
+                        context.l10n.reportsAppearAfterAFullMondaySundayWeek,
+                        style: TextStyle(color: cs.textMuted)),
                   ),
                 )
               : SliverList.builder(
@@ -1706,8 +1855,11 @@ class _AtTableArchiveRow extends StatelessWidget {
                 child: ExcludeSemantics(
                   child: Column(
                     children: [
-                      Text(DateFormat('MMM').format(date), style: TextStyle(fontSize: 10, color: cs.textMuted)),
-                      Text('${date.day}', style: AtTable.display(context, 26).copyWith(color: cs.kcalColor)),
+                      Text(context.dateFormat('MMM').format(date),
+                          style: TextStyle(fontSize: 10, color: cs.textMuted)),
+                      Text('${date.day}',
+                          style: AtTable.display(context, 26)
+                              .copyWith(color: cs.kcalColor)),
                     ],
                   ),
                 ),
@@ -1718,10 +1870,18 @@ class _AtTableArchiveRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (latest)
-                      Text('Latest review', style: TextStyle(fontSize: 10, color: cs.kcalColor, fontWeight: FontWeight.w600)),
-                    Text(weekRangeLabel(mondayISO), style: AtTable.display(context, 25)),
+                      Text(context.l10n.latestReview,
+                          style: TextStyle(
+                              fontSize: 10,
+                              color: cs.kcalColor,
+                              fontWeight: FontWeight.w600)),
+                    Text(context.weekRange(mondayISO),
+                        style: AtTable.display(context, 25)),
                     const SizedBox(height: 4),
-                    Text('$daysLogged/7 days logged · ${date.year}', style: TextStyle(fontSize: 11, color: cs.textMuted)),
+                    Text(
+                        context.l10n.value7DaysLoggedValue(
+                            (daysLogged).toString(), (date.year).toString()),
+                        style: TextStyle(fontSize: 11, color: cs.textMuted)),
                     const SizedBox(height: 7),
                     LinearProgressIndicator(
                       value: (daysLogged / 7).clamp(0, 1),
@@ -1763,12 +1923,12 @@ class _WeeklyReportsListBody extends StatelessWidget {
                 Icon(Icons.bar_chart_outlined, size: 40, color: cs.textMuted),
                 const SizedBox(height: 12),
                 Text(
-                  'No completed weeks yet',
+                  context.l10n.noCompletedWeeksYet,
                   style: TextStyle(color: cs.textMuted, fontSize: 14),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Reports appear once a full Mon–Sun week passes.',
+                  context.l10n.reportsAppearOnceAFullMonSunWeekPasses,
                   style: TextStyle(color: cs.textMuted, fontSize: 12),
                   textAlign: TextAlign.center,
                 ),
@@ -1789,7 +1949,7 @@ class _WeekReportRow extends ConsumerWidget {
     required this.daysLogged,
   });
   final String mondayISO;
-  final int    daysLogged;
+  final int daysLogged;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1803,17 +1963,18 @@ class _WeekReportRow extends ConsumerWidget {
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 14, 12, 14),
           decoration: BoxDecoration(
-            color:        cs.card,
+            color: cs.card,
             borderRadius: BorderRadius.circular(16),
-            border:       Border.all(color: cs.border),
+            border: Border.all(color: cs.border),
           ),
           child: Row(
             children: [
               // Calendar icon with subtle kcal tint
               Container(
-                width: 40, height: 40,
+                width: 40,
+                height: 40,
                 decoration: BoxDecoration(
-                  color:        cs.kcalColor.withValues(alpha: 0.1),
+                  color: cs.kcalColor.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(Icons.bar_chart_rounded,
@@ -1826,15 +1987,16 @@ class _WeekReportRow extends ConsumerWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      weekRangeLabel(mondayISO),
+                      context.weekRange(mondayISO),
                       style: TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
                         color: cs.textPrimary,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '$daysLogged/7 days logged',
+                      context.l10n.value7DaysLogged((daysLogged).toString()),
                       style: TextStyle(fontSize: 12, color: cs.textMuted),
                     ),
                   ],
@@ -1843,16 +2005,17 @@ class _WeekReportRow extends ConsumerWidget {
 
               // Consistency dots
               Row(
-                children: List.generate(7, (i) => Container(
-                  width: 6, height: 6,
-                  margin: const EdgeInsets.only(left: 3),
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: i < daysLogged
-                        ? cs.kcalColor
-                        : cs.border,
-                  ),
-                )),
+                children: List.generate(
+                    7,
+                    (i) => Container(
+                          width: 6,
+                          height: 6,
+                          margin: const EdgeInsets.only(left: 3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: i < daysLogged ? cs.kcalColor : cs.border,
+                          ),
+                        )),
               ),
               const SizedBox(width: 8),
               Icon(Icons.chevron_right_rounded, size: 20, color: cs.textMuted),

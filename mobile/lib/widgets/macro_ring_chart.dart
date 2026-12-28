@@ -1,7 +1,7 @@
+import '../l10n/localization.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
-import '../core/utils.dart';
 import '../theme.dart';
 
 /// Circular ring chart for a single macro.
@@ -64,7 +64,7 @@ class MacroRingChart extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    formatNum(actual, decimals: 0),
+                    context.formatNumber(actual, decimals: 0),
                     style: TextStyle(
                       fontSize: size * 0.175,
                       fontWeight: FontWeight.w700,
@@ -89,11 +89,13 @@ class MacroRingChart extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           label,
-          style: TextStyle(fontSize: 11, color: AppColorScheme.of(context).textMuted),
+          style: TextStyle(
+              fontSize: 11, color: AppColorScheme.of(context).textMuted),
         ),
         Text(
           '/ ${goal.round()} $unit',
-          style: TextStyle(fontSize: 10, color: AppColorScheme.of(context).textMuted),
+          style: TextStyle(
+              fontSize: 10, color: AppColorScheme.of(context).textMuted),
         ),
       ],
     );

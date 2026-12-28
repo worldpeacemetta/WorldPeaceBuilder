@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 
 import '../models/food.dart';
@@ -43,7 +44,7 @@ class _FoodSavedPreviewState extends State<FoodSavedPreview> {
             child: FilledButton.icon(
               onPressed: _showConfirmation,
               icon: const Icon(Icons.replay_rounded),
-              label: const Text('Replay animation'),
+              label: Text(context.l10n.replayAnimation),
             ),
           ),
         ),

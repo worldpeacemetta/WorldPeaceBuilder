@@ -1,3 +1,5 @@
+import '../../l10n/food_localization.dart';
+import '../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -34,12 +36,15 @@ class DailyLogScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Daily Log'),
+            Text(context.l10n.dailyLog),
             Row(
               children: [
                 Text(
-                  formatDateFull(logDate),
-                  style: TextStyle(fontSize: 12, color: cs.textMuted, fontWeight: FontWeight.w400),
+                  context.dateFull(logDate),
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: cs.textMuted,
+                      fontWeight: FontWeight.w400),
                 ),
                 const SizedBox(width: 8),
                 ModePill(date: logDate),
@@ -52,16 +57,18 @@ class DailyLogScreen extends ConsumerWidget {
           IconButton(
             icon: const Icon(Icons.chevron_left),
             onPressed: () {
-              final dt = DateTime.parse(logDate).subtract(const Duration(days: 1));
+              final dt =
+                  DateTime.parse(logDate).subtract(const Duration(days: 1));
               ref.read(logDateProvider.notifier).state =
-                  '${dt.year.toString().padLeft(4,'0')}-${dt.month.toString().padLeft(2,'0')}-${dt.day.toString().padLeft(2,'0')}';
+                  '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
             },
           ),
           // Today button
           if (!isToday)
             TextButton(
               onPressed: () => setAllDates(ref, todayISO()),
-              child: const Text('Today', style: TextStyle(fontSize: 12)),
+              child: Text(context.l10n.today,
+                  style: const TextStyle(fontSize: 12)),
             ),
           // Date next (no future)
           IconButton(
@@ -69,9 +76,10 @@ class DailyLogScreen extends ConsumerWidget {
             onPressed: logDate == todayISO()
                 ? null
                 : () {
-                    final dt = DateTime.parse(logDate).add(const Duration(days: 1));
+                    final dt =
+                        DateTime.parse(logDate).add(const Duration(days: 1));
                     ref.read(logDateProvider.notifier).state =
-                        '${dt.year.toString().padLeft(4,'0')}-${dt.month.toString().padLeft(2,'0')}-${dt.day.toString().padLeft(2,'0')}';
+                        '${dt.year.toString().padLeft(4, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';
                   },
           ),
         ],
@@ -86,7 +94,8 @@ class DailyLogScreen extends ConsumerWidget {
             child: entriesAsync.when(
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (e, _) => Center(
-                child: Text('Error: $e', style: const TextStyle(color: AppColors.danger)),
+                child: Text(context.l10n.couldNotLoadThisDayRetry,
+                    style: const TextStyle(color: AppColors.danger)),
               ),
               data: (_) {
                 if (byMeal.isEmpty) {
@@ -94,13 +103,17 @@ class DailyLogScreen extends ConsumerWidget {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.restaurant_outlined, size: 48, color: cs.textMuted),
+                        Icon(Icons.restaurant_outlined,
+                            size: 48, color: cs.textMuted),
                         const SizedBox(height: 12),
-                        Text('No food logged yet',
-                            style: TextStyle(color: cs.textMuted, fontSize: 15)),
+                        Text(context.l10n.noFoodLoggedYet,
+                            style:
+                                TextStyle(color: cs.textMuted, fontSize: 15)),
                         const SizedBox(height: 6),
                         Text(
-                          isToday ? 'Tap + to add your first meal' : 'Nothing logged on this day',
+                          isToday
+                              ? context.l10n.tapToAddYourFirstMeal
+                              : context.l10n.nothingLoggedOnThisDay,
                           style: TextStyle(color: cs.textMuted, fontSize: 13),
                         ),
                       ],
@@ -111,9 +124,11 @@ class DailyLogScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(bottom: 88),
                   itemCount: mealOrder.where(byMeal.containsKey).length,
                   itemBuilder: (ctx, i) {
-                    final meal = mealOrder.where(byMeal.containsKey).elementAt(i);
+                    final meal =
+                        mealOrder.where(byMeal.containsKey).elementAt(i);
                     final items = byMeal[meal]!;
-                    return _MealSection(meal: meal, entries: items, date: logDate);
+                    return _MealSection(
+                        meal: meal, entries: items, date: logDate);
                   },
                 );
               },
@@ -124,7 +139,7 @@ class DailyLogScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showAddEntrySheet(context, ref, logDate),
         icon: const Icon(Icons.add),
-        label: const Text('Add Food'),
+        label: Text(context.l10n.addFood),
       ),
     );
   }
@@ -161,7 +176,7 @@ class _MealSection extends ConsumerWidget {
           child: Row(
             children: [
               Text(
-                mealLabels[meal] ?? meal,
+                localizedMealLabels(context)[meal] ?? meal,
                 style: TextStyle(
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
@@ -211,13 +226,16 @@ class _EntryTile extends ConsumerWidget {
         return await showDialog<bool>(
           context: context,
           builder: (ctx) => AlertDialog(
-            title: const Text('Delete entry?'),
-            content: Text('Remove ${food?.name ?? 'this entry'} from log?'),
+            title: Text(context.l10n.deleteEntry),
+            content: Text(context.l10n.removeThisFoodFromTheLog),
             actions: [
-              TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: Text(context.l10n.cancel)),
               TextButton(
                 onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Delete', style: TextStyle(color: AppColors.danger)),
+                child: Text(context.l10n.delete,
+                    style: const TextStyle(color: AppColors.danger)),
               ),
             ],
           ),
@@ -229,16 +247,18 @@ class _EntryTile extends ConsumerWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         title: Text(
-          food?.displayName ?? entry.foodId,
+          (food == null ? null : foodDisplayName(context, food)) ??
+              entry.foodId,
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         subtitle: Text(
           '${entry.qty.toStringAsFixed(food?.unit == 'per100g' ? 0 : 1)} '
-          '${food?.unit == 'per100g' ? 'g' : 'srv'}'
+          '${food?.unit == 'per100g' ? 'g' : context.l10n.srv}'
           '  ·  P ${macros.protein.round()}g  C ${macros.carbs.round()}g  F ${macros.fat.round()}g',
-          style: TextStyle(fontSize: 12, color: AppColorScheme.of(context).textMuted),
+          style: TextStyle(
+              fontSize: 12, color: AppColorScheme.of(context).textMuted),
         ),
         trailing: Text(
           '${macros.kcal.round()}\nkcal',
@@ -312,8 +332,8 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
   void initState() {
     super.initState();
     _qtyCtrl = TextEditingController(
-      text: widget.entry.qty.toStringAsFixed(
-          widget.entry.food?.unit == 'per100g' ? 0 : 1),
+      text: widget.entry.qty
+          .toStringAsFixed(widget.entry.food?.unit == 'per100g' ? 0 : 1),
     );
     _meal = widget.entry.meal;
   }
@@ -327,20 +347,21 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
   MacroValues get _preview {
     final food = widget.entry.food;
     if (food == null) return const MacroValues();
-    final qty = double.tryParse(_qtyCtrl.text) ?? 0;
+    final qty = parseDecimal(_qtyCtrl.text) ?? 0;
     return food.scaledMacros(qty);
   }
 
   Future<void> _save() async {
-    final qty = double.tryParse(_qtyCtrl.text);
+    final qty = parseDecimal(_qtyCtrl.text);
     if (_saving || qty == null || !qty.isFinite || qty <= 0) return;
     FocusScope.of(context).unfocus();
     setState(() => _saving = true);
-    final ok = await ref.read(entriesProvider(widget.date).notifier).updateEntry(
-      widget.entry.id,
-      qty: qty,
-      meal: _meal,
-    );
+    final ok =
+        await ref.read(entriesProvider(widget.date).notifier).updateEntry(
+              widget.entry.id,
+              qty: qty,
+              meal: _meal,
+            );
     if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
     if (ok && widget.atTable) {
       setState(() => _confirmed = true);
@@ -352,13 +373,13 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
       Navigator.pop(context);
       if (!ok) {
         messenger.showSnackBar(
-          const SnackBar(content: Text('Failed to update entry')),
+          SnackBar(content: Text(context.l10n.failedToUpdateEntry)),
         );
       }
     } else {
       setState(() => _saving = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to update entry')),
+        SnackBar(content: Text(context.l10n.failedToUpdateEntry)),
       );
     }
   }
@@ -376,7 +397,8 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
           Center(
             child: Container(
               margin: const EdgeInsets.only(bottom: 12),
-              width: 40, height: 4,
+              width: 40,
+              height: 4,
               decoration: BoxDecoration(
                 color: AppColorScheme.of(context).border,
                 borderRadius: BorderRadius.circular(2),
@@ -384,7 +406,8 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
             ),
           ),
           Text(
-            food?.displayName ?? widget.entry.foodId,
+            (food == null ? null : foodDisplayName(context, food)) ??
+                widget.entry.foodId,
             style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
           ),
           const SizedBox(height: 16),
@@ -395,9 +418,12 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
                 child: TextField(
                   controller: _qtyCtrl,
                   enabled: !_saving,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
                   decoration: InputDecoration(
-                    labelText: food?.unit == 'per100g' ? 'Grams' : 'Servings',
+                    labelText: food?.unit == 'per100g'
+                        ? context.l10n.grams
+                        : context.l10n.servings,
                   ),
                   onChanged: (_) => setState(() {}),
                 ),
@@ -406,12 +432,14 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   value: _meal,
-                  decoration: const InputDecoration(labelText: 'Meal'),
-                  items: mealOrder.map((m) => DropdownMenuItem(
-                    value: m,
-                    child: Text(mealLabels[m] ?? m,
-                        style: const TextStyle(fontSize: 14)),
-                  )).toList(),
+                  decoration: InputDecoration(labelText: context.l10n.meal),
+                  items: mealOrder
+                      .map((m) => DropdownMenuItem(
+                            value: m,
+                            child: Text(localizedMealLabels(context)[m] ?? m,
+                                style: const TextStyle(fontSize: 14)),
+                          ))
+                      .toList(),
                   onChanged: _saving ? null : (v) => setState(() => _meal = v!),
                 ),
               ),
@@ -428,29 +456,35 @@ class _EditEntrySheetState extends ConsumerState<_EditEntrySheet> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,
               children: [
-                _MacroPreview('Kcal', _preview.kcal, AppColorScheme.of(context).kcalColor),
-                _MacroPreview('Protein', _preview.protein, AppColorScheme.of(context).proteinColor),
-                _MacroPreview('Carbs', _preview.carbs, AppColorScheme.of(context).carbsColor),
-                _MacroPreview('Fat', _preview.fat, AppColorScheme.of(context).fatColor),
+                _MacroPreview('Kcal', _preview.kcal,
+                    AppColorScheme.of(context).kcalColor),
+                _MacroPreview(context.l10n.protein, _preview.protein,
+                    AppColorScheme.of(context).proteinColor),
+                _MacroPreview(context.l10n.carbs, _preview.carbs,
+                    AppColorScheme.of(context).carbsColor),
+                _MacroPreview(context.l10n.fat, _preview.fat,
+                    AppColorScheme.of(context).fatColor),
               ],
             ),
           ),
           const SizedBox(height: 16),
           if (widget.atTable)
             AtTableCommitButton(
-              label: 'Save Changes',
+              label: context.l10n.saveChanges,
               onPressed: _save,
               saving: _saving,
               confirmed: _confirmed,
             )
           else
-          ElevatedButton(
-            onPressed: _saving ? null : _save,
-            child: _saving
-                ? const SizedBox(height: 20, width: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2))
-                : const Text('Save Changes'),
-          ),
+            ElevatedButton(
+              onPressed: _saving ? null : _save,
+              child: _saving
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2))
+                  : Text(context.l10n.saveChanges),
+            ),
         ],
       ),
     );
@@ -469,9 +503,12 @@ class _MacroPreview extends StatelessWidget {
       children: [
         Text(
           value.round().toString(),
-          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15, color: color),
+          style: TextStyle(
+              fontWeight: FontWeight.w700, fontSize: 15, color: color),
         ),
-        Text(label, style: TextStyle(fontSize: 10, color: AppColorScheme.of(context).textMuted)),
+        Text(label,
+            style: TextStyle(
+                fontSize: 10, color: AppColorScheme.of(context).textMuted)),
       ],
     );
   }

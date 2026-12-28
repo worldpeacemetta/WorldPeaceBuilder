@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -183,7 +184,7 @@ class AtTableEnergy extends StatelessWidget {
             spacing: 12,
             children: [
               Text(
-                'Daily energy',
+                context.l10n.dailyEnergy,
                 style: TextStyle(
                   color: colors.textMuted,
                   fontWeight: FontWeight.w600,
@@ -202,14 +203,15 @@ class AtTableEnergy extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    AtTable.number(totals.kcal),
+                    context.number(totals.kcal),
                     style: AtTable.display(context, 56),
                   ),
                   const SizedBox(height: 3),
                   Text(
                     goals.kcal > 0
-                        ? 'of ${AtTable.number(goals.kcal)} kcal'
-                        : 'kcal logged',
+                        ? context.l10n.ofValueKcal(
+                            (context.number(goals.kcal)).toString())
+                        : context.l10n.kcalLogged,
                     style: TextStyle(color: colors.textMuted),
                   ),
                 ],
@@ -221,8 +223,13 @@ class AtTableEnergy extends StatelessWidget {
                   padding: const EdgeInsets.only(left: 8, bottom: 3),
                   child: Text(
                     remaining == 0
-                        ? 'Energy goal reached'
-                        : '${AtTable.number(remaining.abs())} kcal ${remaining < 0 ? 'above goal' : 'remaining'}',
+                        ? context.l10n.energyGoalReached
+                        : context.l10n.valueKcalValue(
+                            (context.number(remaining.abs())).toString(),
+                            (remaining < 0
+                                    ? context.l10n.aboveGoal
+                                    : context.l10n.remaining2)
+                                .toString()),
                     textAlign: TextAlign.end,
                     style: TextStyle(
                       color: colors.kcalColor,
@@ -237,9 +244,11 @@ class AtTableEnergy extends StatelessWidget {
         if (progressDisplay case final display?)
           display
         else ...[
-          _MacroLine('Protein', totals.protein, goals.protein, colors.proteinColor),
-          _MacroLine('Carbs', totals.carbs, goals.carbs, colors.carbsColor),
-          _MacroLine('Fat', totals.fat, goals.fat, colors.fatColor),
+          _MacroLine(context.l10n.protein, totals.protein, goals.protein,
+              colors.proteinColor),
+          _MacroLine(
+              context.l10n.carbs, totals.carbs, goals.carbs, colors.carbsColor),
+          _MacroLine(context.l10n.fat, totals.fat, goals.fat, colors.fatColor),
         ],
       ],
     );
@@ -282,8 +291,8 @@ class _MacroLine extends StatelessWidget {
             flex: 5,
             child: Text(
               goal > 0
-                  ? '${AtTable.number(actual)} / ${AtTable.number(goal)} g'
-                  : '${AtTable.number(actual)} g',
+                  ? '${context.number(actual)} / ${context.number(goal)} g'
+                  : '${context.number(actual)} g',
               textAlign: TextAlign.end,
               style: const TextStyle(fontWeight: FontWeight.w600),
             ),

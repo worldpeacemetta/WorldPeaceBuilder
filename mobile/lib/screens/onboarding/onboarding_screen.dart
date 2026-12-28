@@ -1,3 +1,5 @@
+import '../../core/utils.dart';
+import '../../l10n/localization.dart';
 import 'dart:math' show max;
 
 import 'package:flutter/material.dart';
@@ -21,14 +23,14 @@ import 'at_table_onboarding_art.dart';
 
 const _activityMultipliers = {
   'sedentary': 1.2,
-  'light':     1.375,
-  'moderate':  1.55,
-  'active':    1.725,
-  'athlete':   1.9,
+  'light': 1.375,
+  'moderate': 1.55,
+  'active': 1.725,
+  'athlete': 1.9,
 };
 
-double? _computeBMR(String sex, double? age, double? heightCm,
-    double? weightKg, double? bodyFatPct) {
+double? _computeBMR(String sex, double? age, double? heightCm, double? weightKg,
+    double? bodyFatPct) {
   if (age == null || heightCm == null || weightKg == null) return null;
   if (bodyFatPct != null && bodyFatPct > 0) {
     // Katch-McArdle
@@ -40,65 +42,82 @@ double? _computeBMR(String sex, double? age, double? heightCm,
   return sex == 'female' ? base - 161 : base + 5;
 }
 
-Map<String, int?>? _computeSingleMacros(String sex, double? age,
-    double? heightCm, double? weightKg, double? bodyFatPct,
-    String activity, String goal, String aggressiveness) {
+Map<String, int?>? _computeSingleMacros(
+    String sex,
+    double? age,
+    double? heightCm,
+    double? weightKg,
+    double? bodyFatPct,
+    String activity,
+    String goal,
+    String aggressiveness) {
   final bmr = _computeBMR(sex, age, heightCm, weightKg, bodyFatPct);
   if (bmr == null) return null;
 
   final tdee = (bmr * (_activityMultipliers[activity] ?? 1.55)).round();
   final delta = switch ('$goal-$aggressiveness') {
-    'cutting-aggressive'  => -600,
-    'cutting-moderate'    => -350,
-    'bulking-aggressive'  =>  450,
-    'bulking-moderate'    =>  250,
-    _                     =>    0,
+    'cutting-aggressive' => -600,
+    'cutting-moderate' => -350,
+    'bulking-aggressive' => 450,
+    'bulking-moderate' => 250,
+    _ => 0,
   };
-  final kcal   = tdee + delta;
+  final kcal = tdee + delta;
   final protein = ((weightKg ?? 70) * (goal == 'cutting' ? 2.2 : 1.8)).round();
-  final fat     = max(30, ((kcal * 0.275) / 9).round());
-  final carbs   = max(0, ((kcal - protein * 4 - fat * 9) / 4).round());
-  return {'kcal': kcal, 'protein': protein, 'fat': fat, 'carbs': carbs, 'tdee': tdee};
+  final fat = max(30, ((kcal * 0.275) / 9).round());
+  final carbs = max(0, ((kcal - protein * 4 - fat * 9) / 4).round());
+  return {
+    'kcal': kcal,
+    'protein': protein,
+    'fat': fat,
+    'carbs': carbs,
+    'tdee': tdee
+  };
 }
 
-Map<String, Map<String, int>>? _computeDualMacros(String sex, double? age,
-    double? heightCm, double? weightKg, double? bodyFatPct,
-    String activity, String aggressiveness) {
-  final base = _computeSingleMacros(
-      sex, age, heightCm, weightKg, bodyFatPct, activity, 'maintenance', aggressiveness);
+Map<String, Map<String, int>>? _computeDualMacros(
+    String sex,
+    double? age,
+    double? heightCm,
+    double? weightKg,
+    double? bodyFatPct,
+    String activity,
+    String aggressiveness) {
+  final base = _computeSingleMacros(sex, age, heightCm, weightKg, bodyFatPct,
+      activity, 'maintenance', aggressiveness);
   if (base == null) return null;
 
   const carbShift = 55;
-  const fatShift  = 6;
+  const fatShift = 6;
   return {
     'train': {
-      'kcal':    (base['kcal']! + carbShift * 4 - fatShift * 9).round(),
+      'kcal': (base['kcal']! + carbShift * 4 - fatShift * 9).round(),
       'protein': base['protein']!,
-      'carbs':   base['carbs']! + carbShift,
-      'fat':     max(20, base['fat']! - fatShift),
+      'carbs': base['carbs']! + carbShift,
+      'fat': max(20, base['fat']! - fatShift),
     },
     'rest': {
-      'kcal':    (base['kcal']! - carbShift * 4 + fatShift * 9).round(),
+      'kcal': (base['kcal']! - carbShift * 4 + fatShift * 9).round(),
       'protein': base['protein']!,
-      'carbs':   max(0, base['carbs']! - carbShift),
-      'fat':     base['fat']! + fatShift,
+      'carbs': max(0, base['carbs']! - carbShift),
+      'fat': base['fat']! + fatShift,
     },
   };
 }
 
 // Unit helpers
 double _ftInToCm(double ft, double inch) => (ft * 12 + inch) * 2.54;
-double _lbToKg(double lb)  => lb / 2.20462;
+double _lbToKg(double lb) => lb / 2.20462;
 
 // Lottie asset per step index (null = no animation for that step)
 const _kLottie = <String?>[
   'assets/lottie/Businessman flies up with rocket.json', // 0: welcome
-  'assets/lottie/Login.json',                            // 1: name
-  'assets/lottie/Analytics Character Animation.json',    // 2: about you
-  'assets/lottie/Isometric data analysis.json',          // 3: measurements
-  'assets/lottie/Weightlifting competition.json',        // 4: activity
-  'assets/lottie/setupmode.json',                         // 5: goal
-  'assets/lottie/Food Choice.json',                      // 6: macro targets
+  'assets/lottie/Login.json', // 1: name
+  'assets/lottie/Analytics Character Animation.json', // 2: about you
+  'assets/lottie/Isometric data analysis.json', // 3: measurements
+  'assets/lottie/Weightlifting competition.json', // 4: activity
+  'assets/lottie/setupmode.json', // 5: goal
+  'assets/lottie/Food Choice.json', // 6: macro targets
 ];
 
 // ---------------------------------------------------------------------------
@@ -221,41 +240,50 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   void _computeAndFillMacros() {
     final heightCm = _unit == 'metric'
-        ? double.tryParse(_heightCmCtrl.text)
+        ? parseDecimal(_heightCmCtrl.text)
         : (_heightFtCtrl.text.isNotEmpty || _heightInCtrl.text.isNotEmpty)
-            ? _ftInToCm(double.tryParse(_heightFtCtrl.text) ?? 0,
-                        double.tryParse(_heightInCtrl.text) ?? 0)
+            ? _ftInToCm(parseDecimal(_heightFtCtrl.text) ?? 0,
+                parseDecimal(_heightInCtrl.text) ?? 0)
             : null;
     final weightKg = _unit == 'metric'
-        ? double.tryParse(_weightKgCtrl.text)
-        : (double.tryParse(_weightLbCtrl.text) != null
-            ? _lbToKg(double.parse(_weightLbCtrl.text))
+        ? parseDecimal(_weightKgCtrl.text)
+        : (parseDecimal(_weightLbCtrl.text) != null
+            ? _lbToKg(parseDecimal(_weightLbCtrl.text)!)
             : null);
-    final age      = double.tryParse(_ageCtrl.text);
-    final bf       = double.tryParse(_bodyFatCtrl.text);
-    final sex      = _sex.isEmpty ? 'male' : _sex;
+    final age = parseDecimal(_ageCtrl.text);
+    final bf = parseDecimal(_bodyFatCtrl.text);
+    final sex = _sex.isEmpty ? 'male' : _sex;
 
     if (_goalMode == 'dual') {
-      final dual = _computeDualMacros(sex, age, heightCm, weightKg, bf, _activity, _aggressiveness)
-          ?? {'train': {'kcal': 2200, 'protein': 160, 'carbs': 250, 'fat': 60},
-              'rest':  {'kcal': 1800, 'protein': 160, 'carbs': 140, 'fat': 67}};
-      _tKcalCtrl.text    = '${dual['train']!['kcal']}';
+      final dual = _computeDualMacros(
+              sex, age, heightCm, weightKg, bf, _activity, _aggressiveness) ??
+          {
+            'train': {'kcal': 2200, 'protein': 160, 'carbs': 250, 'fat': 60},
+            'rest': {'kcal': 1800, 'protein': 160, 'carbs': 140, 'fat': 67}
+          };
+      _tKcalCtrl.text = '${dual['train']!['kcal']}';
       _tProteinCtrl.text = '${dual['train']!['protein']}';
-      _tCarbsCtrl.text   = '${dual['train']!['carbs']}';
-      _tFatCtrl.text     = '${dual['train']!['fat']}';
-      _rKcalCtrl.text    = '${dual['rest']!['kcal']}';
+      _tCarbsCtrl.text = '${dual['train']!['carbs']}';
+      _tFatCtrl.text = '${dual['train']!['fat']}';
+      _rKcalCtrl.text = '${dual['rest']!['kcal']}';
       _rProteinCtrl.text = '${dual['rest']!['protein']}';
-      _rCarbsCtrl.text   = '${dual['rest']!['carbs']}';
-      _rFatCtrl.text     = '${dual['rest']!['fat']}';
+      _rCarbsCtrl.text = '${dual['rest']!['carbs']}';
+      _rFatCtrl.text = '${dual['rest']!['fat']}';
       _tdee = null;
     } else {
       final m = _computeSingleMacros(sex, age, heightCm, weightKg, bf,
-              _activity, _goalMode, _aggressiveness)
-          ?? <String, int?>{'kcal': 2000, 'protein': 150, 'carbs': 200, 'fat': 65, 'tdee': null};
-      _kcalCtrl.text    = '${m['kcal']}';
+              _activity, _goalMode, _aggressiveness) ??
+          <String, int?>{
+            'kcal': 2000,
+            'protein': 150,
+            'carbs': 200,
+            'fat': 65,
+            'tdee': null
+          };
+      _kcalCtrl.text = '${m['kcal']}';
       _proteinCtrl.text = '${m['protein']}';
-      _carbsCtrl.text   = '${m['carbs']}';
-      _fatCtrl.text     = '${m['fat']}';
+      _carbsCtrl.text = '${m['carbs']}';
+      _fatCtrl.text = '${m['fat']}';
       _tdee = m['tdee'];
     }
   }
@@ -274,17 +302,20 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           .limit(1);
       if ((existing as List).isNotEmpty) return;
 
-      final payload = kDefaultFoods.map((f) => {
-        'user_id':  userId,
-        'name':     f['name'],
-        'unit':     f['unit'],
-        'category': f['category'],
-        'kcal':     f['kcal'],
-        'fat':      f['fat'],
-        'carbs':    f['carbs'],
-        'protein':  f['protein'],
-        if (f.containsKey('serving_size')) 'serving_size': f['serving_size'],
-      }).toList();
+      final payload = kDefaultFoods
+          .map((f) => {
+                'user_id': userId,
+                'name': f['name'],
+                'unit': f['unit'],
+                'category': f['category'],
+                'kcal': f['kcal'],
+                'fat': f['fat'],
+                'carbs': f['carbs'],
+                'protein': f['protein'],
+                if (f.containsKey('serving_size'))
+                  'serving_size': f['serving_size'],
+              })
+          .toList();
 
       final inserted = await Supabase.instance.client
           .from('foods')
@@ -296,8 +327,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       final ids = (inserted as List).map((r) => r['id'] as String).toList();
       if (ids.isNotEmpty) {
         await ref.read(settingsProvider.notifier).update(
-          ref.read(settingsProvider).copyWith(defaultFoodIds: ids),
-        );
+              ref.read(settingsProvider).copyWith(defaultFoodIds: ids),
+            );
       }
     } catch (_) {
       // Non-fatal — the user can still add foods manually.
@@ -311,12 +342,12 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await showDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Preview complete'),
-          content: const Text('These answers are only used in this preview.'),
+          title: Text(context.l10n.previewComplete),
+          content: Text(context.l10n.previewAnswersNotice),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context),
-              child: const Text('Done'),
+              child: Text(context.l10n.done),
             ),
           ],
         ),
@@ -339,19 +370,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
       // 2. Build goals + body stats and save via settings provider
       final heightCm = _unit == 'metric'
-          ? double.tryParse(_heightCmCtrl.text) ?? 0
-          : _ftInToCm(double.tryParse(_heightFtCtrl.text) ?? 0,
-              double.tryParse(_heightInCtrl.text) ?? 0);
+          ? parseDecimal(_heightCmCtrl.text) ?? 0
+          : _ftInToCm(parseDecimal(_heightFtCtrl.text) ?? 0,
+              parseDecimal(_heightInCtrl.text) ?? 0);
       final weightKg = _unit == 'metric'
-          ? double.tryParse(_weightKgCtrl.text) ?? 0
-          : _lbToKg(double.tryParse(_weightLbCtrl.text) ?? 0);
+          ? parseDecimal(_weightKgCtrl.text) ?? 0
+          : _lbToKg(parseDecimal(_weightLbCtrl.text) ?? 0);
       final bodyStats = BodyStats(
         age: _ageCtrl.text.isNotEmpty ? int.tryParse(_ageCtrl.text) : null,
         sex: _sex.isNotEmpty ? _sex : 'other',
         heightCm: heightCm > 0 ? heightCm : null,
         weightKg: weightKg > 0 ? weightKg : null,
         bodyFatPct: _bodyFatCtrl.text.isNotEmpty
-            ? double.tryParse(_bodyFatCtrl.text)
+            ? parseDecimal(_bodyFatCtrl.text)
             : null,
         activity: _activity,
       );
@@ -369,26 +400,26 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         updated = ref.read(settingsProvider).copyWith(
               setupMode: 'dual',
               dualTrainGoals: MacroGoals(
-                kcal: double.tryParse(_tKcalCtrl.text) ?? 2200,
-                protein: double.tryParse(_tProteinCtrl.text) ?? 160,
-                carbs: double.tryParse(_tCarbsCtrl.text) ?? 250,
-                fat: double.tryParse(_tFatCtrl.text) ?? 60,
+                kcal: parseDecimal(_tKcalCtrl.text) ?? 2200,
+                protein: parseDecimal(_tProteinCtrl.text) ?? 160,
+                carbs: parseDecimal(_tCarbsCtrl.text) ?? 250,
+                fat: parseDecimal(_tFatCtrl.text) ?? 60,
               ),
               dualRestGoals: MacroGoals(
-                kcal: double.tryParse(_rKcalCtrl.text) ?? 1800,
-                protein: double.tryParse(_rProteinCtrl.text) ?? 160,
-                carbs: double.tryParse(_rCarbsCtrl.text) ?? 140,
-                fat: double.tryParse(_rFatCtrl.text) ?? 67,
+                kcal: parseDecimal(_rKcalCtrl.text) ?? 1800,
+                protein: parseDecimal(_rProteinCtrl.text) ?? 160,
+                carbs: parseDecimal(_rCarbsCtrl.text) ?? 140,
+                fat: parseDecimal(_rFatCtrl.text) ?? 67,
               ),
               bodyStats: bodyStats,
               weightHistory: weightHistory.isNotEmpty ? weightHistory : null,
             );
       } else {
         final goals = MacroGoals(
-          kcal: double.tryParse(_kcalCtrl.text) ?? 2000,
-          protein: double.tryParse(_proteinCtrl.text) ?? 150,
-          carbs: double.tryParse(_carbsCtrl.text) ?? 200,
-          fat: double.tryParse(_fatCtrl.text) ?? 65,
+          kcal: parseDecimal(_kcalCtrl.text) ?? 2000,
+          protein: parseDecimal(_proteinCtrl.text) ?? 150,
+          carbs: parseDecimal(_carbsCtrl.text) ?? 200,
+          fat: parseDecimal(_fatCtrl.text) ?? 65,
         );
         updated = ref.read(settingsProvider).copyWith(
               setupMode: _goalMode,
@@ -412,10 +443,10 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         ref.invalidate(foodsProvider);
         context.go('/log');
       }
-    } catch (e) {
+    } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not save: $e')),
+          SnackBar(content: Text(context.l10n.genericSaveError)),
         );
       }
     } finally {
@@ -440,21 +471,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final welcome = _step == 0;
     final step = welcome ? null : _buildStep(context, atTable: true);
     final title = switch (_step) {
-      0 => 'Make it yours.',
-      1 => 'What should we call you?',
-      2 => 'A little about you.',
-      3 => 'Your measurements.',
-      4 => 'How do you move?',
-      5 => 'What’s your goal?',
-      _ => 'Your starting targets.',
+      0 => context.l10n.makeItYours,
+      1 => context.l10n.whatShouldWeCallYou,
+      2 => context.l10n.aLittleAboutYou,
+      3 => context.l10n.yourMeasurements,
+      4 => context.l10n.howDoYouMove,
+      5 => context.l10n.whatSYourGoal,
+      _ => context.l10n.yourStartingTargets,
     };
     final subtitle = switch (_step) {
-      0 => 'Build your food library, log what you eat and set targets that fit your life.',
-      1 => 'Pick a name for your journal.',
-      2 => 'Age and biological sex help us estimate your starting targets. You can skip this.',
-      3 => 'Use the units you know. You can update these details later.',
-      4 => 'Think of an ordinary week.',
-      5 => 'Choose how you want to set your daily targets.',
+      0 => context.l10n.buildYourFoodLibraryLogWhatYouEatAnd,
+      1 => context.l10n.pickANameForYourJournal,
+      2 => context.l10n.ageAndBiologicalSexHelpUsEstimateYourStarting,
+      3 => context.l10n.useTheUnitsYouKnowYouCanUpdateThese,
+      4 => context.l10n.thinkOfAnOrdinaryWeek,
+      5 => context.l10n.chooseHowYouWantToSetYourDailyTargets,
       _ => step!.subtitle ?? '',
     };
 
@@ -468,7 +499,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 children: [
                   if (!welcome)
                     IconButton(
-                      tooltip: 'Previous step',
+                      tooltip: context.l10n.previousStep,
                       onPressed: _saving ? null : _back,
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
@@ -477,14 +508,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       constraints: const BoxConstraints(maxWidth: 120),
                       child: FittedBox(
                         fit: BoxFit.scaleDown,
-                        child: Text(appName, style: AtTable.display(context, 28)),
+                        child:
+                            Text(appName, style: AtTable.display(context, 28)),
                       ),
                     ),
                     const SizedBox(width: 14),
                   ],
                   Expanded(
                     child: Semantics(
-                      label: 'Setup step ${_step + 1} of $_totalSteps',
+                      label: context.l10n.setupStepValueOfValue(
+                          (_step + 1).toString(), (_totalSteps).toString()),
                       child: Center(
                         child: ConstrainedBox(
                           constraints: BoxConstraints(
@@ -492,13 +525,16 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                           ),
                           child: Row(
                             children: [
-                              for (var index = 0; index < _totalSteps; index++) ...[
+                              for (var index = 0;
+                                  index < _totalSteps;
+                                  index++) ...[
                                 if (index > 0) const SizedBox(width: 4),
                                 Expanded(
                                   child: AnimatedContainer(
-                                    duration: MediaQuery.disableAnimationsOf(context)
-                                        ? Duration.zero
-                                        : const Duration(milliseconds: 180),
+                                    duration:
+                                        MediaQuery.disableAnimationsOf(context)
+                                            ? Duration.zero
+                                            : const Duration(milliseconds: 180),
                                     height: 3,
                                     decoration: BoxDecoration(
                                       color: index <= _step
@@ -531,7 +567,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       if (welcome)
-                        AtTableOnboardingCover(availableHeight: constraints.maxHeight)
+                        AtTableOnboardingCover(
+                            availableHeight: constraints.maxHeight)
                       else
                         AtTableOnboardingArt(step: _step),
                       const SizedBox(height: 12),
@@ -540,14 +577,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         child: Text(title,
                             style: AtTable.display(
                               context,
-                              welcome ? (constraints.maxHeight < 500 ? 42 : 52) : 48,
+                              welcome
+                                  ? (constraints.maxHeight < 500 ? 42 : 52)
+                                  : 48,
                             )),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         subtitle,
                         style: TextStyle(
-                            color: colors.textMuted, height: 1.45, fontSize: 14),
+                            color: colors.textMuted,
+                            height: 1.45,
+                            fontSize: 14),
                       ),
                       if (step != null) ...[
                         const SizedBox(height: 19),
@@ -571,7 +612,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                       Padding(
                         padding: const EdgeInsets.only(right: 12),
                         child: TextButton(
-                            onPressed: step!.onSkip, child: const Text('Skip')),
+                            onPressed: step!.onSkip,
+                            child: Text(context.l10n.skip)),
                       ),
                     Expanded(
                       child: FilledButton(
@@ -582,9 +624,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                             minimumSize: const Size.fromHeight(48)),
                         child: Text(
                           _step == _totalSteps - 1 && !_saving
-                              ? 'Finish setup'
+                              ? context.l10n.finishSetup
                               : step?.nextLabel ??
-                                  (welcome ? 'Get started' : 'Continue'),
+                                  (welcome
+                                      ? context.l10n.getStarted
+                                      : context.l10n.continueLabel),
                         ),
                       ),
                     ),
@@ -671,7 +715,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   children: [
                     _AnimatedWords(
                       key: const ValueKey('welcome_title'),
-                      text: 'Your nutrition, your way.',
+                      text: context.l10n.yourNutritionYourWay,
                       style: const TextStyle(
                           fontSize: 30,
                           fontWeight: FontWeight.w800,
@@ -681,8 +725,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     _AnimatedWords(
                       key: const ValueKey('welcome_body'),
                       delayMs: 350,
-                      text:
-                          '$appName puts you in full control. Build a food library from your own grocery supplies, scan barcodes, create recipes from scratch, and set goals that actually fit your lifestyle — not a generic template.',
+                      text: context.l10n.valuePutsYouInFullControlBuildAFood(
+                          (appName).toString()),
                       style: TextStyle(
                           fontSize: 15, height: 1.55, color: cs.textMuted),
                     ),
@@ -696,7 +740,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14)),
                       ),
-                      child: const Text('Get started',
+                      child: Text(context.l10n.getStarted,
                           style: TextStyle(
                               fontSize: 17, fontWeight: FontWeight.w700)),
                     ),
@@ -724,9 +768,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   _StepWrapper _buildName(bool atTable) {
     return _StepWrapper(
-      title: 'First things first — what\'s your name?',
-      subtitle:
-          'This is how you\'ll appear in the app. You can always change it later.',
+      title: context.l10n.firstThingsFirstWhatSYourName,
+      subtitle: context.l10n.thisIsHowYouLlAppearInTheApp,
       nextDisabled: _nameCtrl.text.trim().isEmpty,
       onNext: _next,
       child: TextField(
@@ -734,8 +777,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         autofocus: !atTable,
         textCapitalization: TextCapitalization.words,
         decoration: InputDecoration(
-          labelText: atTable ? 'Your name' : 'Display name',
-          hintText: atTable ? 'e.g. Camille' : 'e.g. David',
+          labelText: atTable ? context.l10n.yourName : context.l10n.displayName,
+          hintText: atTable ? context.l10n.eGCamille : context.l10n.eGDavid,
         ),
         onChanged: (_) => setState(() {}),
         onSubmitted: (_) {
@@ -749,9 +792,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   _StepWrapper _buildAgeSex(bool atTable) {
     return _StepWrapper(
-      title: 'Tell us a bit about yourself.',
-      subtitle:
-          'Your age and biological sex help us calculate the right starting point for your macros.',
+      title: context.l10n.tellUsABitAboutYourself,
+      subtitle: context.l10n.yourAgeAndBiologicalSexHelpUsCalculateThe,
       onNext: _next,
       onSkip: _skip,
       child: Column(
@@ -760,18 +802,19 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           TextField(
             controller: _ageCtrl,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Age', hintText: '30'),
+            decoration:
+                InputDecoration(labelText: context.l10n.age, hintText: '30'),
           ),
           const SizedBox(height: 20),
-          const Text('Biological sex',
+          Text(context.l10n.biologicalSex,
               style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500)),
           const SizedBox(height: 8),
           Row(
             children: [
               for (final opt in [
-                ('male', 'Male'),
-                ('female', 'Female'),
-                ('other', 'Other')
+                ('male', context.l10n.male),
+                ('female', context.l10n.female),
+                ('other', context.l10n.other)
               ]) ...[
                 Expanded(
                   child: _ChoiceChip(
@@ -794,9 +837,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
 
   _StepWrapper _buildMeasurements() {
     return _StepWrapper(
-      title: 'Now let\'s get the numbers right.',
-      subtitle:
-          'Height and weight help us estimate how much fuel your body actually needs each day.',
+      title: context.l10n.nowLetSGetTheNumbersRight,
+      subtitle: context.l10n.heightAndWeightHelpUsEstimateHowMuchFuel,
       onNext: _next,
       onSkip: _skip,
       child: Column(
@@ -823,15 +865,15 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: TextField(
                       controller: _heightCmCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                          labelText: 'Height (cm)', hintText: '175'))),
+                      decoration: InputDecoration(
+                          labelText: context.l10n.heightCm, hintText: '175'))),
               const SizedBox(width: 12),
               Expanded(
                   child: TextField(
                       controller: _weightKgCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                          labelText: 'Weight (kg)', hintText: '75'))),
+                      decoration: InputDecoration(
+                          labelText: context.l10n.weightKg, hintText: '75'))),
             ]),
           ] else ...[
             Row(children: [
@@ -839,32 +881,35 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: TextField(
                       controller: _heightFtCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                          labelText: 'Height (ft)', hintText: '5'))),
+                      decoration: InputDecoration(
+                          labelText: context.l10n.heightFt, hintText: '5'))),
               const SizedBox(width: 8),
               Expanded(
                   child: TextField(
                       controller: _heightInCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                          labelText: 'in', hintText: '9'))),
+                      decoration: InputDecoration(
+                          labelText: context.l10n.localeName.startsWith('fr')
+                              ? 'po'
+                              : 'in',
+                          hintText: '9'))),
               const SizedBox(width: 12),
               Expanded(
                   child: TextField(
                       controller: _weightLbCtrl,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(
-                          labelText: 'Weight (lb)', hintText: '165'))),
+                      decoration: InputDecoration(
+                          labelText: context.l10n.weightLb, hintText: '165'))),
             ]),
           ],
           const SizedBox(height: 12),
           TextField(
             controller: _bodyFatCtrl,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Body fat % (optional)',
-              hintText: 'e.g. 18',
-              helperText: 'Enables more accurate Katch-McArdle formula',
+            decoration: InputDecoration(
+              labelText: context.l10n.bodyFatOptional,
+              hintText: '18',
+              helperText: context.l10n.enablesMoreAccurateKatchMcardleFormula,
             ),
           ),
         ],
@@ -875,19 +920,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   void _switchUnit(String newUnit) {
     if (newUnit == _unit) return;
     if (newUnit == 'imperial') {
-      final cm = double.tryParse(_heightCmCtrl.text);
+      final cm = parseDecimal(_heightCmCtrl.text);
       if (cm != null) {
         final totalIn = cm / 2.54;
         _heightFtCtrl.text = totalIn ~/ 12 == 0 ? '' : '${totalIn ~/ 12}';
         _heightInCtrl.text = '${(totalIn % 12).round()}';
       }
-      final kg = double.tryParse(_weightKgCtrl.text);
+      final kg = parseDecimal(_weightKgCtrl.text);
       if (kg != null) _weightLbCtrl.text = '${(kg * 2.20462).round()}';
     } else {
-      final ft = double.tryParse(_heightFtCtrl.text) ?? 0;
-      final inch = double.tryParse(_heightInCtrl.text) ?? 0;
-      if (ft > 0 || inch > 0) _heightCmCtrl.text = '${_ftInToCm(ft, inch).round()}';
-      final lb = double.tryParse(_weightLbCtrl.text);
+      final ft = parseDecimal(_heightFtCtrl.text) ?? 0;
+      final inch = parseDecimal(_heightInCtrl.text) ?? 0;
+      if (ft > 0 || inch > 0) {
+        _heightCmCtrl.text = '${_ftInToCm(ft, inch).round()}';
+      }
+      final lb = parseDecimal(_weightLbCtrl.text);
       if (lb != null) _weightKgCtrl.text = '${(_lbToKg(lb) * 10).round() / 10}';
     }
     setState(() => _unit = newUnit);
@@ -896,17 +943,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // ── Step 3: Activity ────────────────────────────────────────────────────────
 
   _StepWrapper _buildActivity(bool atTable) {
-    const options = [
-      ('sedentary', 'Sedentary', 'Little or no exercise'),
-      ('light', 'Lightly active', '1–3 days/week'),
-      ('moderate', 'Moderately active', '3–5 days/week'),
-      ('active', 'Very active', '6–7 days/week'),
-      ('athlete', 'Athlete', '2× per day or physical job'),
+    final options = [
+      ('sedentary', context.l10n.sedentary, context.l10n.littleOrNoExercise),
+      ('light', context.l10n.lightlyActive, context.l10n.message13DaysWeek),
+      (
+        'moderate',
+        context.l10n.moderatelyActive,
+        context.l10n.message35DaysWeek
+      ),
+      ('active', context.l10n.veryActive, context.l10n.message67DaysWeek),
+      (
+        'athlete',
+        context.l10n.athlete,
+        context.l10n.message2PerDayOrPhysicalJob
+      ),
     ];
     return _StepWrapper(
-      title: 'How does a typical week look for you?',
-      subtitle:
-          'Be honest — there are no wrong answers. This shapes your daily calorie target.',
+      title: context.l10n.howDoesATypicalWeekLookForYou,
+      subtitle: context.l10n.beHonestThereAreNoWrongAnswersThisShapes,
       onNext: _next,
       onSkip: _skip,
       child: Column(
@@ -929,40 +983,39 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   // ── Step 4: Goal ────────────────────────────────────────────────────────────
 
   _StepWrapper _buildGoal(BuildContext context, bool atTable) {
-    const goals = [
+    final goals = [
       (
         'maintenance',
         '⚖️',
         Icons.balance_rounded,
-        'Maintain weight',
-        'Keep your current weight stable'
+        context.l10n.maintainWeight,
+        context.l10n.keepYourCurrentWeightStable
       ),
       (
         'cutting',
         '🔥',
         Icons.eco_outlined,
-        'Lose weight',
-        'Caloric deficit to shed fat'
+        context.l10n.loseWeight,
+        context.l10n.caloricDeficitToShedFat
       ),
       (
         'bulking',
         '💪',
         Icons.local_fire_department_outlined,
-        'Gain muscle',
-        'Caloric surplus for muscle growth'
+        context.l10n.gainMuscle,
+        context.l10n.caloricSurplusForMuscleGrowth
       ),
       (
         'dual',
         '📆',
         Icons.fitness_center_rounded,
-        'Train / Rest days',
-        'Different goals for training vs rest'
+        context.l10n.trainRestDays2,
+        context.l10n.differentGoalsForTrainingVsRest
       ),
     ];
     return _StepWrapper(
-      title: 'What are you working towards?',
-      subtitle:
-          'We\'ll use your answer to dial in your calorie and macro targets.',
+      title: context.l10n.whatAreYouWorkingTowards,
+      subtitle: context.l10n.weLlUseYourAnswerToDialInYour,
       onNext: _next,
       onSkip: _skip,
       child: Column(
@@ -984,7 +1037,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               )),
           if (_goalMode == 'cutting' || _goalMode == 'bulking') ...[
             const SizedBox(height: 8),
-            const Text('How aggressive?',
+            Text(context.l10n.howAggressive,
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
             const SizedBox(height: 8),
             Row(children: [
@@ -992,7 +1045,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: _ChoiceChip(
                 atTable: atTable,
                 label: _goalMode == 'cutting' ? '−350 kcal' : '+250 kcal',
-                sublabel: 'Moderate',
+                sublabel: context.l10n.moderate,
                 selected: _aggressiveness == 'moderate',
                 onTap: () => setState(() => _aggressiveness = 'moderate'),
               )),
@@ -1001,7 +1054,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: _ChoiceChip(
                 atTable: atTable,
                 label: _goalMode == 'cutting' ? '−600 kcal' : '+450 kcal',
-                sublabel: 'Aggressive',
+                sublabel: context.l10n.aggressive,
                 selected: _aggressiveness == 'aggressive',
                 onTap: () => setState(() => _aggressiveness = 'aggressive'),
               )),
@@ -1017,31 +1070,77 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   _StepWrapper _buildMacroReview(BuildContext context, bool atTable) {
     final colors = AppColorScheme.of(context);
     final tdeeText = _tdee != null
-        ? 'Your estimated TDEE is $_tdee kcal/day. Adjust anything — you\'re in full control.'
-        : 'Calculated from everything you just told us. Adjust anything — you\'re in full control.';
+        ? context.l10n
+            .yourEstimatedTdeeIsValueKcalDayAdjustAnything((_tdee).toString())
+        : context.l10n.calculatedFromEverythingYouJustToldUsAdjustAnything;
 
     final dailyTargets = [
-      ('Calories', _kcalCtrl, 'kcal', colors.kcalColor),
-      ('Protein', _proteinCtrl, 'g', atTable ? colors.proteinColor : AppColors.protein),
-      ('Carbs', _carbsCtrl, 'g', atTable ? colors.carbsColor : AppColors.carbs),
-      ('Fat', _fatCtrl, 'g', atTable ? colors.fatColor : AppColors.fat),
+      (context.l10n.calories, _kcalCtrl, 'kcal', colors.kcalColor),
+      (
+        context.l10n.protein,
+        _proteinCtrl,
+        'g',
+        atTable ? colors.proteinColor : AppColors.protein
+      ),
+      (
+        context.l10n.carbs,
+        _carbsCtrl,
+        'g',
+        atTable ? colors.carbsColor : AppColors.carbs
+      ),
+      (
+        context.l10n.fat,
+        _fatCtrl,
+        'g',
+        atTable ? colors.fatColor : AppColors.fat
+      ),
     ];
     final trainingTargets = [
-      ('Calories', _tKcalCtrl, 'kcal', colors.kcalColor),
-      ('Protein', _tProteinCtrl, 'g', atTable ? colors.proteinColor : AppColors.protein),
-      ('Carbs', _tCarbsCtrl, 'g', atTable ? colors.carbsColor : AppColors.carbs),
-      ('Fat', _tFatCtrl, 'g', atTable ? colors.fatColor : AppColors.fat),
+      (context.l10n.calories, _tKcalCtrl, 'kcal', colors.kcalColor),
+      (
+        context.l10n.protein,
+        _tProteinCtrl,
+        'g',
+        atTable ? colors.proteinColor : AppColors.protein
+      ),
+      (
+        context.l10n.carbs,
+        _tCarbsCtrl,
+        'g',
+        atTable ? colors.carbsColor : AppColors.carbs
+      ),
+      (
+        context.l10n.fat,
+        _tFatCtrl,
+        'g',
+        atTable ? colors.fatColor : AppColors.fat
+      ),
     ];
     final restTargets = [
-      ('Calories', _rKcalCtrl, 'kcal', colors.kcalColor),
-      ('Protein', _rProteinCtrl, 'g', atTable ? colors.proteinColor : AppColors.protein),
-      ('Carbs', _rCarbsCtrl, 'g', atTable ? colors.carbsColor : AppColors.carbs),
-      ('Fat', _rFatCtrl, 'g', atTable ? colors.fatColor : AppColors.fat),
+      (context.l10n.calories, _rKcalCtrl, 'kcal', colors.kcalColor),
+      (
+        context.l10n.protein,
+        _rProteinCtrl,
+        'g',
+        atTable ? colors.proteinColor : AppColors.protein
+      ),
+      (
+        context.l10n.carbs,
+        _rCarbsCtrl,
+        'g',
+        atTable ? colors.carbsColor : AppColors.carbs
+      ),
+      (
+        context.l10n.fat,
+        _rFatCtrl,
+        'g',
+        atTable ? colors.fatColor : AppColors.fat
+      ),
     ];
     return _StepWrapper(
-      title: 'Here\'s your starting point.',
+      title: context.l10n.hereSYourStartingPoint,
       subtitle: tdeeText,
-      nextLabel: _saving ? 'Saving…' : 'Get started',
+      nextLabel: _saving ? context.l10n.saving : context.l10n.getStarted,
       nextDisabled: _saving,
       onNext: _handleComplete,
       child: atTable
@@ -1053,8 +1152,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                     spacing: 8,
                     children: [
                       for (final (rest, label) in [
-                        (false, 'Training days'),
-                        (true, 'Rest days'),
+                        (false, context.l10n.trainingDays),
+                        (true, context.l10n.restDays),
                       ])
                         ChoiceChip(
                           label: Text(label),
@@ -1079,11 +1178,11 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
               ? Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _sectionLabel('Training days'),
+                    _sectionLabel(context.l10n.trainingDays),
                     const SizedBox(height: 8),
                     _macroGrid(trainingTargets),
                     const SizedBox(height: 16),
-                    _sectionLabel('Rest days'),
+                    _sectionLabel(context.l10n.restDays),
                     const SizedBox(height: 8),
                     _macroGrid(restTargets),
                   ],
@@ -1258,14 +1357,18 @@ class _ProgressBar extends StatelessWidget {
     return Row(
       children: List.generate(total, (i) {
         final Color c;
-        if (i < step)       c = AppColors.protein;
-        else if (i == step) c = AppColors.protein.withValues(alpha: 0.5);
-        else                c = AppColorScheme.of(context).border;
+        if (i < step) {
+          c = AppColors.protein;
+        } else if (i == step)
+          c = AppColors.protein.withValues(alpha: 0.5);
+        else
+          c = AppColorScheme.of(context).border;
         return Expanded(
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 2),
             height: 4,
-            decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(2)),
+            decoration:
+                BoxDecoration(color: c, borderRadius: BorderRadius.circular(2)),
           ),
         );
       }),
@@ -1299,7 +1402,8 @@ class _StepWrapper extends StatelessWidget {
         _AnimatedWords(
           key: ValueKey('t_$title'),
           text: title,
-          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, height: 1.25),
+          style: const TextStyle(
+              fontSize: 22, fontWeight: FontWeight.w800, height: 1.25),
         ),
         if (subtitle != null) ...[
           const SizedBox(height: 6),
@@ -1307,7 +1411,10 @@ class _StepWrapper extends StatelessWidget {
             key: ValueKey('s_$subtitle'),
             delayMs: 250,
             text: subtitle!,
-            style: TextStyle(fontSize: 14, color: AppColorScheme.of(context).textMuted, height: 1.4),
+            style: TextStyle(
+                fontSize: 14,
+                color: AppColorScheme.of(context).textMuted,
+                height: 1.4),
           ),
         ],
         const SizedBox(height: 24),
@@ -1321,19 +1428,21 @@ class _StepWrapper extends StatelessWidget {
                 backgroundColor: AppColors.protein,
                 foregroundColor: Colors.black87,
                 padding: const EdgeInsets.symmetric(vertical: 14),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
-              child: Text(nextLabel ?? 'Continue',
-                  style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+              child: Text(nextLabel ?? context.l10n.continueLabel,
+                  style: const TextStyle(
+                      fontSize: 16, fontWeight: FontWeight.w700)),
             ),
           ),
           if (onSkip != null) ...[
             const SizedBox(width: 12),
             TextButton(
               onPressed: onSkip,
-              child: Text('Skip',
-                  style: TextStyle(
-                      color: AppColorScheme.of(context).textMuted)),
+              child: Text(context.l10n.skip,
+                  style:
+                      TextStyle(color: AppColorScheme.of(context).textMuted)),
             ),
           ],
         ]),
@@ -1568,8 +1677,10 @@ class _MacroBox extends StatelessWidget {
         children: [
           Text(label.toUpperCase(),
               style: TextStyle(
-                  fontSize: 9, fontWeight: FontWeight.w700,
-                  letterSpacing: 0.8, color: color)),
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.8,
+                  color: color)),
           TextField(
             controller: ctrl,
             keyboardType: TextInputType.number,
@@ -1579,7 +1690,8 @@ class _MacroBox extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               border: InputBorder.none,
               suffixText: unit,
-              suffixStyle: TextStyle(fontSize: 11, color: color.withValues(alpha: 0.7)),
+              suffixStyle:
+                  TextStyle(fontSize: 11, color: color.withValues(alpha: 0.7)),
             ),
           ),
         ],

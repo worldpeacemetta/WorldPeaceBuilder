@@ -3,6 +3,7 @@ import 'dart:math' show pi;
 import 'package:flutter/material.dart';
 
 import '../models/badge.dart';
+import '../l10n/localization.dart';
 
 // ---------------------------------------------------------------------------
 // BadgeWidget — renders a single badge matching the web app design.
@@ -26,7 +27,7 @@ class BadgeWidget extends StatelessWidget {
       width: size,
       height: size,
       child: CustomPaint(
-        painter: _BadgePainter(def: def, locked: locked),
+        painter: _BadgePainter(def: def, locked: locked, perfectLabel: context.l10n.triplePerfectBadge),
       ),
     );
   }
@@ -36,10 +37,12 @@ class BadgeWidget extends StatelessWidget {
 // _BadgePainter — draws shape + icon + lock overlay in one pass.
 // ---------------------------------------------------------------------------
 class _BadgePainter extends CustomPainter {
-  const _BadgePainter({required this.def, required this.locked});
+  const _BadgePainter({required this.def, required this.locked, required this.perfectLabel});
 
   final BadgeDef def;
   final bool locked;
+
+  final String perfectLabel;
 
   static const _lockedA = Color(0xFF5A5A6A);
   static const _lockedB = Color(0xFF6E6E7E);
@@ -595,7 +598,7 @@ class _BadgePainter extends CustomPainter {
     canvas.drawCircle(const Offset(42,26), 2,   _f(const Color(0xFFFFF176), op*0.6));
     canvas.drawCircle(const Offset(60,14), 2.5, _f(const Color(0xFFFFF176), op*0.7));
     canvas.drawCircle(const Offset(80,24), 1.5, _f(const Color(0xFFFFF176), op*0.5));
-    _txt(canvas, '×3 PERFECT', 60, 78, 9, _W, op);
+    _txt(canvas, perfectLabel, 60, 78, 9, _W, op);
   }
 
   void _perfectWeek(Canvas canvas, double op) {
@@ -785,5 +788,5 @@ class _BadgePainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BadgePainter old) =>
-      old.def != def || old.locked != locked;
+      old.def != def || old.locked != locked || old.perfectLabel != perfectLabel;
 }

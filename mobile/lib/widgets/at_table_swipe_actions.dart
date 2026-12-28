@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
@@ -24,7 +25,7 @@ class AtTableSwipeActions extends StatelessWidget {
           children: [
             Expanded(
               child: _SwipeAction(
-                label: 'Edit',
+                label: context.l10n.edit,
                 icon: Icons.edit_outlined,
                 background: cs.bg,
                 foreground: cs.textPrimary,
@@ -35,7 +36,7 @@ class AtTableSwipeActions extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: _SwipeAction(
-                label: 'Delete',
+                label: context.l10n.delete,
                 icon: Icons.delete_outline,
                 background: Color.alphaBlend(
                   cs.kcalColor.withValues(alpha: 0.12),

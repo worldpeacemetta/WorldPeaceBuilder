@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 
 import '../models/food.dart';
@@ -18,10 +19,14 @@ class MacroSummaryBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
       child: Row(
         children: [
-          _MacroKpi('Calories', totals.kcal, goals.kcal, 'kcal', cs.kcalColor),
-          _MacroKpi('Protein',  totals.protein, goals.protein, 'g', AppColors.protein),
-          _MacroKpi('Carbs',    totals.carbs,   goals.carbs,   'g', AppColors.carbs),
-          _MacroKpi('Fat',      totals.fat,     goals.fat,     'g', AppColors.fat),
+          _MacroKpi(context.l10n.calories, totals.kcal, goals.kcal, 'kcal',
+              cs.kcalColor),
+          _MacroKpi(context.l10n.protein, totals.protein, goals.protein, 'g',
+              AppColors.protein),
+          _MacroKpi(context.l10n.carbs, totals.carbs, goals.carbs, 'g',
+              AppColors.carbs),
+          _MacroKpi(
+              context.l10n.fat, totals.fat, goals.fat, 'g', AppColors.fat),
         ],
       ),
     );
@@ -55,16 +60,19 @@ class _MacroKpi extends StatelessWidget {
           ),
           Text(
             over
-                ? '${remaining.abs().round()} over'
-                : '${remaining.round()} left',
+                ? context.l10n.valueOver((remaining.abs().round()).toString())
+                : context.l10n.valueLeft((remaining.round()).toString()),
             style: TextStyle(
               fontSize: 10,
-              color: over ? AppColors.danger : AppColorScheme.of(context).textMuted,
+              color: over
+                  ? AppColors.danger
+                  : AppColorScheme.of(context).textMuted,
             ),
           ),
           Text(
             label,
-            style: TextStyle(fontSize: 9, color: AppColorScheme.of(context).textMuted),
+            style: TextStyle(
+                fontSize: 9, color: AppColorScheme.of(context).textMuted),
           ),
         ],
       ),

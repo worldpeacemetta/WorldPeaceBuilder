@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'core/app_brand.dart';
+import 'l10n/localization.dart';
 import 'router.dart';
 import 'theme.dart';
 import 'updates/update_ui.dart';
@@ -15,8 +16,7 @@ import 'widgets/badge_unlock_dialog.dart';
 
 // Supabase credentials — anon key is safe to embed in client code.
 const _supabaseUrl = 'https://cyngucsrcouldnsrtvml.supabase.co';
-const _supabaseAnonKey =
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
+const _supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
     '.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN5bmd1Y3NyY291bGRuc3J0dm1sIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM1NjA3NTAsImV4cCI6MjA3OTEzNjc1MH0'
     '.xOTe7_R48fWxh68Q13DLK2hABmQwEaFNARtieiwXR4U';
 
@@ -51,7 +51,8 @@ class _MacroTrackerAppState extends ConsumerState<MacroTrackerApp>
       if (ctx != null && ctx.mounted) {
         checkForUpdates(
           ctx,
-          isFrench: () => mounted && ref.read(settingsProvider).language == 'fr',
+          isFrench: () =>
+              mounted && ref.read(settingsProvider).language == 'fr',
         );
       }
     });
@@ -78,7 +79,9 @@ class _MacroTrackerAppState extends ConsumerState<MacroTrackerApp>
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final themeMode = ref.watch(themeModeProvider);
-    final userId = supportsBiometricLock ? ref.watch(currentUserProvider)?.id : null;
+    final language = ref.watch(settingsProvider.select((s) => s.language));
+    final userId =
+        supportsBiometricLock ? ref.watch(currentUserProvider)?.id : null;
 
     // Show badge unlock popup whenever a new badge enters the queue.
     ref.listen<dynamic>(badgeUnlockQueueProvider, (prev, next) {
@@ -99,6 +102,9 @@ class _MacroTrackerAppState extends ConsumerState<MacroTrackerApp>
 
     return MaterialApp.router(
       title: appName,
+      locale: Locale(language == 'fr' ? 'fr' : 'en'),
+      supportedLocales: AppLocalizations.supportedLocales,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

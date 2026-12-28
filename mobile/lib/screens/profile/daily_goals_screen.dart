@@ -1,3 +1,4 @@
+import '../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -27,11 +28,11 @@ class DailyGoalsScreen extends ConsumerWidget {
               )
             : settings;
         return ProfileSettingsPage(
-          title: 'Daily Goals',
+          title: context.l10n.dailyGoals,
           atTable: atTable,
           children: [
             // ── Setup mode ────────────────────────────────────────────────────
-            ProfileSectionLabel('Goal Mode', atTable: atTable),
+            ProfileSectionLabel(context.l10n.goalMode, atTable: atTable),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(16),
@@ -44,11 +45,13 @@ class DailyGoalsScreen extends ConsumerWidget {
                       DropdownButtonFormField<String>(
                         value: settings.setupMode,
                         decoration:
-                            const InputDecoration(labelText: 'Setup Mode'),
+                            InputDecoration(labelText: context.l10n.setupMode),
                         items: setupModes
                             .map((m) => DropdownMenuItem(
                                   value: m,
-                                  child: Text(setupModeLabels[m] ?? m),
+                                  child: Text(
+                                      localizedSetupModeLabels(context)[m] ??
+                                          m),
                                 ))
                             .toList(),
                         onChanged: (v) => ref
@@ -58,10 +61,12 @@ class DailyGoalsScreen extends ConsumerWidget {
                     if (goalsSettings.setupMode == 'dual') ...[
                       const SizedBox(height: 14),
                       SegmentedButton<String>(
-                        segments: const [
+                        segments: [
                           ButtonSegment(
-                              value: 'train', label: Text('Train Day')),
-                          ButtonSegment(value: 'rest', label: Text('Rest Day')),
+                              value: 'train',
+                              label: Text(context.l10n.trainDay)),
+                          ButtonSegment(
+                              value: 'rest', label: Text(context.l10n.restDay)),
                         ],
                         selected: {goalsSettings.dualProfile},
                         onSelectionChanged: (selection) async {
@@ -90,8 +95,15 @@ class DailyGoalsScreen extends ConsumerWidget {
             // ── Goals editor ──────────────────────────────────────────────────
             ProfileSectionLabel(
               goalsSettings.setupMode == 'dual'
-                  ? 'Targets — ${goalsSettings.dualProfile == 'train' ? 'Train Day' : 'Rest Day'}'
-                  : 'Targets — ${setupModeLabels[goalsSettings.setupMode] ?? goalsSettings.setupMode}',
+                  ? context.l10n.targetsValue(
+                      (goalsSettings.dualProfile == 'train'
+                              ? context.l10n.trainDay
+                              : context.l10n.restDay)
+                          .toString())
+                  : context.l10n.targetsValue((localizedSetupModeLabels(
+                              context)[goalsSettings.setupMode] ??
+                          goalsSettings.setupMode)
+                      .toString()),
               atTable: atTable,
             ),
             _GoalsEditor(settings: goalsSettings, atTable: atTable),
@@ -106,7 +118,8 @@ class DailyGoalsScreen extends ConsumerWidget {
   Widget _activeModeTile(
       BuildContext context, WidgetRef ref, AppSettings settings) {
     final colors = AppColorScheme.of(context);
-    final mode = setupModeLabels[settings.setupMode] ?? settings.setupMode;
+    final mode = localizedSetupModeLabels(context)[settings.setupMode] ??
+        settings.setupMode;
     return Material(
       color: colors.bg,
       clipBehavior: Clip.antiAlias,
@@ -117,13 +130,11 @@ class DailyGoalsScreen extends ConsumerWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 12),
         leading: Icon(
-          modeIcon(settings.setupMode == 'dual'
-              ? (settings.dualProfile == 'rest' ? 'Rest Day' : 'Train Day')
-              : mode),
+          modeIcon(settings.modeLabelForDate(todayISO())),
           color: colors.kcalColor,
         ),
         title: Text(mode, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: const Text('Active goal mode'),
+        subtitle: Text(context.l10n.activeGoalMode),
         trailing: const Icon(Icons.keyboard_arrow_down_rounded),
         onTap: () => _showGoalModeSheet(context, ref, settings),
       ),
@@ -161,13 +172,13 @@ class DailyGoalsScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 AtTableSheetTitle(
-                  title: 'Goal mode',
-                  closeLabel: 'Close goal mode',
+                  title: context.l10n.goalMode2,
+                  closeLabel: context.l10n.closeGoalMode,
                   onClose: () => Navigator.pop(context),
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Applies from today until your next scheduled change.',
+                  context.l10n.appliesFromTodayUntilYourNextScheduledChange,
                   style: TextStyle(color: colors.textMuted),
                 ),
                 const SizedBox(height: 15),
@@ -182,9 +193,11 @@ class DailyGoalsScreen extends ConsumerWidget {
                 if (selected == 'dual') ...[
                   const SizedBox(height: 12),
                   SegmentedButton<String>(
-                    segments: const [
-                      ButtonSegment(value: 'train', label: Text('Train Day')),
-                      ButtonSegment(value: 'rest', label: Text('Rest Day')),
+                    segments: [
+                      ButtonSegment(
+                          value: 'train', label: Text(context.l10n.trainDay)),
+                      ButtonSegment(
+                          value: 'rest', label: Text(context.l10n.restDay)),
                     ],
                     selected: {profile},
                     onSelectionChanged: saving
@@ -203,8 +216,8 @@ class DailyGoalsScreen extends ConsumerWidget {
                   ),
                 const SizedBox(height: 12),
                 AtTableCommitButton(
-                  label: 'Apply from today',
-                  confirmationLabel: 'Goal mode applied',
+                  label: context.l10n.applyFromToday,
+                  confirmationLabel: context.l10n.goalModeApplied,
                   oliveConfirmation: true,
                   saving: saving,
                   confirmed: confirmed,
@@ -228,8 +241,9 @@ class DailyGoalsScreen extends ConsumerWidget {
                       setState(() {
                         saving = false;
                         error = result == SettingsSaveResult.savedLocally
-                            ? 'Applied on this device. Could not sync. Try again.'
-                            : 'Could not save your goal mode. Try again.';
+                            ? context
+                                .l10n.appliedOnThisDeviceCouldNotSyncTryAgain
+                            : context.l10n.couldNotSaveYourGoalModeTryAgain;
                       });
                       return;
                     }
@@ -309,10 +323,10 @@ class _GoalsEditorState extends ConsumerState<_GoalsEditor> {
   MacroGoals _parse(TextEditingController k, TextEditingController p,
       TextEditingController c, TextEditingController f, MacroGoals fallback) {
     return MacroGoals(
-      kcal: double.tryParse(k.text) ?? fallback.kcal,
-      protein: double.tryParse(p.text) ?? fallback.protein,
-      carbs: double.tryParse(c.text) ?? fallback.carbs,
-      fat: double.tryParse(f.text) ?? fallback.fat,
+      kcal: parseDecimal(k.text) ?? fallback.kcal,
+      protein: parseDecimal(p.text) ?? fallback.protein,
+      carbs: parseDecimal(c.text) ?? fallback.carbs,
+      fat: parseDecimal(f.text) ?? fallback.fat,
     );
   }
 
@@ -400,10 +414,20 @@ class _GoalsEditorState extends ConsumerState<_GoalsEditor> {
                   runSpacing: 12,
                   children: [
                     for (final (label, unit, controller, ink) in [
-                      ('Calories', 'kcal', _kcalCtrl, colors.kcalColor),
-                      ('Protein', 'g', _proteinCtrl, colors.proteinColor),
-                      ('Carbs', 'g', _carbsCtrl, colors.carbsColor),
-                      ('Fat', 'g', _fatCtrl, colors.fatColor),
+                      (
+                        context.l10n.calories,
+                        'kcal',
+                        _kcalCtrl,
+                        colors.kcalColor
+                      ),
+                      (
+                        context.l10n.protein,
+                        'g',
+                        _proteinCtrl,
+                        colors.proteinColor
+                      ),
+                      (context.l10n.carbs, 'g', _carbsCtrl, colors.carbsColor),
+                      (context.l10n.fat, 'g', _fatCtrl, colors.fatColor),
                     ])
                       SizedBox(
                         width: width,
@@ -423,19 +447,21 @@ class _GoalsEditorState extends ConsumerState<_GoalsEditor> {
                 );
               })
             else ...[
-              _goalField('Calories (kcal)', _kcalCtrl, colors.kcalColor),
+              _goalField(
+                  context.l10n.caloriesKcal, _kcalCtrl, colors.kcalColor),
               const SizedBox(height: 12),
-              _goalField('Protein (g)', _proteinCtrl, colors.proteinColor),
+              _goalField(
+                  context.l10n.proteinG, _proteinCtrl, colors.proteinColor),
               const SizedBox(height: 12),
-              _goalField('Carbs (g)', _carbsCtrl, colors.carbsColor),
+              _goalField(context.l10n.carbsG, _carbsCtrl, colors.carbsColor),
               const SizedBox(height: 12),
-              _goalField('Fat (g)', _fatCtrl, colors.fatColor),
+              _goalField(context.l10n.fatG, _fatCtrl, colors.fatColor),
             ],
             const SizedBox(height: 20),
             ProfileSaveButton(
               atTable: widget.atTable,
-              label: 'Save Goals',
-              confirmationLabel: 'Goals saved',
+              label: context.l10n.saveGoals,
+              confirmationLabel: context.l10n.goalsSaved,
               onSave: _save,
             ),
           ],

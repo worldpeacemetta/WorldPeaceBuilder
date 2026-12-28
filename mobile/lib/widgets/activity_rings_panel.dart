@@ -1,3 +1,4 @@
+import '../l10n/localization.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -76,13 +77,14 @@ class _ActivityRingsPanelState extends ConsumerState<ActivityRingsPanel>
 
     final cs = AppColorScheme.of(context);
     final items = [
-      _RingItem('Calories', widget.totals.kcal, widget.goals.kcal, cs.kcalColor,
-          'kcal'),
-      _RingItem('Protein', widget.totals.protein, widget.goals.protein,
-          cs.proteinColor, 'g'),
-      _RingItem(
-          'Carbs', widget.totals.carbs, widget.goals.carbs, cs.carbsColor, 'g'),
-      _RingItem('Fat', widget.totals.fat, widget.goals.fat, cs.fatColor, 'g'),
+      _RingItem(context.l10n.calories, widget.totals.kcal, widget.goals.kcal,
+          cs.kcalColor, 'kcal'),
+      _RingItem(context.l10n.protein, widget.totals.protein,
+          widget.goals.protein, cs.proteinColor, 'g'),
+      _RingItem(context.l10n.carbs, widget.totals.carbs, widget.goals.carbs,
+          cs.carbsColor, 'g'),
+      _RingItem(context.l10n.fat, widget.totals.fat, widget.goals.fat,
+          cs.fatColor, 'g'),
     ];
 
     final targets = items
@@ -258,8 +260,8 @@ class _ActivityRingsPanelState extends ConsumerState<ActivityRingsPanel>
       ),
     );
     final amounts = item.goal > 0
-        ? '${AtTable.number(item.actual)} / ${AtTable.number(item.goal)} ${item.unit}'
-        : '${AtTable.number(item.actual)} ${item.unit}';
+        ? '${context.number(item.actual)} / ${context.number(item.goal)} ${item.unit}'
+        : '${context.number(item.actual)} ${item.unit}';
     return DecoratedBox(
       decoration:
           BoxDecoration(border: Border(top: BorderSide(color: cs.border))),

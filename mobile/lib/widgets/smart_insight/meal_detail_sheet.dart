@@ -1,9 +1,10 @@
+import '../../l10n/food_localization.dart';
+import '../../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/constants.dart';
 import '../../core/utils.dart';
-import '../../models/entry.dart';
 import '../../models/food.dart';
 import '../../providers/date_provider.dart';
 import '../../providers/entries_provider.dart';
@@ -32,10 +33,10 @@ IconData _mealIcon(String meal) => switch (meal) {
       _ => Icons.restaurant_rounded,
     };
 
-String _qtyLabel(String unit, double qty) {
+String _qtyLabel(BuildContext context, String unit, double qty) {
   if (unit == 'perServing') {
     final n = qty.round();
-    return '$n serving${n == 1 ? '' : 's'}';
+    return context.l10n.portionCount(n, context.formatNumber(n));
   }
   return '${qty.round()}g';
 }
@@ -62,9 +63,7 @@ void showMealDetailSheet(
     builder: (ctx) => ProviderScope(
       parent: container,
       child: _MealDetailSheet(
-          insight: insight,
-          parentContext: context,
-          optionNumber: optionNumber),
+          insight: insight, parentContext: context, optionNumber: optionNumber),
     ),
   );
 }
@@ -102,6 +101,7 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
       _selectedIndices.map((i) => widget.insight.items[i].macros));
 
   Future<void> _logAll() async {
+    final l10n = context.l10n;
     setState(() => _logging = true);
     final today = todayISO();
     final notifier = ref.read(entriesProvider(today).notifier);
@@ -116,13 +116,13 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
       );
       if (!ok) allOk = false;
     }
-    if (mounted) {
+    if (mounted && widget.parentContext.mounted) {
       final messenger = ScaffoldMessenger.of(widget.parentContext);
       setAllDates(ref, today);
       Navigator.pop(context);
       if (!allOk) {
         messenger
-            .showSnackBar(const SnackBar(content: Text('Some items failed to log')));
+            .showSnackBar(SnackBar(content: Text(l10n.someItemsFailedToLog)));
       }
     }
   }
@@ -138,12 +138,14 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
     if (_logging) {
       buttonLabel = '';
     } else if (sel == 0) {
-      buttonLabel = 'Select items to log';
+      buttonLabel = context.l10n.selectItemsToLog;
     } else if (sel == n) {
-      buttonLabel =
-          'Log ${mealLabels[widget.insight.meal] ?? widget.insight.meal}';
+      buttonLabel = context.l10n.logValue(
+          (localizedMealLabels(context)[widget.insight.meal] ??
+                  widget.insight.meal)
+              .toString());
     } else {
-      buttonLabel = 'Log $sel item${sel == 1 ? '' : 's'}';
+      buttonLabel = context.l10n.logItemCount(sel);
     }
 
     return DraggableScrollableSheet(
@@ -182,7 +184,8 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                   child: Row(
                     children: [
                       Text(
-                        mealLabels[widget.insight.meal] ?? widget.insight.meal,
+                        localizedMealLabels(context)[widget.insight.meal] ??
+                            widget.insight.meal,
                         style: Theme.of(context)
                             .textTheme
                             .titleMedium
@@ -190,7 +193,8 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                       ),
                       const SizedBox(width: 8),
                       Text(
-                        'Option ${widget.optionNumber}',
+                        context.l10n
+                            .optionValue((widget.optionNumber).toString()),
                         style: Theme.of(context).textTheme.bodySmall?.copyWith(
                               color: color,
                               fontWeight: FontWeight.w600,
@@ -201,7 +205,7 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                 ),
                 TextButton(
                   onPressed: Navigator.of(context).pop,
-                  child: const Text('Cancel'),
+                  child: Text(context.l10n.cancel),
                 ),
               ],
             ),
@@ -217,7 +221,9 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                   sliver: SliverList(
                     delegate: SliverChildBuilderDelegate(
                       (ctx, i) {
-                        if (i.isOdd) return Divider(height: 24, color: cs.border);
+                        if (i.isOdd) {
+                          return Divider(height: 24, color: cs.border);
+                        }
                         final idx = i ~/ 2;
                         final item = widget.insight.items[idx];
                         final im = item.macros;
@@ -244,7 +250,8 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                                     child: Icon(
                                       selected
                                           ? Icons.check_circle_rounded
-                                          : Icons.radio_button_unchecked_rounded,
+                                          : Icons
+                                              .radio_button_unchecked_rounded,
                                       key: ValueKey(selected),
                                       size: 20,
                                       color: selected ? color : cs.border,
@@ -263,7 +270,7 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(item.food.name,
+                                      Text(foodName(context, item.food),
                                           style: TextStyle(
                                               fontSize: 14,
                                               fontWeight: FontWeight.w600,
@@ -291,7 +298,8 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                                   crossAxisAlignment: CrossAxisAlignment.end,
                                   children: [
                                     Text(
-                                      _qtyLabel(item.food.unit, item.qty),
+                                      _qtyLabel(
+                                          context, item.food.unit, item.qty),
                                       style: TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600,
@@ -299,8 +307,7 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                                     ),
                                     Text('${im.kcal.round()} kcal',
                                         style: TextStyle(
-                                            fontSize: 12,
-                                            color: cs.kcalColor)),
+                                            fontSize: 12, color: cs.kcalColor)),
                                   ],
                                 ),
                               ],
@@ -335,7 +342,7 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                                   },
                             icon: const Icon(Icons.trending_down_rounded,
                                 size: 14),
-                            label: const Text('Suggest less often'),
+                            label: Text(context.l10n.suggestLessOften),
                             style: OutlinedButton.styleFrom(
                               foregroundColor: cs.textMuted,
                               side: BorderSide(color: cs.border),
@@ -357,13 +364,13 @@ class _MealDetailSheetState extends ConsumerState<_MealDetailSheet> {
                                     Navigator.pop(context);
                                   },
                             icon: const Icon(Icons.block_rounded, size: 14),
-                            label: const Text('Remove from suggestions'),
+                            label: Text(context.l10n.removeFromSuggestions),
                             style: OutlinedButton.styleFrom(
                               foregroundColor:
                                   AppColors.danger.withValues(alpha: 0.7),
                               side: BorderSide(
-                                  color: AppColors.danger
-                                      .withValues(alpha: 0.3)),
+                                  color:
+                                      AppColors.danger.withValues(alpha: 0.3)),
                               textStyle: const TextStyle(fontSize: 12),
                               visualDensity: VisualDensity.compact,
                             ),
@@ -419,7 +426,7 @@ class _DonutImpactSection extends ConsumerWidget {
         children: [
           Divider(height: 24, color: cs.border),
           Text(
-            'Macro impact',
+            context.l10n.macroImpact,
             style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w600,
@@ -432,7 +439,7 @@ class _DonutImpactSection extends ConsumerWidget {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               MacroDonut(
-                label: 'Protein',
+                label: context.l10n.protein,
                 addition: m.protein,
                 current: current.protein,
                 goal: goals.protein,
@@ -441,7 +448,7 @@ class _DonutImpactSection extends ConsumerWidget {
                 size: 76.0,
               ),
               MacroDonut(
-                label: 'Carbs',
+                label: context.l10n.carbs,
                 addition: m.carbs,
                 current: current.carbs,
                 goal: goals.carbs,
@@ -450,7 +457,7 @@ class _DonutImpactSection extends ConsumerWidget {
                 size: 76.0,
               ),
               MacroDonut(
-                label: 'Fat',
+                label: context.l10n.fat,
                 addition: m.fat,
                 current: current.fat,
                 goal: goals.fat,
@@ -498,11 +505,14 @@ class _MacroSummaryRow extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
-          _SummaryMacro('Protein', '${macros.protein.round()}g',
+          _SummaryMacro(context.l10n.protein, '${macros.protein.round()}g',
               AppColors.protein),
-          _SummaryMacro('Carbs', '${macros.carbs.round()}g', AppColors.carbs),
-          _SummaryMacro('Fat', '${macros.fat.round()}g', AppColors.fat),
-          _SummaryMacro('Calories', '${macros.kcal.round()}', cs.kcalColor),
+          _SummaryMacro(
+              context.l10n.carbs, '${macros.carbs.round()}g', AppColors.carbs),
+          _SummaryMacro(
+              context.l10n.fat, '${macros.fat.round()}g', AppColors.fat),
+          _SummaryMacro(
+              context.l10n.calories, '${macros.kcal.round()}', cs.kcalColor),
         ],
       ),
     );
@@ -524,8 +534,7 @@ class _SummaryMacro extends StatelessWidget {
           const SizedBox(height: 2),
           Text(label,
               style: TextStyle(
-                  fontSize: 10,
-                  color: AppColorScheme.of(context).textMuted)),
+                  fontSize: 10, color: AppColorScheme.of(context).textMuted)),
         ],
       );
 }
@@ -537,6 +546,6 @@ class _SmallPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Text(text,
-      style: TextStyle(
-          fontSize: 11, color: color, fontWeight: FontWeight.w500));
+      style:
+          TextStyle(fontSize: 11, color: color, fontWeight: FontWeight.w500));
 }

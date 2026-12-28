@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../l10n/localization.dart';
 
 import '../theme.dart';
 import 'at_table.dart';
@@ -8,7 +9,7 @@ Future<void> showProfileDrawer(
   required String title,
   required bool atTable,
   required WidgetBuilder builder,
-  String closeLabel = 'Close',
+  String? closeLabel,
 }) {
   final base = Theme.of(context);
   final theme = atTable ? AtTable.theme(base) : base;
@@ -45,7 +46,7 @@ Future<void> showProfileDrawer(
                     ),
                   ),
                   IconButton(
-                    tooltip: closeLabel,
+                    tooltip: closeLabel ?? context.l10n.close,
                     onPressed: () => Navigator.pop(context),
                     icon: const Icon(Icons.close),
                   ),

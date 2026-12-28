@@ -1,6 +1,7 @@
+import '../l10n/food_localization.dart';
+import '../l10n/localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 import '../core/constants.dart';
 import '../models/food.dart';
 import '../providers/compare_provider.dart';
@@ -18,8 +19,8 @@ import 'food_detail/composition_card.dart';
 import 'food_detail/section_card.dart';
 import 'food_detail/usage_card.dart';
 
-String _foodMacro(num value) =>
-    NumberFormat.decimalPatternDigits(decimalDigits: 2).format(value);
+String _foodMacro(BuildContext context, num value) =>
+    context.formatNumber(value, decimals: 2, trimZeros: false);
 
 // ── Entry point ───────────────────────────────────────────────────────────────
 
@@ -184,7 +185,7 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
                     const SizedBox(height: 8),
                     ElevatedButton(
                       onPressed: logFood,
-                      child: const Text('Log this food'),
+                      child: Text(context.l10n.logThisFood),
                     ),
                   ],
                 ],
@@ -203,8 +204,9 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
                     final logButton = FilledButton.icon(
                       onPressed: logFood,
                       icon: const Icon(Icons.add, size: 19),
-                      label:
-                          Text(food.isRecipe ? 'Log recipe' : 'Log this food'),
+                      label: Text(food.isRecipe
+                          ? context.l10n.logRecipe
+                          : context.l10n.logThisFood),
                     );
                     if (constraints.maxWidth < 340 ||
                         MediaQuery.textScalerOf(context).scale(14) > 17) {
@@ -232,7 +234,8 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
 
   Widget _buildHeader(BuildContext context, AppColorScheme cs, Food food) {
     final emoji = categoryEmojis[food.category] ?? '🍽️';
-    final unitLabel = food.unit == 'per100g' ? 'per 100 g' : 'per serving';
+    final unitLabel =
+        food.unit == 'per100g' ? context.l10n.per100G : context.l10n.perServing;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
@@ -247,7 +250,7 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
                 children: [
                   Expanded(
                     child: Text(
-                      food.name,
+                      foodName(context, food),
                       style: const TextStyle(
                           fontSize: 18, fontWeight: FontWeight.w700),
                       maxLines: 2,
@@ -264,7 +267,7 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: Text(
-                        'Recipe',
+                        context.l10n.recipe,
                         style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.w600,
@@ -281,7 +284,7 @@ class _FoodDetailSheetState extends ConsumerState<_FoodDetailSheet> {
                 ),
               const SizedBox(height: 2),
               Text(
-                '${_foodMacro(food.kcal)} kcal · $unitLabel',
+                '${_foodMacro(context, food.kcal)} kcal · $unitLabel',
                 style: TextStyle(fontSize: 13, color: cs.textMuted),
               ),
             ],
@@ -306,9 +309,11 @@ class _AtTableFoodHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = AppColorScheme.of(context);
-    final category =
-        food.isRecipe ? 'Recipe' : categoryLabels[food.category] ?? 'Food';
-    final unit = food.unit == 'per100g' ? 'per 100 g' : 'per serving';
+    final category = food.isRecipe
+        ? context.l10n.recipe
+        : localizedCategoryLabels(context)[food.category] ?? context.l10n.food;
+    final unit =
+        food.unit == 'per100g' ? context.l10n.per100G : context.l10n.perServing;
     final brand = food.brand?.trim();
     return DecoratedBox(
       decoration: BoxDecoration(
@@ -334,25 +339,27 @@ class _AtTableFoodHeader extends StatelessWidget {
                 ),
                 IconButton(
                   onPressed: onEdit,
-                  tooltip: food.isRecipe ? 'Edit recipe' : 'Edit food',
+                  tooltip: food.isRecipe
+                      ? context.l10n.editRecipe2
+                      : context.l10n.editFood2,
                   icon: const Icon(Icons.edit_outlined, size: 20),
                 ),
                 IconButton(
                   onPressed: onClose,
-                  tooltip: 'Close details',
+                  tooltip: context.l10n.closeDetails,
                   icon: const Icon(Icons.close, size: 20),
                 ),
               ],
             ),
             const SizedBox(height: 8),
-            Text(food.name, style: AtTable.display(context, 44)),
+            Text(foodName(context, food), style: AtTable.display(context, 44)),
             if (brand != null && brand.isNotEmpty) ...[
               const SizedBox(height: 5),
               Text(brand, style: TextStyle(color: colors.textMuted)),
             ],
             const SizedBox(height: 9),
             Text(
-              '${_foodMacro(food.kcal)} kcal $unit',
+              '${_foodMacro(context, food.kcal)} kcal $unit',
               style: TextStyle(
                   color: colors.kcalColor, fontWeight: FontWeight.w700),
             ),
@@ -377,15 +384,16 @@ class _IngredientsCard extends ConsumerWidget {
 
     final rows = food.components.map((ing) {
       final f = allFoods.where((x) => x.id == ing.foodId).firstOrNull;
-      final name = f?.displayName ?? 'Unknown food';
+      final name = (f == null ? null : foodDisplayName(context, f)) ??
+          context.l10n.unknownFood;
       final label = f?.unit == 'perServing'
-          ? '${(ing.quantity / (f!.servingSize ?? 1.0)).toStringAsFixed(1)} srv'
+          ? '${context.formatNumber(ing.quantity / (f!.servingSize ?? 1.0))} ${context.l10n.srv}'
           : '${ing.quantity.round()} g';
       return (name: name, label: label);
     }).toList();
 
     return SectionCard(
-      title: 'Ingredients (${rows.length})',
+      title: context.l10n.ingredientsValue((rows.length).toString()),
       atTable: atTable,
       child: Column(
         children: rows.asMap().entries.map((e) {
@@ -441,7 +449,7 @@ class _InstructionsCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = AppColorScheme.of(context);
     return SectionCard(
-      title: 'Instructions',
+      title: context.l10n.instructions,
       atTable: atTable,
       child: Text(
         instructions,
@@ -479,16 +487,17 @@ class _GoalContributionCard extends StatelessWidget {
     final divisions = isPer100g ? 118 : 23;
     final qtyLabel = isPer100g
         ? '${qty.round()} g'
-        : '${qty % 1 == 0 ? qty.round() : qty.toStringAsFixed(2)} srv';
+        : '${context.formatNumber(qty, decimals: 2)} ${context.l10n.srv}';
 
     return SectionCard(
-      title: atTable ? 'Portion & goals' : 'Goal contribution',
+      title:
+          atTable ? context.l10n.portionGoals : context.l10n.goalContribution,
       atTable: atTable,
       child: Column(
         children: [
           Row(
             children: [
-              Text(atTable ? 'Portion' : 'Qty',
+              Text(atTable ? context.l10n.portion : context.l10n.qty,
                   style: TextStyle(fontSize: 12, color: cs.textMuted)),
               Expanded(
                 child: Slider(
@@ -521,21 +530,21 @@ class _GoalContributionCard extends StatelessWidget {
               unit: 'kcal'),
           const SizedBox(height: 12),
           _GoalBar(
-              label: 'Protein',
+              label: context.l10n.protein,
               actual: scaled.protein,
               goal: goals.protein,
               color: cs.proteinColor,
               unit: 'g'),
           const SizedBox(height: 12),
           _GoalBar(
-              label: 'Carbs',
+              label: context.l10n.carbs,
               actual: scaled.carbs,
               goal: goals.carbs,
               color: cs.carbsColor,
               unit: 'g'),
           const SizedBox(height: 12),
           _GoalBar(
-              label: 'Fat',
+              label: context.l10n.fat,
               actual: scaled.fat,
               goal: goals.fat,
               color: cs.fatColor,
@@ -587,14 +596,14 @@ class _GoalBar extends StatelessWidget {
                 runSpacing: 3,
                 children: [
                   Text(
-                    '${_foodMacro(actual)} $unit',
+                    '${_foodMacro(context, actual)} $unit',
                     style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                         color: barColor),
                   ),
                   Text(
-                    '· $pctStr of goal',
+                    context.l10n.valueOfGoal((pctStr).toString()),
                     style: TextStyle(fontSize: 11, color: cs.textMuted),
                   ),
                 ],
@@ -652,10 +661,13 @@ class _CompareButton extends ConsumerWidget {
       ),
       label: Text(
         inCompare
-            ? 'In comparison (${foods.length}/${CompareNotifier.maxFoods})'
+            ? context.l10n.inComparisonValueValue((foods.length).toString(),
+                (CompareNotifier.maxFoods).toString())
             : isFull
-                ? 'Compare full (${CompareNotifier.maxFoods}/${CompareNotifier.maxFoods})'
-                : 'Add to compare',
+                ? context.l10n.compareFullValueValue(
+                    (CompareNotifier.maxFoods).toString(),
+                    (CompareNotifier.maxFoods).toString())
+                : context.l10n.addToCompare,
         style: TextStyle(color: slotColor),
       ),
       onPressed:
