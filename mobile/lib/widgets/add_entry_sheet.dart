@@ -46,7 +46,7 @@ String suggestedMeal({Map<String, int> typical = const {}, DateTime? at}) {
   return 'snack';
 }
 
-void showAddEntrySheet(
+Future<void> showAddEntrySheet(
   BuildContext context,
   WidgetRef ref,
   String date, {
@@ -60,7 +60,7 @@ void showAddEntrySheet(
   final base = Theme.of(context);
   final theme = atTable ? AtTable.theme(base) : base;
   final cardColor = theme.extension<AppColorScheme>()!.card;
-  showModalBottomSheet(
+  return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
     useSafeArea: atTable,

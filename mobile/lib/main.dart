@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -10,6 +12,7 @@ import 'updates/update_ui.dart';
 import 'providers/auth_provider.dart';
 import 'providers/badges_provider.dart';
 import 'widgets/biometric_lock.dart';
+import 'widgets/home_screen_widgets.dart';
 import 'providers/settings_provider.dart';
 import 'providers/visual_style_provider.dart';
 import 'widgets/badge_unlock_dialog.dart';
@@ -23,6 +26,9 @@ const _supabaseAnonKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9'
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Supabase.initialize(url: _supabaseUrl, anonKey: _supabaseAnonKey);
+  if (Supabase.instance.client.auth.currentUser == null) {
+    unawaited(callHomeWidget<void>('clear'));
+  }
   runApp(const ProviderScope(child: MacroTrackerApp()));
 }
 
@@ -82,6 +88,14 @@ class _MacroTrackerAppState extends ConsumerState<MacroTrackerApp>
     final language = ref.watch(settingsProvider.select((s) => s.language));
     final userId =
         supportsBiometricLock ? ref.watch(currentUserProvider)?.id : null;
+
+    if (supportsHomeWidgets) {
+      ref.listen(currentUserProvider.select((user) => user?.id), (oldId, newId) {
+        if (oldId != null && oldId != newId) {
+          unawaited(callHomeWidget<void>('clear'));
+        }
+      });
+    }
 
     // Show badge unlock popup whenever a new badge enters the queue.
     ref.listen<dynamic>(badgeUnlockQueueProvider, (prev, next) {
