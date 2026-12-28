@@ -15,6 +15,11 @@
 		97C146FC1CF9000F007C117D /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FA1CF9000F007C117D /* Main.storyboard */; };
 		97C146FE1CF9000F007C117D /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FD1CF9000F007C117D /* Assets.xcassets */; };
 		97C147011CF9000F007C117D /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 97C146FF1CF9000F007C117D /* LaunchScreen.storyboard */; };
+		A7AB1E00000000000000000D = {isa = PBXBuildFile; fileRef = A7AB1E000000000000000004; };
+		A7AB1E00000000000000000E = {isa = PBXBuildFile; fileRef = A7AB1E000000000000000005; };
+		A7AB1E00000000000000000F = {isa = PBXBuildFile; fileRef = A7AB1E000000000000000006; };
+		A7AB1E000000000000000010 = {isa = PBXBuildFile; fileRef = A7AB1E000000000000000003; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A7AB1E000000000000000019 = {isa = PBXBuildFile; fileRef = A7AB1E000000000000000018; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -25,6 +30,7 @@
 			remoteGlobalIDString = 97C146ED1CF9000F007C117D;
 			remoteInfo = Runner;
 		};
+		A7AB1E000000000000000011 = {isa = PBXContainerItemProxy; containerPortal = 97C146E61CF9000F007C117D; proxyType = 1; remoteGlobalIDString = A7AB1E000000000000000001; remoteInfo = HomeWidgets; };
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -38,6 +44,7 @@
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A7AB1E00000000000000000C = {isa = PBXCopyFilesBuildPhase; buildActionMask = 2147483647; dstPath = ""; dstSubfolderSpec = 13; files = (A7AB1E000000000000000010, ); name = "Embed Widget Extension"; runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
@@ -57,6 +64,13 @@
 		97C146FD1CF9000F007C117D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		97C147001CF9000F007C117D /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		97C147021CF9000F007C117D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A7AB1E000000000000000003 = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HomeWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A7AB1E000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeWidgets.swift; sourceTree = "<group>"; };
+		A7AB1E000000000000000005 = {isa = PBXFileReference; lastKnownFileType = file; name = "InstrumentSerif-Regular.ttf"; path = "../../assets/at_table/InstrumentSerif-Regular.ttf"; sourceTree = "<group>"; };
+		A7AB1E000000000000000006 = {isa = PBXFileReference; lastKnownFileType = image.png; name = "onboarding-logo.png"; path = "../../assets/at_table/onboarding-logo.png"; sourceTree = "<group>"; };
+		A7AB1E000000000000000007 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		A7AB1E000000000000000008 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = HomeWidgets.entitlements; sourceTree = "<group>"; };
+		A7AB1E000000000000000018 = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -67,6 +81,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A7AB1E00000000000000000B = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -95,6 +110,7 @@
 				9740EEB11CF90186004384FC /* Flutter */,
 				97C146F01CF9000F007C117D /* Runner */,
 				97C146EF1CF9000F007C117D /* Products */,
+				A7AB1E000000000000000002 /* HomeWidgets */,
 				331C8082294A63A400263BE5 /* RunnerTests */,
 			);
 			sourceTree = "<group>";
@@ -103,6 +119,7 @@
 			isa = PBXGroup;
 			children = (
 				97C146EE1CF9000F007C117D /* Runner.app */,
+				A7AB1E000000000000000003 /* HomeWidgets.appex */,
 				331C8081294A63A400263BE5 /* RunnerTests.xctest */,
 			);
 			name = Products;
@@ -124,6 +141,7 @@
 			path = Runner;
 			sourceTree = "<group>";
 		};
+		A7AB1E000000000000000002 = {isa = PBXGroup; children = (A7AB1E000000000000000004, A7AB1E000000000000000007, A7AB1E000000000000000008, A7AB1E000000000000000005, A7AB1E000000000000000006, A7AB1E000000000000000018, ); path = HomeWidgets; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
@@ -153,16 +171,29 @@
 				97C146EB1CF9000F007C117D /* Frameworks */,
 				97C146EC1CF9000F007C117D /* Resources */,
 				9705A1C41CF9048500538489 /* Embed Frameworks */,
+				A7AB1E00000000000000000C /* Embed Widget Extension */,
 				3B06AD1E1E4923F5004D2608 /* Thin Binary */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A7AB1E000000000000000012,
 			);
 			name = Runner;
 			productName = Runner;
 			productReference = 97C146EE1CF9000F007C117D /* Runner.app */;
 			productType = "com.apple.product-type.application";
+		};
+		A7AB1E000000000000000001 /* HomeWidgets */ = {
+		    isa = PBXNativeTarget;
+		    buildConfigurationList = A7AB1E000000000000000013;
+		    buildPhases = (A7AB1E000000000000000009, A7AB1E00000000000000000B, A7AB1E00000000000000000A, );
+		    buildRules = ();
+		    dependencies = ();
+		    name = HomeWidgets;
+		    productName = HomeWidgets;
+		    productReference = A7AB1E000000000000000003;
+		    productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -190,6 +221,7 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
+				fr,
 				Base,
 			);
 			mainGroup = 97C146E51CF9000F007C117D;
@@ -198,6 +230,7 @@
 			projectRoot = "";
 			targets = (
 				97C146ED1CF9000F007C117D /* Runner */,
+				A7AB1E000000000000000001 /* HomeWidgets */,
 				331C8080294A63A400263BE5 /* RunnerTests */,
 			);
 		};
@@ -222,6 +255,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A7AB1E00000000000000000A = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A7AB1E00000000000000000E, A7AB1E00000000000000000F, A7AB1E000000000000000019, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
@@ -277,6 +311,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A7AB1E000000000000000009 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A7AB1E00000000000000000D, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -285,6 +320,7 @@
 			target = 97C146ED1CF9000F007C117D /* Runner */;
 			targetProxy = 331C8085294A63A400263BE5 /* PBXContainerItemProxy */;
 		};
+		A7AB1E000000000000000012 = {isa = PBXTargetDependency; target = A7AB1E000000000000000001; targetProxy = A7AB1E000000000000000011; };
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
@@ -367,6 +403,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -546,6 +583,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -568,6 +606,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				CURRENT_PROJECT_VERSION = "$(FLUTTER_BUILD_NUMBER)";
 				ENABLE_BITCODE = NO;
+				CODE_SIGN_ENTITLEMENTS = Runner/Runner.entitlements;
 				INFOPLIST_FILE = Runner/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -580,6 +619,60 @@
 				VERSIONING_SYSTEM = "apple-generic";
 			};
 			name = Release;
+		};
+		A7AB1E000000000000000014 /* Debug */ = {
+		    isa = XCBuildConfiguration;
+		    baseConfigurationReference = 9740EEB21CF90195004384FC;
+		    buildSettings = {
+		        APPLICATION_EXTENSION_API_ONLY = YES;
+		        CODE_SIGN_ENTITLEMENTS = HomeWidgets/HomeWidgets.entitlements;
+		        CODE_SIGN_STYLE = Automatic;
+		        INFOPLIST_FILE = HomeWidgets/Info.plist;
+		        IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+		        LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+		        PRODUCT_BUNDLE_IDENTIFIER = com.worldpeacemetta.macrotracker.HomeWidgets;
+		        PRODUCT_NAME = "$(TARGET_NAME)";
+		        SKIP_INSTALL = YES;
+		        SWIFT_VERSION = 5.0;
+		        TARGETED_DEVICE_FAMILY = "1,2";
+		    };
+		    name = Debug;
+		};
+		A7AB1E000000000000000015 /* Release */ = {
+		    isa = XCBuildConfiguration;
+		    baseConfigurationReference = 7AFA3C8E1D35360C0083082E;
+		    buildSettings = {
+		        APPLICATION_EXTENSION_API_ONLY = YES;
+		        CODE_SIGN_ENTITLEMENTS = HomeWidgets/HomeWidgets.entitlements;
+		        CODE_SIGN_STYLE = Automatic;
+		        INFOPLIST_FILE = HomeWidgets/Info.plist;
+		        IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+		        LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+		        PRODUCT_BUNDLE_IDENTIFIER = com.worldpeacemetta.macrotracker.HomeWidgets;
+		        PRODUCT_NAME = "$(TARGET_NAME)";
+		        SKIP_INSTALL = YES;
+		        SWIFT_VERSION = 5.0;
+		        TARGETED_DEVICE_FAMILY = "1,2";
+		    };
+		    name = Release;
+		};
+		A7AB1E000000000000000016 /* Profile */ = {
+		    isa = XCBuildConfiguration;
+		    baseConfigurationReference = 7AFA3C8E1D35360C0083082E;
+		    buildSettings = {
+		        APPLICATION_EXTENSION_API_ONLY = YES;
+		        CODE_SIGN_ENTITLEMENTS = HomeWidgets/HomeWidgets.entitlements;
+		        CODE_SIGN_STYLE = Automatic;
+		        INFOPLIST_FILE = HomeWidgets/Info.plist;
+		        IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+		        LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+		        PRODUCT_BUNDLE_IDENTIFIER = com.worldpeacemetta.macrotracker.HomeWidgets;
+		        PRODUCT_NAME = "$(TARGET_NAME)";
+		        SKIP_INSTALL = YES;
+		        SWIFT_VERSION = 5.0;
+		        TARGETED_DEVICE_FAMILY = "1,2";
+		    };
+		    name = Profile;
 		};
 /* End XCBuildConfiguration section */
 
@@ -614,6 +707,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		A7AB1E000000000000000013 = {isa = XCConfigurationList; buildConfigurations = (A7AB1E000000000000000014, A7AB1E000000000000000015, A7AB1E000000000000000016, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = 97C146E61CF9000F007C117D /* Project object */;

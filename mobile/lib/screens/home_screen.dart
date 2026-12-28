@@ -1,17 +1,22 @@
-import '../l10n/localization.dart';
+import 'dart:async';
 import 'dart:ui' show ImageFilter;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/utils.dart';
+import '../l10n/localization.dart';
 import '../providers/date_provider.dart';
+import '../providers/entries_provider.dart';
+import '../providers/settings_provider.dart';
 import '../providers/smart_insight_provider.dart';
 import '../providers/visual_style_provider.dart';
 import '../theme.dart';
 import '../widgets/at_table.dart';
 import '../widgets/add_entry_sheet.dart';
+import '../widgets/home_screen_widgets.dart';
 import '../widgets/smart_insight/sparkle.dart';
 import '../widgets/smart_insight_sheet.dart';
 
@@ -60,12 +65,117 @@ const _rightItems = [
 
 // ── Screen ────────────────────────────────────────────────────────────────────
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key, required this.shell});
   final StatefulNavigationShell shell;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with WidgetsBindingObserver {
+  String _date = todayISO();
+  Timer? _midnight;
+  bool _takingAction = false;
+  bool _loggingFood = false;
+  Map<String, Object>? _lastSnapshot;
+
+  @override
+  void initState() {
+    super.initState();
+    if (!supportsHomeWidgets) return;
+    WidgetsBinding.instance.addObserver(this);
+    _scheduleMidnight();
+    homeWidgetChannel.setMethodCallHandler((call) async {
+      if (call.method == 'widgetTapped') unawaited(_openWidget());
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _openWidget());
+  }
+
+  void _scheduleMidnight() {
+    _midnight?.cancel();
+    final now = DateTime.now();
+    final next = DateTime(now.year, now.month, now.day + 1);
+    _midnight = Timer(next.difference(now), _updateDate);
+  }
+
+  void _updateDate() {
+    if (!mounted) return;
+    final date = todayISO();
+    if (_date != date) setState(() => _date = date);
+    _scheduleMidnight();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    _updateDate();
+    unawaited(_openWidget());
+  }
+
+  Future<void> _openWidget() async {
+    if (!mounted || _takingAction) return;
+    _takingAction = true;
+    final action = await callHomeWidget<String>('takeAction');
+    _takingAction = false;
+    if (!mounted || action == null || _loggingFood) return;
+    final today = todayISO();
+    setAllDates(ref, today);
+    if (action == 'energy') {
+      widget.shell.goBranch(_kDashboardIndex, initialLocation: true);
+    } else if (action == 'log') {
+      _loggingFood = true;
+      try {
+        await showAddEntrySheet(context, ref, today);
+      } finally {
+        _loggingFood = false;
+      }
+    }
+  }
+
+  void _publishSnapshot() {
+    final entries = ref.watch(entriesProvider(_date)).asData;
+    final settings = ref.watch(settingsProvider);
+    if (entries == null) return;
+    final totals = ref.watch(macroTotalsProvider(_date));
+    final goals = settings.goalsForDate(_date);
+    final snapshot = <String, Object>{
+      'date': _date,
+      'language': settings.language,
+      'mode': settings.modeLabelForDate(_date),
+      'kcal': totals.kcal,
+      'protein': totals.protein,
+      'carbs': totals.carbs,
+      'fat': totals.fat,
+      'kcalGoal': goals.kcal,
+      'proteinGoal': goals.protein,
+      'carbsGoal': goals.carbs,
+      'fatGoal': goals.fat,
+    };
+    if (mapEquals(snapshot, _lastSnapshot)) return;
+    _lastSnapshot = snapshot;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(snapshot, _lastSnapshot)) {
+        unawaited(callHomeWidget<void>('publish', snapshot));
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    if (supportsHomeWidgets) {
+      WidgetsBinding.instance.removeObserver(this);
+      _midnight?.cancel();
+      homeWidgetChannel.setMethodCallHandler(null);
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (supportsHomeWidgets) _publishSnapshot();
+    final shell = widget.shell;
     void selectTab(int index) {
       if (index == _kDashboardIndex) {
         ref.read(dashboardActivationProvider.notifier).state++;

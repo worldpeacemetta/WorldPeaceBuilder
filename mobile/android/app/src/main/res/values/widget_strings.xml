@@ -1,0 +1,8 @@
+<resources>
+    <string name="widget_log_food">Log food</string>
+    <string name="widget_daily_energy">Daily energy</string>
+    <string name="widget_appearance">Widget appearance</string>
+    <string name="widget_system">System</string>
+    <string name="widget_light">Light</string>
+    <string name="widget_dark">Dark</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="widget_log_food">Enregistrer un aliment</string>
+    <string name="widget_daily_energy">Énergie du jour</string>
+    <string name="widget_appearance">Apparence du widget</string>
+    <string name="widget_system">Système</string>
+    <string name="widget_light">Clair</string>
+    <string name="widget_dark">Sombre</string>
+</resources>
