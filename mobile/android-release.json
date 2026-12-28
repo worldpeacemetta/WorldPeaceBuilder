@@ -1,6 +1,6 @@
 {
-  "version": "1.0.17",
-  "code": 19,
-  "en": "Personal information now groups age, measurements, sex and activity in one screen. Labels are clearer in both languages, including the weight chart, API access and fingerprint unlock. The compact barcode button is shorter.",
-  "fr": "L’écran Informations personnelles réunit l’âge, les mesures, le sexe et l’activité. Les libellés sont clarifiés dans les deux langues : courbe de poids, accès API et déverrouillage par empreinte digitale. Le bouton compact Code-barres est raccourci."
+  "version": "1.0.18",
+  "code": 20,
+  "en": "Add two home screen widgets. Log food opens the food log directly. Daily energy shows calories, macros and the active setup mode. Choose a light or dark appearance, or follow the system.",
+  "fr": "Ajoutez deux widgets à l’écran d’accueil. Enregistrer un aliment ouvre directement la saisie. Énergie du jour affiche les calories, les macros et le mode actif. Choisissez le thème clair, sombre ou système."
 }
