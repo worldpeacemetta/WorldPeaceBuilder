@@ -139,7 +139,6 @@ internal class HomeWidgetArtwork(
     }
 
     private fun drawEnergySquare(canvas: Canvas, snapshot: JSONObject?) {
-        text(canvas, energyTitle, 11f, 21f, 11f, muted, strong)
         if (snapshot == null) {
             text(canvas, if (french) "Ouvrir À Table" else "Open À Table", 11f, 76f, 13f, ink, strong)
             text(canvas, if (french) "pour actualiser" else "to refresh", 11f, 93f, 11f, muted, sans)
