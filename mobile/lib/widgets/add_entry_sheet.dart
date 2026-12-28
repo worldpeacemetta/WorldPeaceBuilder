@@ -60,32 +60,54 @@ Future<void> showAddEntrySheet(
   final base = Theme.of(context);
   final theme = atTable ? AtTable.theme(base) : base;
   final cardColor = theme.extension<AppColorScheme>()!.card;
+  final unfold = ideas != null && !MediaQuery.disableAnimationsOf(context);
+  const corners = BorderRadius.vertical(top: Radius.circular(30));
   return showModalBottomSheet<void>(
     context: context,
     useRootNavigator: true,
     useSafeArea: atTable,
     isScrollControlled: true,
-    backgroundColor: cardColor,
+    backgroundColor: unfold ? Colors.transparent : cardColor,
+    elevation: unfold ? 0 : null,
+    constraints:
+        ideas == null ? null : const BoxConstraints(maxWidth: double.infinity),
+    sheetAnimationStyle: unfold
+        ? const AnimationStyle(duration: Duration(milliseconds: 340))
+        : null,
     shape: RoundedRectangleBorder(
       borderRadius:
           BorderRadius.vertical(top: Radius.circular(atTable ? 30 : 20)),
     ),
-    builder: (ctx) => UncontrolledProviderScope(
-      container: container,
-      child: Theme(
-        data: theme,
-        child: FormKeyboardLifecycle(
-          child: _AddEntrySheet(
-            date: date,
-            preselectedFood: preselectedFood,
-            preselectedQty: preselectedQty,
-            initialMeal: initialMeal,
-            ideas: ideas,
-            atTable: atTable,
+    builder: (ctx) {
+      final content = UncontrolledProviderScope(
+        container: container,
+        child: Theme(
+          data: theme,
+          child: FormKeyboardLifecycle(
+            child: _AddEntrySheet(
+              date: date,
+              preselectedFood: preselectedFood,
+              preselectedQty: preselectedQty,
+              initialMeal: initialMeal,
+              ideas: ideas,
+              atTable: atTable,
+            ),
           ),
         ),
-      ),
-    ),
+      );
+      if (!unfold) return content;
+      return ScaleTransition(
+        alignment: Alignment.bottomRight,
+        scale: ModalRoute.of(ctx)!
+            .animation!
+            .drive(CurveTween(curve: Curves.easeOutCubic)),
+        child: Material(
+            color: cardColor,
+            borderRadius: corners,
+            clipBehavior: Clip.antiAlias,
+            child: content),
+      );
+    },
   );
 }
 
@@ -315,37 +337,195 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
   Widget _ideaPicker() {
     final options = widget.ideas![_meal]!;
     final idea = options[_ideaIndex];
+    final red = Theme.of(context).colorScheme.primary;
+    void pick(int i) => setState(() => _selectIdea(_meal, i));
+    String name(int i) {
+      final foods =
+          options[i].items.map((e) => foodDisplayName(context, e.food));
+      return foods.take(2).join(' & ') +
+          (foods.length > 2 ? '  +${foods.length - 2}' : '');
+    }
+
+    String info(int i) {
+      final m = options[i].totalMacros;
+      return context.l10n.valueKcalValueGProtein(
+          context.number(m.kcal).toString(),
+          context.number(m.protein).toString());
+    }
+
+    const shadow = BoxShadow(
+        color: Color(0x383c1d0d), blurRadius: 14, offset: Offset(0, 6));
+    Widget card(int i) {
+      final tones = const [
+        [Color(0xff506958), Color(0xff172c24)],
+        [Color(0xffb85839), Color(0xff6d241a)],
+        [Color(0xff997040), Color(0xff51321d)]
+      ][i % 3];
+      return Container(
+          decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(21),
+              boxShadow: const [shadow],
+              gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: tones)),
+          clipBehavior: Clip.antiAlias,
+          child: Stack(children: [
+            for (int n = 0; n < 11; n++)
+              Positioned(
+                  right: -91.0 + n * 4,
+                  bottom: -87.0 + n * 4,
+                  child: Container(
+                      width: 218.0 - n * 8,
+                      height: 218.0 - n * 8,
+                      decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                              color: Colors.white.withValues(alpha: .14),
+                              width: .8)))),
+            Positioned.fill(
+                child: Container(
+                    margin: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0x55ffe5b6))))),
+            if (i == _ideaIndex)
+              Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 19, vertical: 16),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(children: [
+                          const Icon(Icons.menu_book_rounded,
+                              size: 15, color: Color(0xffffdfad)),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                      context.l10n.ideasFromJournal
+                                          .toUpperCase(),
+                                      style: const TextStyle(
+                                          color: Color(0xffffdfad),
+                                          letterSpacing: 1.55,
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w600)))),
+                          const SizedBox(width: 4),
+                          Text('0${i + 1}',
+                              style: AtTable.display(context, 21).copyWith(
+                                  color: const Color(0xffffdfad), height: 1))
+                        ]),
+                        Expanded(
+                            child: Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(name(i),
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: AtTable.display(context, 31)
+                                        .copyWith(
+                                            color: Colors.white,
+                                            height: 1.03)))),
+                        FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(info(i),
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white,
+                                    fontSize: 13)))
+                      ]))
+          ]));
+    }
+
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      Text(idea.occurrences == 1
-          ? context.l10n.loggedOnceBefore
-          : context.l10n.loggedValueTimesBefore((idea.occurrences).toString())),
-      Wrap(spacing: 6, children: [
+      Wrap(children: [
         for (final slot in kSmartInsightMealSlots)
           if (widget.ideas![slot]?.isNotEmpty == true)
-            ChoiceChip(
-                label: Text(localizedMealLabels(context)[slot]!),
-                selected: slot == _meal,
-                showCheckmark: false,
-                onSelected: (_) => setState(() => _selectIdea(slot, 0))),
+            InkWell(
+                onTap: () => setState(() => _selectIdea(slot, 0)),
+                child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 220),
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 9, horizontal: 11),
+                    decoration: BoxDecoration(
+                        border: Border(
+                            bottom: BorderSide(
+                                width: 2,
+                                color:
+                                    slot == _meal ? red : Colors.transparent))),
+                    child: Text(localizedMealLabels(context)[slot]!,
+                        style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: slot == _meal
+                                ? red
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant)))),
       ]),
+      const SizedBox(height: 12),
+      SizedBox(
+          height: 152 +
+              max(0.0, MediaQuery.textScalerOf(context).scale(31) - 31) * 3,
+          child: Stack(clipBehavior: Clip.none, children: [
+            for (int distance = options.length - 1; distance >= 0; distance--)
+              AnimatedPositioned(
+                  key: ValueKey(
+                      '$_meal-${(_ideaIndex + distance) % options.length}'),
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 390),
+                  curve: Curves.easeOutCubic,
+                  top: distance * 9.0,
+                  bottom: distance * 9.0,
+                  left: distance * 22.0,
+                  right: (options.length - 1 - distance) * 18.0,
+                  child: GestureDetector(
+                      onTap: options.length == 1
+                          ? null
+                          : () =>
+                              pick(_ideaIndex + (distance == 0 ? 1 : distance)),
+                      child: Semantics(
+                          label: context.l10n.ideaValueOfValue(
+                              ((distance + _ideaIndex) % options.length + 1)
+                                  .toString(),
+                              options.length.toString()),
+                          selected: distance == 0,
+                          child:
+                              card((_ideaIndex + distance) % options.length)))),
+          ])),
+      if (options.length > 1)
+        Row(children: [
+          for (int i = 0; i < options.length; i++)
+            InkWell(
+                onTap: () => pick(i),
+                child: Padding(
+                    padding: const EdgeInsets.fromLTRB(0, 15, 5, 15),
+                    child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 250),
+                        width: i == _ideaIndex ? 23 : 7,
+                        height: 6,
+                        decoration: BoxDecoration(
+                            color:
+                                i == _ideaIndex ? red : const Color(0xffddc9b4),
+                            borderRadius: BorderRadius.circular(9))))),
+          const Spacer(),
+          IconButton(
+              tooltip: context.l10n.previousIdea,
+              onPressed: () => pick(_ideaIndex - 1),
+              icon: const Icon(Icons.arrow_back_rounded, size: 19)),
+          IconButton(
+              tooltip: context.l10n.anotherIdea,
+              onPressed: () => pick(_ideaIndex + 1),
+              icon: const Icon(Icons.arrow_forward_rounded, size: 19))
+        ]),
       Row(children: [
         Expanded(
-            child: Semantics(
-                label: context.l10n.ideaValueOfValue(
-                    (_ideaIndex + 1).toString(), (options.length).toString()),
-                child: Row(children: [
-                  for (int i = 0; i < options.length; i++)
-                    Icon(Icons.circle,
-                        size: 12,
-                        color: i == _ideaIndex
-                            ? Theme.of(context).colorScheme.primary
-                            : Theme.of(context).colorScheme.outline)
-                ]))),
-        if (options.length > 1)
-          TextButton(
-              onPressed: () =>
-                  setState(() => _selectIdea(_meal, _ideaIndex + 1)),
-              child: Text(context.l10n.anotherIdea)),
+            child: Text(
+                '${idea.occurrences == 1 ? context.l10n.loggedOnceBefore : context.l10n.loggedValueTimesBefore(idea.occurrences.toString())} · ${context.l10n.tapEditPortions}',
+                style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant))),
         PopupMenuButton<String>(
             tooltip: context.l10n.suggestionFeedback,
             onSelected: (action) {
@@ -375,32 +555,100 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
     final before = MacroValues.sum(entries.map((e) => e.macros));
     final after = before + added;
     final goals = ref.watch(settingsProvider).goalsForDate(widget.date);
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? const Color(0xffa1c9b0) : const Color(0xff354f41),
+        gold = dark ? const Color(0xffffac77) : const Color(0xffc66a39);
     Widget line(
-            String label, double from, double to, double target, String unit) =>
-        Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3),
-            child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                spacing: 10,
-                children: [
-                  Text(label),
-                  Text(
-                      '${context.number(from)} → ${context.number(to)} / ${context.number(target)} $unit')
-                ]));
+        String label, double from, double to, double target, String unit) {
+      double fraction(double n) =>
+          target <= 0 ? 0 : (n / target).clamp(0, 1).toDouble();
+      Widget fill(double n, Color c) => AnimatedFractionallySizedBox(
+          duration: MediaQuery.disableAnimationsOf(context)
+              ? Duration.zero
+              : const Duration(milliseconds: 450),
+          curve: Curves.easeOutCubic,
+          alignment: Alignment.centerLeft,
+          widthFactor: fraction(n),
+          child: ColoredBox(color: c));
+      return Padding(
+          padding: const EdgeInsets.only(top: 9),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Wrap(alignment: WrapAlignment.spaceBetween, children: [
+              Row(mainAxisSize: MainAxisSize.min, children: [
+                Text(label,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w600, fontSize: 12)),
+                const SizedBox(width: 7),
+                Text('+${context.number(to - from)}',
+                    style: TextStyle(
+                        color: dark ? gold : const Color(0xff9f421f),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600)),
+              ]),
+              Text('${context.number(to)} / ${context.number(target)} $unit',
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: to > target
+                          ? (dark ? Colors.red.shade200 : Colors.red.shade900)
+                          : ink))
+            ]),
+            const SizedBox(height: 4),
+            SizedBox(
+                height: 6,
+                child: ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: Stack(fit: StackFit.expand, children: [
+                      ColoredBox(
+                          color:
+                              dark ? Colors.white12 : const Color(0xffe6dece)),
+                      fill(to, gold),
+                      fill(from, ink)
+                    ])))
+          ]));
+    }
+
     return Container(
         margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(15, 10, 15, 16),
         decoration: BoxDecoration(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            borderRadius: BorderRadius.circular(14)),
+            gradient: dark
+                ? const LinearGradient(
+                    colors: [Color(0xff332a26), Color(0xff28221e)])
+                : const LinearGradient(
+                    colors: [Color(0xfffffcf5), Color(0xfff8f2e6)]),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+                color: dark ? Colors.white12 : const Color(0xffe7dcca)),
+            boxShadow: const [
+              BoxShadow(
+                  color: Color(0x0e543119),
+                  offset: Offset(0, 4),
+                  blurRadius: 10)
+            ]),
         child:
             Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text(
-              context.l10n.afterValue((context.l10n.localeName.startsWith('fr')
-                      ? localizedMeal(context, _meal)
-                      : _meal)
-                  .toString()),
-              style: AtTable.display(context, 24)),
+          Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                    context.l10n.afterValue(context.l10n.localeName == 'fr'
+                        ? localizedMeal(context, _meal)
+                        : _meal),
+                    style: AtTable.display(context, 26)),
+                Wrap(spacing: 12, children: [
+                  for (final pair in [
+                    (ink, context.l10n.logged),
+                    (gold, context.l10n.thisMealLegend)
+                  ])
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      Icon(Icons.circle, size: 8, color: pair.$1),
+                      const SizedBox(width: 4),
+                      Text(pair.$2, style: const TextStyle(fontSize: 10))
+                    ])
+                ])
+              ]),
           line(
               context.l10n.energy, before.kcal, after.kcal, goals.kcal, 'kcal'),
           line(context.l10n.protein, before.protein, after.protein,
@@ -523,7 +771,9 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                 children: [
                   if (widget.atTable)
                     AtTableSheetTitle(
-                      title: context.l10n.reviewMeal,
+                      title: _browsing
+                          ? context.l10n.mealIdeasTitle
+                          : context.l10n.reviewMeal,
                       closeLabel: context.l10n.closeMealDraft,
                       onClose: () => Navigator.pop(context),
                     )
@@ -545,17 +795,23 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                     _ideaPicker()
                   else
                     _mealField(enabled: canEdit),
-                  if (_browsing)
-                    Text(context.l10n.fromYourJournalTapAFoodToAdjustIts,
-                        style: TextStyle(color: colors.textMuted)),
-                  const SizedBox(height: 10),
                   for (final (index, item) in _draft.indexed) ...[
                     ListTile(
                       contentPadding: EdgeInsets.zero,
+                      dense: widget.ideas != null ? true : null,
+                      visualDensity:
+                          widget.ideas != null ? VisualDensity.compact : null,
                       title: Text(foodDisplayName(context, item.food)),
-                      subtitle: Text(
-                        '${_formatQty(item.qty, locale: context.l10n.localeName)} ${item.food.unit == 'perServing' ? context.l10n.serv : 'g'}',
-                      ),
+                      leading: widget.ideas == null
+                          ? null
+                          : Text(
+                              '${_formatQty(item.qty, locale: context.l10n.localeName)} ${item.food.unit == 'perServing' ? context.l10n.serv : 'g'}',
+                            ),
+                      subtitle: widget.ideas != null
+                          ? null
+                          : Text(
+                              '${_formatQty(item.qty, locale: context.l10n.localeName)} ${item.food.unit == 'perServing' ? context.l10n.serv : 'g'}',
+                            ),
                       onTap: canEdit ? () => _editPortion(index) : null,
                       trailing: canEdit
                           ? IconButton(
@@ -572,14 +828,14 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                     ),
                     const Divider(height: 1),
                   ],
-                  const SizedBox(height: 12),
-                  Text(
-                    context.l10n.valueKcalValueGProtein(
-                        (context.number(totals.kcal)).toString(),
-                        (context.number(totals.protein)).toString()),
-                    style: TextStyle(
-                        color: colors.kcalColor, fontWeight: FontWeight.w700),
-                  ),
+                  if (!_browsing)
+                    Text(
+                      context.l10n.valueKcalValueGProtein(
+                          (context.number(totals.kcal)).toString(),
+                          (context.number(totals.protein)).toString()),
+                      style: TextStyle(
+                          color: colors.kcalColor, fontWeight: FontWeight.w700),
+                    ),
                   if (widget.ideas != null) _projection(totals),
                   if (canEdit && widget.ideas == null) _completion(_draft),
                   if (canEdit)
