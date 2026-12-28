@@ -1,6 +1,6 @@
 {
-  "version": "1.0.19",
-  "code": 21,
-  "en": "The Android widget picker now previews each design. Daily energy adds 2×2 and 4×1 sizes, with a title-free layout in 2×2. Log food adds a 2×1 size.",
-  "fr": "Le sélecteur de widgets Android affiche un aperçu de chaque design. Énergie du jour gagne les formats 2×2 et 4×1, avec un carré sans titre. Enregistrer un aliment gagne un format 2×1."
+  "version": "1.0.20",
+  "code": 22,
+  "en": "Meal inspiration photos stay on Today. When ideas are ready, tap the star beside the navigation bar to swipe through meals from your journal and see how each one fits your daily goals.",
+  "fr": "Les photos restent sur Aujourd’hui. Quand des idées de repas sont disponibles, touchez l’étoile près de la barre de navigation pour parcourir les repas de votre journal et voir leur effet sur vos objectifs du jour."
 }
