@@ -31,7 +31,7 @@ void main() {
     expect(find.text('Private journal'), findsNothing);
 
     authenticated = true;
-    await tester.tap(find.text('Unlock with biometrics'));
+    await tester.tap(find.text('Unlock with fingerprint'));
     await tester.pumpAndSettle();
     expect(find.text('Private journal'), findsOneWidget);
   });
@@ -60,6 +60,6 @@ void main() {
             child: const Scaffold())));
     await tester.pumpAndSettle();
     expect(prompt, {'title': 'Déverrouiller À Table', 'cancel': 'Annuler'});
-    expect(find.text('Déverrouiller par biométrie'), findsWidgets);
+    expect(find.text('Déverrouiller par empreinte digitale'), findsWidgets);
   });
 }

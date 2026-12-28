@@ -212,8 +212,8 @@ void main() {
     (DailyGoalsScreen(), 'Save Goals', 'Goals saved', SettingsSaveResult.saved),
     (
       BodyStatsScreen(),
-      'Save Stats',
-      'Stats saved',
+      'Save',
+      'Information saved',
       SettingsSaveResult.savedLocally
     ),
   ]) {
