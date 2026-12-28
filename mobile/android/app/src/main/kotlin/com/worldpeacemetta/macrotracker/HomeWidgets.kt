@@ -18,22 +18,33 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
-class LogFoodWidget : HomeWidgetProvider(false)
-class DailyEnergyWidget : HomeWidgetProvider(true)
+enum class HomeWidgetFormat(val energy: Boolean, val width: Int, val height: Int) {
+    LOG_SQUARE(false, 148, 148),
+    LOG_STRIP(false, 148, 64),
+    ENERGY_WIDE(true, 320, 148),
+    ENERGY_SQUARE(true, 148, 148),
+    ENERGY_STRIP(true, 320, 64),
+}
 
-abstract class HomeWidgetProvider(private val energy: Boolean) : AppWidgetProvider() {
+class LogFoodWidget : HomeWidgetProvider(HomeWidgetFormat.LOG_SQUARE)
+class LogFoodCompactWidget : HomeWidgetProvider(HomeWidgetFormat.LOG_STRIP)
+class DailyEnergyWidget : HomeWidgetProvider(HomeWidgetFormat.ENERGY_WIDE)
+class DailyEnergySquareWidget : HomeWidgetProvider(HomeWidgetFormat.ENERGY_SQUARE)
+class DailyEnergyCompactWidget : HomeWidgetProvider(HomeWidgetFormat.ENERGY_STRIP)
+
+abstract class HomeWidgetProvider(private val format: HomeWidgetFormat) : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
-        ids.forEach { HomeWidgets.update(context, manager, it, energy) }
+        ids.forEach { HomeWidgets.update(context, manager, it, format) }
     }
 
     override fun onAppWidgetOptionsChanged(
         context: Context, manager: AppWidgetManager, id: Int, options: Bundle,
     ) {
-        HomeWidgets.update(context, manager, id, energy)
+        HomeWidgets.update(context, manager, id, format)
     }
 
     override fun onDisabled(context: Context) {
-        if (energy) HomeWidgets.cancelRollover(context)
+        if (format.energy) HomeWidgets.cancelRolloverIfIdle(context)
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
@@ -56,8 +67,8 @@ abstract class HomeWidgetProvider(private val energy: Boolean) : AppWidgetProvid
         super.onReceive(context, intent)
         when (intent.action) {
             Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_CONFIGURATION_CHANGED,
-            HomeWidgets.ROLLOVER_ACTION -> {
+            HomeWidgets.ROLLOVER_ACTION -> HomeWidgets.refresh(context, energyOnly = true)
+            Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_CONFIGURATION_CHANGED -> {
                 val manager = AppWidgetManager.getInstance(context)
                 val component = ComponentName(context, javaClass)
                 onUpdate(context, manager, manager.getAppWidgetIds(component))
@@ -70,6 +81,16 @@ object HomeWidgets {
     const val LOG_ACTION = "com.worldpeacemetta.macrotracker.widget.LOG_FOOD"
     const val ENERGY_ACTION = "com.worldpeacemetta.macrotracker.widget.DAILY_ENERGY"
     const val ROLLOVER_ACTION = "com.worldpeacemetta.macrotracker.widget.ROLLOVER"
+
+    private val formats = mapOf(
+        LogFoodWidget::class.java.name to HomeWidgetFormat.LOG_SQUARE,
+        LogFoodCompactWidget::class.java.name to HomeWidgetFormat.LOG_STRIP,
+        DailyEnergyWidget::class.java.name to HomeWidgetFormat.ENERGY_WIDE,
+        DailyEnergySquareWidget::class.java.name to HomeWidgetFormat.ENERGY_SQUARE,
+        DailyEnergyCompactWidget::class.java.name to HomeWidgetFormat.ENERGY_STRIP,
+    )
+
+    fun formatFor(provider: ComponentName?) = provider?.className?.let(formats::get)
 
     private fun rolloverIntent(context: Context): PendingIntent = PendingIntent.getBroadcast(
         context, 0, Intent(context, DailyEnergyWidget::class.java).setAction(ROLLOVER_ACTION),
@@ -88,8 +109,14 @@ object HomeWidgets {
             ?.set(AlarmManager.RTC, midnight.timeInMillis, rolloverIntent(context))
     }
 
-    fun cancelRollover(context: Context) {
-        context.getSystemService(AlarmManager::class.java)?.cancel(rolloverIntent(context))
+    fun cancelRolloverIfIdle(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        val hasEnergyWidgets = formats.any { (provider, format) ->
+            format.energy && manager.getAppWidgetIds(ComponentName(context, provider)).isNotEmpty()
+        }
+        if (!hasEnergyWidgets) {
+            context.getSystemService(AlarmManager::class.java)?.cancel(rolloverIntent(context))
+        }
     }
 
     fun preferences(context: Context) =
@@ -113,18 +140,17 @@ object HomeWidgets {
         refresh(context)
     }
 
-    fun refresh(context: Context) {
+    fun refresh(context: Context, energyOnly: Boolean = false) {
         val manager = AppWidgetManager.getInstance(context)
-        for ((provider, energy) in listOf(
-            LogFoodWidget::class.java to false, DailyEnergyWidget::class.java to true,
-        )) {
+        for ((provider, format) in formats) {
+            if (energyOnly && !format.energy) continue
             manager.getAppWidgetIds(ComponentName(context, provider)).forEach {
-                update(context, manager, it, energy)
+                update(context, manager, it, format)
             }
         }
     }
 
-    fun update(context: Context, manager: AppWidgetManager, id: Int, energy: Boolean) {
+    fun update(context: Context, manager: AppWidgetManager, id: Int, format: HomeWidgetFormat) {
         val prefs = preferences(context)
         val dark = when (prefs.getString("theme.$id", "system")) {
             "dark" -> true
@@ -141,20 +167,19 @@ object HomeWidgets {
             else AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH
         val heightKey = if (landscape) AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT
             else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
-        val width = options.getInt(widthKey, if (energy) 320 else 148)
-            .takeIf { it > 0 } ?: if (energy) 320 else 148
-        val height = options.getInt(heightKey, 148).takeIf { it > 0 } ?: 148
+        val width = options.getInt(widthKey).takeIf { it > 0 } ?: format.width
+        val height = options.getInt(heightKey).takeIf { it > 0 } ?: format.height
         val artwork = HomeWidgetArtwork(context, dark, french, width, height)
         val intent = Intent(context, MainActivity::class.java)
-            .setAction(if (energy) ENERGY_ACTION else LOG_ACTION)
+            .setAction(if (format.energy) ENERGY_ACTION else LOG_ACTION)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val tap = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE)
         val view = RemoteViews(context.packageName, R.layout.home_widget)
-        view.setImageViewBitmap(R.id.widget_artwork, artwork.render(energy, json))
-        view.setContentDescription(R.id.widget_artwork, artwork.description(energy, json))
+        view.setImageViewBitmap(R.id.widget_artwork, artwork.render(format, json))
+        view.setContentDescription(R.id.widget_artwork, artwork.description(format.energy, json))
         view.setOnClickPendingIntent(R.id.widget_artwork, tap)
         manager.updateAppWidget(id, view)
-        if (energy) scheduleRollover(context)
+        if (format.energy) scheduleRollover(context)
     }
 }
 
@@ -166,8 +191,8 @@ class HomeWidgetThemeActivity : Activity() {
         setResult(RESULT_CANCELED, result)
         val manager = AppWidgetManager.getInstance(this)
         val provider = manager.getAppWidgetInfo(id)?.provider
-        if (provider?.packageName != packageName || provider.className !in
-            listOf(LogFoodWidget::class.java.name, DailyEnergyWidget::class.java.name)) {
+        val format = HomeWidgets.formatFor(provider)
+        if (provider?.packageName != packageName || format == null) {
             finish()
             return
         }
@@ -185,7 +210,7 @@ class HomeWidgetThemeActivity : Activity() {
                 themes.indexOf(current),
             ) { dialog, selected ->
                 HomeWidgets.preferences(this).edit().putString("theme.$id", themes[selected]).apply()
-                HomeWidgets.update(this, manager, id, provider.className == DailyEnergyWidget::class.java.name)
+                HomeWidgets.update(this, manager, id, format)
                 setResult(RESULT_OK, result)
                 dialog.dismiss()
                 finish()
