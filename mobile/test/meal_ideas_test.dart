@@ -1,3 +1,5 @@
+import 'package:macrotracker_mobile/l10n/localization.dart';
+import 'package:macrotracker_mobile/screens/home_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -187,6 +189,25 @@ void main() {
           .overrideWith((_) async => completionHistory),
     ]);
     addTearDown(container.dispose);
+    await tester.binding.setSurfaceSize(const Size(320, 740));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+            theme: AtTable.theme(AppTheme.dark),
+            locale: const Locale('fr'),
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            home: Scaffold(body: MealIdeasButton(date: day)))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Idées de repas personnalisées'));
+    await tester.pumpAndSettle();
+    expect(find.text('Idées de repas'), findsOneWidget);
+    expect(find.text('Ce repas'), findsOneWidget);
+    expect(find.byType(AnimatedFractionallySizedBox), findsNWidgets(8));
+    Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+    await tester.pumpAndSettle();
+    await tester.binding.setSurfaceSize(const Size(390, 844));
     await tester.pumpWidget(UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
@@ -196,7 +217,8 @@ void main() {
                     builder: (context, ref, _) => SizedBox(
                         width: 330,
                         child: Column(children: [
-                          TodayInspiration(date: day),
+                          MealInspiration(date: day),
+                          MealIdeasButton(date: day),
                           TextButton(
                               onPressed: () => showAddEntrySheet(
                                   context, ref, day,
@@ -211,17 +233,20 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await tester.tap(find.text('Based on your journal and daily goals'));
+    expect(find.byType(MealInspiration), findsOneWidget);
+    await tester.tap(find.byTooltip('Personalized meal ideas'));
     await tester.pumpAndSettle();
     await tap('Dinner');
-    // Today may show the same dinner behind the modal, depending on local time.
+
     final side = find.descendant(
       of: find.byType(BottomSheet),
-      matching: find.textContaining('Side '),
+      matching: find.byWidgetPredicate(
+          (w) => w is Text && (w.data?.startsWith('Side ') ?? false)),
     );
     String selectedSide() => tester.widget<Text>(side).data!;
     final original = selectedSide();
-    await tap('Another idea →');
+    await tester.tap(find.byTooltip('Another idea →'));
+    await tester.pumpAndSettle();
     expect(selectedSide(), isNot(original));
     await tester.fling(find.text('Rice'), const Offset(220, 0), 900);
     await tester.pumpAndSettle();
@@ -239,6 +264,7 @@ void main() {
         .setSuggestions(ideas: false);
     await tester.pumpAndSettle();
     expect(find.byType(MealInspiration), findsOneWidget);
+    expect(find.byTooltip('Personalized meal ideas'), findsNothing);
     await tap('Start');
     await tap('Add to meal');
     expect(find.text('Review meal'), findsOneWidget);

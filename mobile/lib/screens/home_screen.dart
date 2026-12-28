@@ -247,10 +247,10 @@ class _TableNavBar extends StatelessWidget {
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          child: Row(
             children: [
-              DecoratedBox(
+              Expanded(
+                  child: DecoratedBox(
                 decoration: BoxDecoration(
                   borderRadius: radius,
                   boxShadow: [
@@ -290,6 +290,7 @@ class _TableNavBar extends StatelessWidget {
                                 Icons.menu_book_outlined),
                             Expanded(
                               child: Center(
+                                heightFactor: 1,
                                 child: IconButton.filled(
                                   onPressed: onAddFood,
                                   tooltip: context.l10n.logFoodForToday,
@@ -311,7 +312,8 @@ class _TableNavBar extends StatelessWidget {
                     ),
                   ),
                 ),
-              ),
+              )),
+              MealIdeasButton(date: todayISO()),
             ],
           ),
         ),
@@ -353,6 +355,7 @@ class _TableNavBar extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(icon, size: 20, color: ink),
                     const SizedBox(height: 3),
@@ -594,4 +597,92 @@ class _ArchPainter extends CustomPainter {
   @override
   bool shouldRepaint(_ArchPainter old) =>
       old.archRise != archRise || old.cardColor != cardColor;
+}
+
+class MealIdeasButton extends ConsumerWidget {
+  const MealIdeasButton({super.key, required this.date});
+  final String date;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final result = ref.watch(dailyIdeasProvider(date)).asData?.value;
+    if (result == null || !result.available) return const SizedBox.shrink();
+    final preferred = suggestedMeal(typical: result.typicalMinutes);
+    final order = switch (preferred) {
+      'breakfast' => kSmartInsightMealSlots,
+      'lunch' => ['lunch', 'dinner', 'snack'],
+      'dinner' => ['dinner', 'snack'],
+      _ => ['snack', 'dinner'],
+    };
+    final meal = [...order, ...kSmartInsightMealSlots]
+        .firstWhere((slot) => result.suggestions[slot]?.isNotEmpty == true);
+    final small = MediaQuery.sizeOf(context).width < 360;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final radius = BorderRadius.circular(21);
+    final cream = dark ? const Color(0xff352622) : const Color(0xfffff8ee);
+    final accent = Theme.of(context).colorScheme.primary;
+    return Padding(
+        padding: EdgeInsets.only(left: small ? 5 : 9),
+        child: Container(
+            width: small ? 56 : 64,
+            height: 64,
+            decoration: BoxDecoration(borderRadius: radius, boxShadow: const [
+              BoxShadow(
+                  color: Color(0x443c2416),
+                  offset: Offset(0, 5),
+                  blurRadius: 13)
+            ]),
+            child: Material(
+                color: cream,
+                shape: RoundedRectangleBorder(
+                    borderRadius: radius,
+                    side: BorderSide(
+                        color: dark ? Colors.white24 : Colors.white)),
+                clipBehavior: Clip.antiAlias,
+                child: Tooltip(
+                    message: context.l10n.personalizedMealIdeas,
+                    child: InkWell(
+                        onTap: () => showAddEntrySheet(context, ref, date,
+                            initialMeal: meal, ideas: result.suggestions),
+                        child: Center(
+                            child: Ink(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                    borderRadius: BorderRadius.circular(30),
+                                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xffeaaa53), Color(0xffae3627), Color(0xffffbb7b)]),
+                                    boxShadow: [
+                                      BoxShadow(
+                                          color: accent.withValues(alpha: .28),
+                                          blurRadius: 10)
+                                    ]),
+                                child: Container(
+                                    margin: const EdgeInsets.all(1.7),
+                                    decoration:
+                                        BoxDecoration(color: cream, borderRadius: BorderRadius.circular(28)),
+                                    alignment: Alignment.center,
+                                    child: CustomPaint(size: const Size.square(19.2), painter: _IdeaStar(accent))))))))));
+  }
+}
+
+class _IdeaStar extends CustomPainter {
+  const _IdeaStar(this.color);
+  final Color color;
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.scale(size.width / 24, size.height / 24);
+    final path = Path()
+      ..moveTo(12, 0)
+      ..cubicTo(14, 9, 15, 10, 24, 12)
+      ..cubicTo(15, 14, 14, 15, 12, 24)
+      ..cubicTo(10, 15, 9, 14, 0, 12)
+      ..cubicTo(9, 10, 10, 9, 12, 0)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_IdeaStar oldDelegate) => oldDelegate.color != color;
 }
