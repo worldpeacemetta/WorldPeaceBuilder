@@ -329,8 +329,15 @@ void main() {
     await tester.pumpWidget(UncontrolledProviderScope(
         container: container, child: const _Host(BodyStatsScreen())));
     await tester.pumpAndSettle();
+    expect(find.text('Informations personnelles'), findsOneWidget);
+    expect(find.text('Mensurations'), findsNothing);
+    expect(find.text('Activité et profil'), findsNothing);
+    expect(find.byType(Card), findsOneWidget);
+    expect(find.byType(TextField), findsNWidgets(4));
+    expect(find.text('Sexe'), findsOneWidget);
+    expect(find.text('Niveau d’activité'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'Poids'), '72,5');
-    final save = find.text('Enregistrer les mesures');
+    final save = find.text('Enregistrer');
     await tester.scrollUntilVisible(save, 180,
         scrollable: find.byType(Scrollable).first);
     await tester.tap(save);

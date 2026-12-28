@@ -500,7 +500,7 @@
   "weightKg": "Weight (kg)",
   "bodyFatOpt": "Body fat % (opt)",
   "save": "Save",
-  "weightTrend": "Weight Trend",
+  "weightTrend": "Weight chart",
   "noWeightDataYetTapLogToAddYour": "No weight data yet.\nTap Log to add your first entry.",
   "weight": "Weight",
   "bodyFat": "Body Fat",
@@ -720,7 +720,7 @@
   "active67Week": "Active (6–7×/week)",
   "veryActive2Day": "Very active (2×/day)",
   "otherPreferNotToSay": "Other / prefer not to say",
-  "bodyStats": "Body Stats",
+  "bodyStats": "Personal information",
   "measurements": "Measurements",
   "yrs": "yrs",
   "height": "Height",
@@ -728,8 +728,8 @@
   "activityProfile": "Activity & profile",
   "sex": "Sex",
   "activityLevel": "Activity level",
-  "saveStats": "Save Stats",
-  "statsSaved": "Stats saved",
+  "saveStats": "Save",
+  "statsSaved": "Information saved",
   "chooseAnOption": "Choose an option",
   "closeValue": "Close {arg0}",
   "@closeValue": {
@@ -828,7 +828,7 @@
   "badgesMilestones": "Badges & milestones",
   "weeklyReports": "Weekly Reports",
   "insightsHistoryFromPastWeeks": "Insights & history from past weeks",
-  "aiConnections": "AI connections",
+  "aiConnections": "API",
   "readOnlyAccessForAiAgents": "Read-only access for AI agents",
   "signOut2": "Sign Out",
   "changeProfilePhoto": "Change profile photo",
@@ -837,7 +837,7 @@
   "suggestions": "Suggestions",
   "mealIdeasMealCompletion": "Meal ideas & meal completion",
   "progress": "Progress",
-  "measurementsActivity": "Measurements & activity",
+  "measurementsActivity": "Age, measurements & activity",
   "valueValueUnlocked": "{arg0} {arg1} unlocked",
   "@valueValueUnlocked": {
     "placeholders": {
@@ -852,8 +852,8 @@
   "badge": "badge",
   "badges2": "badges",
   "theme": "Theme",
-  "aiConnections2": "AI Connections",
-  "manageReadOnlyAccessToYourJournal": "Manage read-only access to your journal",
+  "aiConnections2": "API",
+  "manageReadOnlyAccessToYourJournal": "Connect your AI agent",
   "releaseNotesForYourInstalledBuild": "Release notes for your installed build",
   "version": "Version",
   "signOut3": "Sign out?",
@@ -1225,9 +1225,9 @@
   "retryBarcodeLookup": "Retry barcode lookup",
   "setUpASupportedFingerprintOrFaceUnlockIn": "Set up a supported fingerprint or face unlock in Android settings.",
   "couldNotSaveYourSecuritySetting": "Could not save your security setting.",
-  "unlockWithBiometrics": "Unlock with biometrics",
+  "unlockWithBiometrics": "Unlock with fingerprint",
   "securitySettingUnavailable": "Security setting unavailable.",
-  "requireBiometricsWhenTableStartsOnThisDevice": "Require biometrics when À Table starts on this device.",
+  "requireBiometricsWhenTableStartsOnThisDevice": "Require fingerprint authentication when À Table starts on this device.",
   "couldNotReadTheSecuritySettingSignInAgain": "Could not read the security setting. Sign in again to continue.",
   "tryAgainOrSignOutAndSignInWith": "Try again, or sign out and sign in with your password.",
   "unlockTable": "Unlock À Table",
@@ -1786,5 +1786,6 @@
         "type": "num"
       }
     }
-  }
+  },
+  "scanBarcodeCompact": "Barcode"
 }

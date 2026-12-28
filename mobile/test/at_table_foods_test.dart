@@ -290,7 +290,7 @@ void main() {
     expect(find.text('Morning porridge'), findsNothing);
 
     Future<void> openScanner() async {
-      await tester.tap(find.text('Scan barcode'));
+      await tester.tap(find.text('Barcode'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 350));
       expect(find.byType(BarcodeScannerSheet), findsOneWidget);

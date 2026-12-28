@@ -1005,7 +1005,7 @@ class _AddEntrySheetState extends ConsumerState<_AddEntrySheet> {
                             onPressed: _scan,
                             icon: const Icon(Icons.qr_code_scanner_rounded,
                                 size: 20),
-                            label: Text(context.l10n.scanBarcode),
+                            label: Text(context.l10n.scanBarcodeCompact),
                           ),
                         ),
                         const SizedBox(width: 8),

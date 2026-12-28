@@ -100,48 +100,27 @@ class _BodyStatsScreenState extends ConsumerState<BodyStatsScreen> {
         title: context.l10n.bodyStats,
         atTable: atTable,
         children: [
-          ProfileSectionLabel(context.l10n.measurements, atTable: atTable),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  Row(
-                    children: [
-                      Expanded(
-                          child: _numField(
-                              context.l10n.age, _ageCtrl, context.l10n.yrs)),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: _numField(
-                              context.l10n.height, _heightCtrl, 'cm')),
-                    ],
-                  ),
+                  _numField(context.l10n.age, _ageCtrl, context.l10n.yrs),
                   const SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
                           child: _numField(
-                              context.l10n.weight, _weightCtrl, 'kg')),
+                              context.l10n.height, _heightCtrl, 'cm')),
                       const SizedBox(width: 12),
                       Expanded(
-                          child:
-                              _numField(context.l10n.bodyFat2, _bfCtrl, '%')),
+                          child: _numField(
+                              context.l10n.weight, _weightCtrl, 'kg')),
                     ],
                   ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 24),
-          ProfileSectionLabel(
-              atTable ? context.l10n.activityProfile : context.l10n.profile,
-              atTable: atTable),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
+                  const SizedBox(height: 12),
+                  _numField(context.l10n.bodyFat2, _bfCtrl, '%'),
+                  const SizedBox(height: 12),
                   _choiceField(
                     context,
                     atTable: atTable,
