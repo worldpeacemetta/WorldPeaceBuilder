@@ -1766,5 +1766,25 @@
       }
     }
   },
-  "triplePerfectBadge": "×3 PERFECT"
+  "triplePerfectBadge": "×3 PERFECT",
+  "authPasswordMinimum": "{count, plural, one{Use a password with at least {count} character.} other{Use a password with at least {count} characters.}}",
+  "authPasswordLonger": "Your password is too short. Choose a longer password.",
+  "authPasswordCharacters": "Use a mix of character types, such as uppercase and lowercase letters, numbers and symbols.",
+  "authPasswordCompromised": "This password has appeared in a data breach. Choose a different password.",
+  "authWeakPassword": "This password does not meet the security requirements. Choose a longer, more complex password.",
+  "authInvalidCredentials": "Incorrect username, email or password.",
+  "authEmailNotConfirmed": "Confirm your email address before signing in. Check your inbox.",
+  "authAccountExists": "An account already uses this email address. Try signing in.",
+  "authInvalidEmail": "Check your email address and try again.",
+  "authSignupDisabled": "Account creation is currently unavailable. Try again later.",
+  "authRateLimited": "Too many attempts. Wait a few minutes before trying again.",
+  "authAccountUnavailable": "This account is unavailable. Contact support.",
+  "authSignupFailed": "Could not create your account. Please try again.",
+  "@authPasswordMinimum": {
+    "placeholders": {
+      "count": {
+        "type": "num"
+      }
+    }
+  }
 }

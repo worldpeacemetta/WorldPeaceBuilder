@@ -1,3 +1,4 @@
+import '../l10n/auth_localization.dart';
 import '../l10n/localization.dart';
 import 'dart:convert';
 
@@ -98,12 +99,14 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       }
     } on AuthException catch (e) {
       if (mounted) {
-        setState(() => _error = e.message.startsWith('Username not found.')
-            ? context.l10n.usernameNotFoundTrySigningInWithYourEmail
-            : context.l10n.authenticationFailed);
+        setState(() => _error = localizedAuthError(context.l10n, e,
+            signingUp: _mode == _AuthMode.signUp));
       }
     } catch (e) {
-      if (mounted) setState(() => _error = context.l10n.authenticationFailed);
+      if (mounted)
+        setState(() => _error = _mode == _AuthMode.signUp
+            ? context.l10n.authSignupFailed
+            : context.l10n.authenticationFailed);
     } finally {
       if (mounted) setState(() => _loading = false);
     }

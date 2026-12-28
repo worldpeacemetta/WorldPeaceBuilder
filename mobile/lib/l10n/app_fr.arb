@@ -860,5 +860,18 @@
   "previewAnswersNotice": "Ces réponses servent uniquement à cet aperçu.",
   "targetAmount": "sur {amount}",
   "goalAmount": "objectif {amount} {unit}",
-  "triplePerfectBadge": "×3 PARFAIT"
+  "triplePerfectBadge": "×3 PARFAIT",
+  "authPasswordMinimum": "{count, plural, one{Utilisez un mot de passe d’au moins {count} caractère.} other{Utilisez un mot de passe d’au moins {count} caractères.}}",
+  "authPasswordLonger": "Votre mot de passe est trop court. Choisissez un mot de passe plus long.",
+  "authPasswordCharacters": "Utilisez plusieurs types de caractères, par exemple des majuscules, minuscules, chiffres et symboles.",
+  "authPasswordCompromised": "Ce mot de passe figure dans une fuite de données. Choisissez un autre mot de passe.",
+  "authWeakPassword": "Ce mot de passe ne respecte pas les exigences de sécurité. Choisissez un mot de passe plus long et plus complexe.",
+  "authInvalidCredentials": "Identifiant, adresse e-mail ou mot de passe incorrect.",
+  "authEmailNotConfirmed": "Confirmez votre adresse e-mail avant de vous connecter. Consultez votre boîte de réception.",
+  "authAccountExists": "Un compte utilise déjà cette adresse e-mail. Essayez de vous connecter.",
+  "authInvalidEmail": "Vérifiez votre adresse e-mail et réessayez.",
+  "authSignupDisabled": "La création de compte est momentanément indisponible. Réessayez plus tard.",
+  "authRateLimited": "Trop de tentatives. Patientez quelques minutes avant de réessayer.",
+  "authAccountUnavailable": "Ce compte est indisponible. Contactez l’assistance.",
+  "authSignupFailed": "Impossible de créer votre compte. Réessayez."
 }
