@@ -456,6 +456,11 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
     return cached ? SettingsSaveResult.savedLocally : SettingsSaveResult.failed;
   }
 
+  Future<void> setLanguage(String language) async {
+    state = state.copyWith(language: language);
+    await _save();
+  }
+
   Future<void> setSuggestions({bool? ideas, bool? completion}) async {
     state = state.copyWith(mealIdeas: ideas, mealCompletion: completion);
     await _saveSuggestions();

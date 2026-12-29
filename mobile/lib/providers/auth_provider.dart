@@ -15,7 +15,26 @@ final _supabase = Supabase.instance.client;
 // ---------------------------------------------------------------------------
 class AuthStateNotifier extends ChangeNotifier {
   AuthStateNotifier() {
-    _supabase.auth.onAuthStateChange.listen((_) => notifyListeners());
+    final subscription = _supabase.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) recovering = true;
+      if (state.event == AuthChangeEvent.signedOut) recovering = false;
+      notifyListeners();
+    }, onError: (Object error) => notifyListeners());
+    _cancel = subscription.cancel;
+  }
+
+  late final Future<void> Function() _cancel;
+  bool recovering = false;
+
+  @override
+  void dispose() {
+    _cancel();
+    super.dispose();
+  }
+
+  void finishRecovery() {
+    recovering = false;
+    notifyListeners();
   }
 }
 

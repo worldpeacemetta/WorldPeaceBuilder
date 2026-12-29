@@ -32,6 +32,12 @@ void main() {
     final buildLabel = find.text('Version 1.0.9 · Build 11');
     expect(buildLabel, findsOneWidget);
 
+    await tester.tap(find.text("Forgot password?"));
+    await tester.pumpAndSettle();
+    expect(find.text("Send link"), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text("Don't have an account? Sign up"));
     await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Email'), findsOneWidget);

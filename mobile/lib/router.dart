@@ -1,3 +1,4 @@
+import 'screens/password_recovery.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -38,6 +39,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       final isAuthRoute = state.matchedLocation == '/auth';
       final isOnboarding = state.matchedLocation == '/onboarding';
 
+      if (isLoggedIn && authNotifier.recovering) {
+        return state.matchedLocation == '/recovery' ? null : '/recovery';
+      }
+      if (state.matchedLocation == '/recovery') {
+        return isLoggedIn ? '/log' : '/auth';
+      }
       if (!isLoggedIn && !isAuthRoute) return '/auth';
       if (isLoggedIn && isAuthRoute) {
         final meta = Supabase.instance.client.auth.currentUser?.userMetadata;
@@ -50,6 +57,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+          path: '/recovery',
+          builder: (context, state) => const PasswordRecovery(reset: true)),
       if (kDebugMode)
         GoRoute(
           path: '/preview/onboarding',

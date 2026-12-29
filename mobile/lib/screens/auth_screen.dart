@@ -1,3 +1,4 @@
+import 'password_recovery.dart';
 import '../l10n/auth_localization.dart';
 import '../l10n/localization.dart';
 import 'dart:convert';
@@ -173,7 +174,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                     borderRadius: BorderRadius.circular(18),
                     child: Image.asset(
                       'assets/at_table/meal_inspiration/avocado-egg-toast.jpg',
-                      height: 136,
+                      height: MediaQuery.sizeOf(context).height < 700 ? 72 : 136,
                       fit: BoxFit.cover,
                       alignment: const Alignment(0, .1),
                       excludeFromSemantics: true,
@@ -238,6 +239,22 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
                               textInputAction: TextInputAction.done,
                               onSubmitted: (_) => _submit(),
                             ),
+                            if (isSignIn)
+                              TextButton(
+                                onPressed: _loading
+                                    ? null
+                                    : () {
+                                        final input = _usernameCtrl.text.trim();
+                                        Navigator.of(context)
+                                            .push(MaterialPageRoute<void>(
+                                          builder: (_) => PasswordRecovery(
+                                              email: input.contains('@')
+                                                  ? input
+                                                  : ''),
+                                        ));
+                                      },
+                                child: Text(context.l10n.forgotPassword),
+                              ),
                             if (_error case final error?) ...[
                               const SizedBox(height: 12),
                               Semantics(

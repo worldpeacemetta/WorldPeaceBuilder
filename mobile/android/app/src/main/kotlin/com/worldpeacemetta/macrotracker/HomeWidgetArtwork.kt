@@ -24,6 +24,7 @@ internal class HomeWidgetArtwork(
     private val french: Boolean,
     private val width: Int,
     private val height: Int,
+    private val transparency: Int = 0,
 ) {
     private val ink = color("#30271F", "#F5E7D7")
     private val muted = color("#69594C", "#D0B6A1")
@@ -70,11 +71,13 @@ internal class HomeWidgetArtwork(
             ),
             floatArrayOf(0f, 0.44f, 1f), Shader.TileMode.CLAMP,
         )
+        paint.alpha = paint.alpha * (100 - transparency) / 100
         canvas.drawRoundRect(bounds, radius, radius, paint)
         paint.shader = null
         paint.color = color("#DCFFFAF0", "#66FFD9C3")
         paint.style = Paint.Style.STROKE
         paint.strokeWidth = 1f
+        paint.alpha = paint.alpha * (100 - transparency) / 100
         canvas.drawRoundRect(bounds, radius, radius, paint)
         paint.style = Paint.Style.FILL
         if (format == HomeWidgetFormat.ENERGY_WIDE) {
@@ -87,7 +90,7 @@ internal class HomeWidgetArtwork(
             canvas.translate((width - format.width * fit) / 2f, (height - format.height * fit) / 2f)
             canvas.scale(fit, fit)
             when (format) {
-                HomeWidgetFormat.LOG_SQUARE -> drawLog(canvas)
+                HomeWidgetFormat.LOG_SQUARE -> drawLog(canvas, snapshot)
                 HomeWidgetFormat.LOG_STRIP -> drawLogStrip(canvas)
                 HomeWidgetFormat.ENERGY_SQUARE -> drawEnergySquare(canvas, snapshot)
                 HomeWidgetFormat.ENERGY_STRIP -> drawEnergyStrip(canvas, snapshot)
@@ -97,14 +100,26 @@ internal class HomeWidgetArtwork(
         return bitmap
     }
 
-    private fun drawLog(canvas: Canvas) {
-        plus(canvas, 33f, 33f, 19f)
-        logo(canvas, RectF(102f, 14f, 134f, 46f))
+    private fun drawLog(canvas: Canvas, snapshot: JSONObject?) {
+        plus(canvas, 28f, 32f, 16f)
         if (french) {
-            text(canvas, "Enregistrer", 14f, 107f, 29f, ink, serif)
-            text(canvas, "un aliment", 14f, 133f, 29f, ink, serif)
+            text(canvas, "Enregistrer", 52f, 30f, 20f, ink, serif, maxWidth = 85f)
+            text(canvas, "un aliment", 52f, 49f, 20f, ink, serif, maxWidth = 85f)
         } else {
-            text(canvas, logTitle, 14f, 133f, 32f, ink, serif)
+            text(canvas, logTitle, 52f, 40f, 25f, ink, serif, maxWidth = 85f)
+        }
+        if (snapshot == null) {
+            text(canvas, if (french) "Ouvrir À Table" else "Open À Table", 12f, 89f, 13f, ink, strong)
+            text(canvas, if (french) "pour actualiser" else "to refresh", 12f, 106f, 12f, muted, sans)
+            return
+        }
+        macros.forEachIndexed { index, macro ->
+            val y = 71f + index * 26f
+            val actual = amount(snapshot, macro.key)
+            val target = amount(snapshot, macro.key + "Goal")
+            text(canvas, macro.label, 12f, y, 11f, ink, sans, maxWidth = 54f)
+            text(canvas, quantity(actual, target), 136f, y, 11f, ink, strong, true, 68f)
+            progress(canvas, 12f, 136f, y + 5f, actual, target, macro.color)
         }
     }
 
@@ -290,8 +305,9 @@ internal class HomeWidgetArtwork(
         else -> "⚖"
     }
 
-    fun description(energy: Boolean, snapshot: JSONObject?): String {
-        if (!energy) return logTitle
+    fun description(format: HomeWidgetFormat, snapshot: JSONObject?): String {
+        if (format == HomeWidgetFormat.LOG_STRIP) return logTitle
+        if (format == HomeWidgetFormat.LOG_SQUARE && snapshot == null) return "$logTitle. $emptyTitle"
         if (snapshot == null) return "$energyTitle. $emptyTitle"
         val kcal = amount(snapshot, "kcal")
         val goal = amount(snapshot, "kcalGoal")
@@ -300,6 +316,7 @@ internal class HomeWidgetArtwork(
         val macroValues = macros.joinToString(". ") {
             "${it.label} ${quantity(amount(snapshot, it.key), amount(snapshot, it.key + "Goal"))}"
         }
+        if (!format.energy) return "$logTitle. $macroValues"
         return "$energyTitle. ${modeLabel(snapshot)}. $energyValue. $macroValues"
     }
 

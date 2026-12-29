@@ -12,6 +12,9 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import android.widget.RemoteViews
+import android.widget.SeekBar
+import android.widget.LinearLayout
+import android.widget.TextView
 import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -23,7 +26,9 @@ enum class HomeWidgetFormat(val energy: Boolean, val width: Int, val height: Int
     LOG_STRIP(false, 148, 64),
     ENERGY_WIDE(true, 320, 148),
     ENERGY_SQUARE(true, 148, 148),
-    ENERGY_STRIP(true, 320, 64),
+    ENERGY_STRIP(true, 320, 64);
+
+    val usesSnapshot get() = this != LOG_STRIP
 }
 
 class LogFoodWidget : HomeWidgetProvider(HomeWidgetFormat.LOG_SQUARE)
@@ -44,12 +49,12 @@ abstract class HomeWidgetProvider(private val format: HomeWidgetFormat) : AppWid
     }
 
     override fun onDisabled(context: Context) {
-        if (format.energy) HomeWidgets.cancelRolloverIfIdle(context)
+        if (format.usesSnapshot) HomeWidgets.cancelRolloverIfIdle(context)
     }
 
     override fun onDeleted(context: Context, ids: IntArray) {
         val editor = HomeWidgets.preferences(context).edit()
-        ids.forEach { editor.remove("theme.$it") }
+        ids.forEach { editor.remove("theme.$it").remove("transparency.$it") }
         editor.apply()
     }
 
@@ -58,7 +63,8 @@ abstract class HomeWidgetProvider(private val format: HomeWidgetFormat) : AppWid
         val editor = prefs.edit()
         oldIds.zip(newIds).forEach { (old, new) ->
             editor.putString("theme.$new", prefs.getString("theme.$old", "system"))
-            editor.remove("theme.$old")
+            editor.putInt("transparency.$new", prefs.getInt("transparency.$old", 0))
+            editor.remove("theme.$old").remove("transparency.$old")
         }
         editor.apply()
     }
@@ -67,7 +73,7 @@ abstract class HomeWidgetProvider(private val format: HomeWidgetFormat) : AppWid
         super.onReceive(context, intent)
         when (intent.action) {
             Intent.ACTION_DATE_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
-            HomeWidgets.ROLLOVER_ACTION -> HomeWidgets.refresh(context, energyOnly = true)
+            HomeWidgets.ROLLOVER_ACTION -> HomeWidgets.refresh(context, snapshotOnly = true)
             Intent.ACTION_MY_PACKAGE_REPLACED, Intent.ACTION_CONFIGURATION_CHANGED -> {
                 val manager = AppWidgetManager.getInstance(context)
                 val component = ComponentName(context, javaClass)
@@ -112,7 +118,7 @@ object HomeWidgets {
     fun cancelRolloverIfIdle(context: Context) {
         val manager = AppWidgetManager.getInstance(context)
         val hasEnergyWidgets = formats.any { (provider, format) ->
-            format.energy && manager.getAppWidgetIds(ComponentName(context, provider)).isNotEmpty()
+            format.usesSnapshot && manager.getAppWidgetIds(ComponentName(context, provider)).isNotEmpty()
         }
         if (!hasEnergyWidgets) {
             context.getSystemService(AlarmManager::class.java)?.cancel(rolloverIntent(context))
@@ -140,10 +146,10 @@ object HomeWidgets {
         refresh(context)
     }
 
-    fun refresh(context: Context, energyOnly: Boolean = false) {
+    fun refresh(context: Context, snapshotOnly: Boolean = false) {
         val manager = AppWidgetManager.getInstance(context)
         for ((provider, format) in formats) {
-            if (energyOnly && !format.energy) continue
+            if (snapshotOnly && !format.usesSnapshot) continue
             manager.getAppWidgetIds(ComponentName(context, provider)).forEach {
                 update(context, manager, it, format)
             }
@@ -169,17 +175,18 @@ object HomeWidgets {
             else AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT
         val width = options.getInt(widthKey).takeIf { it > 0 } ?: format.width
         val height = options.getInt(heightKey).takeIf { it > 0 } ?: format.height
-        val artwork = HomeWidgetArtwork(context, dark, french, width, height)
+        val artwork = HomeWidgetArtwork(context, dark, french, width, height,
+            prefs.getInt("transparency.$id", 0).coerceIn(0, 100))
         val intent = Intent(context, MainActivity::class.java)
             .setAction(if (format.energy) ENERGY_ACTION else LOG_ACTION)
             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val tap = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_IMMUTABLE)
         val view = RemoteViews(context.packageName, R.layout.home_widget)
         view.setImageViewBitmap(R.id.widget_artwork, artwork.render(format, json))
-        view.setContentDescription(R.id.widget_artwork, artwork.description(format.energy, json))
+        view.setContentDescription(R.id.widget_artwork, artwork.description(format, json))
         view.setOnClickPendingIntent(R.id.widget_artwork, tap)
         manager.updateAppWidget(id, view)
-        if (format.energy) scheduleRollover(context)
+        if (format.usesSnapshot) scheduleRollover(context)
     }
 }
 
@@ -202,17 +209,42 @@ class HomeWidgetThemeActivity : Activity() {
             Configuration.UI_MODE_NIGHT_YES
         val dialogTheme = if (night) android.R.style.Theme_DeviceDefault_Dialog_Alert
             else android.R.style.Theme_DeviceDefault_Light_Dialog_Alert
+        var choice = themes.indexOf(current).coerceAtLeast(0)
+        val label = TextView(this)
+        val slider = SeekBar(this).apply {
+            max = 100
+            progress = HomeWidgets.preferences(context).getInt("transparency.$id", 0)
+        }
+        fun display(value: Int) {
+            label.text = getString(R.string.widget_transparency, value)
+            slider.contentDescription = label.text
+        }
+        display(slider.progress)
+        slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(view: SeekBar, value: Int, user: Boolean) = display(value)
+            override fun onStartTrackingTouch(view: SeekBar) {}
+            override fun onStopTrackingTouch(view: SeekBar) {}
+        })
+        val controls = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            val inset = (20 * resources.displayMetrics.density).toInt()
+            setPadding(inset, inset, inset, inset)
+            addView(label)
+            addView(slider)
+        }
         AlertDialog.Builder(this, dialogTheme)
+            .setView(controls)
             .setTitle(R.string.widget_appearance)
             .setSingleChoiceItems(
                 arrayOf(getString(R.string.widget_system), getString(R.string.widget_light),
                     getString(R.string.widget_dark)),
-                themes.indexOf(current),
-            ) { dialog, selected ->
-                HomeWidgets.preferences(this).edit().putString("theme.$id", themes[selected]).apply()
+                choice,
+            ) { _, selected -> choice = selected }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                HomeWidgets.preferences(this).edit().putString("theme.$id", themes[choice])
+                    .putInt("transparency.$id", slider.progress).apply()
                 HomeWidgets.update(this, manager, id, format)
                 setResult(RESULT_OK, result)
-                dialog.dismiss()
                 finish()
             }
             .setNegativeButton(android.R.string.cancel) { _, _ -> finish() }

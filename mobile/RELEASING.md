@@ -37,3 +37,12 @@ Before building a new release, add its English and French in-app notes to
 loads this file using the installed build code. Keep prior files available so
 older installations can still read their own notes. Publish the separate
 `android-release.json` announcement only after verifying the private APK.
+
+## Android password recovery
+
+Before shipping build 23, verify that Supabase Auth allows the exact redirect
+`com.worldpeacemetta.macrotracker://recovery` and that the recovery email uses
+the Supabase confirmation URL. Request a link from the Android sign-in screen
+with a test account. Open it on the same phone (PKCE) with the app running
+and repeat after closing the app. Confirm that mismatched passwords are
+rejected, then save a new one and verify sign-in after signing out.

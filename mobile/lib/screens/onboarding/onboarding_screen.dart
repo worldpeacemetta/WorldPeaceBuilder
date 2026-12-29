@@ -566,6 +566,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (welcome && !widget.isPreview) _languagePicker(),
                       if (welcome)
                         AtTableOnboardingCover(
                             availableHeight: constraints.maxHeight)
@@ -693,6 +694,21 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
+  Widget _languagePicker() {
+    final language = ref.watch(settingsProvider.select((s) => s.language));
+    return Center(
+      child: SegmentedButton<String>(
+        segments: const [
+          ButtonSegment(value: 'fr', label: Text('Français')),
+          ButtonSegment(value: 'en', label: Text('English')),
+        ],
+        selected: {language == 'fr' ? 'fr' : 'en'},
+        onSelectionChanged: (choice) =>
+            ref.read(settingsProvider.notifier).setLanguage(choice.single),
+      ),
+    );
+  }
+
   Widget _buildWelcomeScreen() {
     final cs = AppColorScheme.of(context);
     return Scaffold(
@@ -702,6 +718,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!widget.isPreview) _languagePicker(),
               Expanded(
                 flex: 5,
                 child: Center(
