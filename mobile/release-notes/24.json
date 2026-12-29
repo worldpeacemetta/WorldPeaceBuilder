@@ -1,0 +1,6 @@
+{
+  "version": "1.0.22",
+  "code": 24,
+  "en": "The 2×2 Log food widget now shows calories alongside macros. The Daily energy badge sits higher, and 0% transparency gives widgets an opaque background. The selected Today tab fits its French label, and password recovery uses À Table’s light and dark themes.",
+  "fr": "Le widget 2×2 « Enregistrer un aliment » affiche les calories en plus des macros. Le badge d’Énergie du jour est remonté et le fond des widgets est opaque à 0 % de transparence. Le contour de l’onglet Aujourd’hui englobe le texte. La réinitialisation du mot de passe reprend les thèmes clair et sombre d’À Table."
+}

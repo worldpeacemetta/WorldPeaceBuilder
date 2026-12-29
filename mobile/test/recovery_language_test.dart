@@ -15,6 +15,22 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 void main() {
+  for (final dark in [false, true]) {
+    for (final reset in [false, true]) {
+      testWidgets('recovery palette dark=$dark reset=$reset', (tester) async {
+        await tester.pumpWidget(ProviderScope(
+            child: MaterialApp(
+                theme: dark ? AppTheme.dark : AppTheme.light,
+                home: PasswordRecovery(reset: reset))));
+        final theme = Theme.of(tester.element(find.byType(FilledButton)));
+        expect(theme.scaffoldBackgroundColor,
+            Color(dark ? 0xFF221A17 : 0xFFF7EFE2));
+        expect(
+            theme.colorScheme.primary, Color(dark ? 0xFFF39579 : 0xFFA93625));
+      });
+    }
+  }
+
   testWidgets('invalid emails do not request recovery', (tester) async {
     await tester.pumpWidget(
         const ProviderScope(child: MaterialApp(home: PasswordRecovery())));

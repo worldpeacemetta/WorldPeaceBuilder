@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../l10n/localization.dart';
 import '../providers/auth_provider.dart';
+import '../widgets/at_table.dart';
 
 class PasswordRecovery extends ConsumerStatefulWidget {
   const PasswordRecovery({super.key, this.email = '', this.reset = false});
@@ -49,15 +50,22 @@ class _PasswordRecoveryState extends ConsumerState<PasswordRecovery> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => Theme(
+        data: AtTable.theme(Theme.of(context)),
+        child: Builder(builder: _buildForm),
+      );
+
+  Widget _buildForm(BuildContext context) {
     final strings = context.l10n;
     final reset = widget.reset;
     return Scaffold(
-      appBar: AppBar(
-          title: Text(reset ? strings.newPassword : strings.forgotPassword)),
+      appBar: AppBar(),
       body: Form(
         key: form,
         child: ListView(padding: const EdgeInsets.all(24), children: [
+          Text(reset ? strings.newPassword : strings.forgotPassword,
+              style: AtTable.display(context, 38)),
+          const SizedBox(height: 24),
           if (sent)
             Text(strings.recoverySent)
           else ...[
@@ -103,6 +111,8 @@ class _PasswordRecoveryState extends ConsumerState<PasswordRecovery> {
             if (failed) Text(strings.recoveryFailed),
             const SizedBox(height: 16),
             FilledButton(
+                style: FilledButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48)),
                 onPressed: busy ? null : submit,
                 child: Text(reset ? strings.save : strings.sendRecoveryLink)),
           ],
