@@ -166,7 +166,7 @@ internal class HomeWidgetArtwork(
             text(canvas, if (french) "pour actualiser" else "to refresh", 11f, 93f, 11f, muted, sans)
             return
         }
-        drawMode(canvas, snapshot, right = 137f, top = 14f, compact = true)
+        drawMode(canvas, snapshot, right = 137f, top = 8f, compact = true)
         val calories = amount(snapshot, "kcal")
         val goal = amount(snapshot, "kcalGoal")
         val numberWidth = text(canvas, numbers.format(calories), 11f, 66f, 34f, ink, serif)
