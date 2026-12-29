@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="{{ if eq .Data.language "fr" }}fr{{ else }}en{{ end }}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>À Table</title></head>
+<body style="margin:0;background:#eee6db">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#eee6db">
+<tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#fcf6eb" style="max-width:540px;border-radius:20px">
+<tr><td style="padding:32px 26px;color:#30271f;font-family:Arial,sans-serif">
+<div style="font:36px Georgia,serif;padding-bottom:22px;border-bottom:1px solid #e6d7c3"><span style="color:#a93625;font-size:23px">✦</span>&nbsp; À Table</div>
+<h1 style="font:normal 34px/1.15 Georgia,serif;margin:30px 0 16px">{{ if eq .Data.language "fr" }}Bienvenue à table !{{ else }}Welcome to À Table!{{ end }}</h1>
+<p style="color:#69594c;font-size:16px;line-height:1.55;margin:0 0 24px">{{ if eq .Data.language "fr" }}Votre journal vous attend. Confirmez votre adresse e-mail pour terminer votre inscription et commencer à noter vos repas.{{ else }}Your journal is ready. Confirm your email address to finish signing up and start logging your meals.{{ end }}</p>
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td bgcolor="#a93625" align="center" style="border-radius:30px;mso-padding-alt:14px 20px">
+<a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:14px 20px;color:#ffffff;font:bold 15px/1.4 Arial,sans-serif;text-decoration:none">{{ if eq .Data.language "fr" }}Confirmer mon adresse e-mail{{ else }}Confirm my email{{ end }}</a>
+</td></tr></table>
+<p style="margin:28px 0 0;padding-top:20px;border-top:1px solid #e6d7c3;color:#716054;font-size:13px;line-height:1.55">{{ if eq .Data.language "fr" }}Vous n’avez pas créé de compte À Table ? Vous pouvez ignorer cet e-mail.{{ else }}Didn’t create an À Table account? You can ignore this email.{{ end }}</p>
+</td></tr></table></td></tr></table>
+</body></html>

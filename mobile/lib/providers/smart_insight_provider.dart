@@ -106,6 +106,7 @@ SmartInsightResult rankMeals(List<Entry> history, String today,
     );
   }
 
+  final eaten = todayEntries.map((e) => e.foodId).toSet();
   final loggedMealsToday = todayEntries.map((e) => e.meal).toSet();
   final goals = settings.goalsForDate(today);
   final totals = MacroValues.sum(todayEntries.map((e) => e.macros));
@@ -168,6 +169,10 @@ SmartInsightResult rankMeals(List<Entry> history, String today,
     for (final dateMap in index.values) {
       final entries = dateMap[meal];
       if (entries == null || entries.isEmpty) continue;
+
+      if (meal == 'snack' && entries.any((e) => eaten.contains(e.foodId))) {
+        continue;
+      }
 
       final items = entries
           .where((e) => e.food != null)
@@ -305,6 +310,7 @@ List<InsightItem> completionIdeas({
   if (!needsEnergy && !needsProtein) return [];
 
   final nearTargetDays = _nearTargetDays(days, settings, today);
+  final eaten = entries.map((e) => e.foodId).toSet();
   final candidates =
       <String, List<({InsightItem portion, String date, bool reduced})>>{};
   for (final group in comparable) {
@@ -313,6 +319,7 @@ List<InsightItem> completionIdeas({
     final key = '$meal::${ids.join('|')}';
     if (settings.blockedCombos.contains(key)) continue;
     for (final entry in group) {
+      if (meal == 'snack' && eaten.contains(entry.foodId)) continue;
       if (current.contains(entry.foodId)) continue;
       final previous = byFood[entry.foodId];
       byFood[entry.foodId] =

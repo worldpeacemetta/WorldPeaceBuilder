@@ -15,7 +15,26 @@ final _supabase = Supabase.instance.client;
 // ---------------------------------------------------------------------------
 class AuthStateNotifier extends ChangeNotifier {
   AuthStateNotifier() {
-    _supabase.auth.onAuthStateChange.listen((_) => notifyListeners());
+    final subscription = _supabase.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) recovering = true;
+      if (state.event == AuthChangeEvent.signedOut) recovering = false;
+      notifyListeners();
+    }, onError: (Object error) => notifyListeners());
+    _cancel = subscription.cancel;
+  }
+
+  late final Future<void> Function() _cancel;
+  bool recovering = false;
+
+  @override
+  void dispose() {
+    _cancel();
+    super.dispose();
+  }
+
+  void finishRecovery() {
+    recovering = false;
+    notifyListeners();
   }
 }
 
@@ -57,13 +76,16 @@ Future<AuthResponse> signInWithUsername(String username, String password) async 
 /// Sign up with username, email, and password.
 Future<AuthResponse> signUp({
   required String username,
+  required String language,
   required String email,
   required String password,
 }) async {
   return _supabase.auth.signUp(
     email: email.trim(),
+    emailRedirectTo: 'com.worldpeacemetta.macrotracker://confirm',
     password: password,
     data: {
+      'language': language,
       'username': username.trim().toLowerCase(),
       // display_username is set at the end of the onboarding questionnaire,
       // so _onboardingDone() correctly returns false until onboarding completes.

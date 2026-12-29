@@ -138,6 +138,11 @@
   "createAccount": "Create Account",
   "usernameOrEmail": "Username or email",
   "email": "Email",
+  "forgotPassword": "Forgot password?",
+  "sendRecoveryLink": "Send link",
+  "recoverySent": "If an account exists, open the email link on this phone.",
+  "recoveryFailed": "Request failed. Please try again.",
+  "invalidRecoveryEmail": "Invalid email address",
   "password": "Password",
   "showPassword": "Show password",
   "hidePassword": "Hide password",
@@ -1784,6 +1789,7 @@
   "authSignupDisabled": "Account creation is currently unavailable. Try again later.",
   "authRateLimited": "Too many attempts. Wait a few minutes before trying again.",
   "authAccountUnavailable": "This account is unavailable. Contact support.",
+  "confirmSignupEmail": "Check your email to confirm your À Table account.",
   "authSignupFailed": "Could not create your account. Please try again.",
   "@authPasswordMinimum": {
     "placeholders": {

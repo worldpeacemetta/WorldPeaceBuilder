@@ -1,3 +1,4 @@
+import '../../widgets/language_picker.dart';
 import '../../core/utils.dart';
 import '../../l10n/localization.dart';
 import 'dart:math' show max;
@@ -365,6 +366,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           'display_username': name,
           'username': name.toLowerCase(),
           'onboarding_done': true,
+          'language': ref.read(settingsProvider).language,
         }),
       );
 
@@ -566,6 +568,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (welcome && !widget.isPreview) const LanguagePicker(),
                       if (welcome)
                         AtTableOnboardingCover(
                             availableHeight: constraints.maxHeight)
@@ -702,6 +705,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (!widget.isPreview) const LanguagePicker(),
               Expanded(
                 flex: 5,
                 child: Center(

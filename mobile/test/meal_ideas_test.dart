@@ -90,6 +90,14 @@ class _Foods extends FoodsNotifier {
 }
 
 void main() {
+  test('snacks avoid dinner foods and keep other options', () {
+    final result = rankMeals([
+      for (var day = 1; day <= 14; day++)
+        entry(day, day.isEven ? 'Baguette' : 'Pear', 'snack'),
+    ], '2025-01-15', [entry(15, 'Baguette')], const AppSettings());
+    expect(result.suggestions['snack']!.single.items.single.food.id, 'Pear');
+  });
+
   test('typical same-day logging times adjust the upcoming meal', () {
     final result = rankMeals(history, todayISO(), [], const AppSettings());
     expect(result.typicalMinutes['dinner'], 1200);

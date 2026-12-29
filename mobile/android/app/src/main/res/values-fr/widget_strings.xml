@@ -5,4 +5,5 @@
     <string name="widget_system">Système</string>
     <string name="widget_light">Clair</string>
     <string name="widget_dark">Sombre</string>
+    <string name="widget_transparency">Transparence %1$d%%</string>
 </resources>

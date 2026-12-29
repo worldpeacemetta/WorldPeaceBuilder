@@ -309,7 +309,9 @@ class AppSettings {
 enum SettingsSaveResult { saved, savedLocally, failed }
 
 class SettingsNotifier extends StateNotifier<AppSettings> {
-  SettingsNotifier() : super(const AppSettings()) {
+  SettingsNotifier() : super(AppSettings(
+    language: WidgetsBinding.instance.platformDispatcher.locale.languageCode == 'fr' ? 'fr' : 'en',
+  )) {
     _load();
   }
 
@@ -454,6 +456,21 @@ class SettingsNotifier extends StateNotifier<AppSettings> {
       return SettingsSaveResult.saved;
     }
     return cached ? SettingsSaveResult.savedLocally : SettingsSaveResult.failed;
+  }
+
+  Future<bool> setLanguage(String language, {bool syncAccount = false}) async {
+    state = state.copyWith(language: language);
+    try {
+      final saved = await _save();
+      if (syncAccount && Supabase.instance.client.auth.currentUser != null) {
+        await Supabase.instance.client.auth.updateUser(
+          UserAttributes(data: {'language': language}),
+        );
+      }
+      return saved;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<void> setSuggestions({bool? ideas, bool? completion}) async {
