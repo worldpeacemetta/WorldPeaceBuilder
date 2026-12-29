@@ -65,13 +65,13 @@ internal class HomeWidgetArtwork(
         paint.shader = LinearGradient(
             0f, 0f, 0f, height.toFloat(),
             intArrayOf(
-                color("#C0FEF8ED", "#CA685049"),
-                color("#6BF9EDE0", "#BE3C2C29"),
-                color("#A0FDF6EB", "#C34C332B"),
+                color("#FEF8ED", "#685049"),
+                color("#F9EDE0", "#3C2C29"),
+                color("#FDF6EB", "#4C332B"),
             ),
             floatArrayOf(0f, 0.44f, 1f), Shader.TileMode.CLAMP,
         )
-        paint.alpha = paint.alpha * (100 - transparency) / 100
+        paint.alpha = 255 * (100 - transparency) / 100
         canvas.drawRoundRect(bounds, radius, radius, paint)
         paint.shader = null
         paint.color = color("#DCFFFAF0", "#66FFD9C3")
@@ -113,13 +113,20 @@ internal class HomeWidgetArtwork(
             text(canvas, if (french) "pour actualiser" else "to refresh", 12f, 106f, 12f, muted, sans)
             return
         }
+        val calories = amount(snapshot, "kcal")
+        val goal = amount(snapshot, "kcalGoal")
+        val energy = if (goal > 0) "${numbers.format(calories)} / ${numbers.format(goal)}"
+            else numbers.format(calories)
+        text(canvas, "kcal", 12f, 64f, 10f, ink, strong)
+        text(canvas, energy, 136f, 64f, 10f, ink, strong, true, 94f)
+        progress(canvas, 12f, 136f, 67f, calories, goal, accent)
         macros.forEachIndexed { index, macro ->
-            val y = 71f + index * 26f
+            val y = 85f + index * 21f
             val actual = amount(snapshot, macro.key)
             val target = amount(snapshot, macro.key + "Goal")
-            text(canvas, macro.label, 12f, y, 11f, ink, sans, maxWidth = 54f)
-            text(canvas, quantity(actual, target), 136f, y, 11f, ink, strong, true, 68f)
-            progress(canvas, 12f, 136f, y + 5f, actual, target, macro.color)
+            text(canvas, macro.label, 12f, y, 10f, ink, sans, maxWidth = 54f)
+            text(canvas, quantity(actual, target), 136f, y, 10f, ink, strong, true, 68f)
+            progress(canvas, 12f, 136f, y + 3f, actual, target, macro.color)
         }
     }
 
@@ -159,7 +166,7 @@ internal class HomeWidgetArtwork(
             text(canvas, if (french) "pour actualiser" else "to refresh", 11f, 93f, 11f, muted, sans)
             return
         }
-        drawMode(canvas, snapshot, right = 137f, top = 24f, compact = true)
+        drawMode(canvas, snapshot, right = 137f, top = 14f, compact = true)
         val calories = amount(snapshot, "kcal")
         val goal = amount(snapshot, "kcalGoal")
         val numberWidth = text(canvas, numbers.format(calories), 11f, 66f, 34f, ink, serif)
@@ -316,7 +323,7 @@ internal class HomeWidgetArtwork(
         val macroValues = macros.joinToString(". ") {
             "${it.label} ${quantity(amount(snapshot, it.key), amount(snapshot, it.key + "Goal"))}"
         }
-        if (!format.energy) return "$logTitle. $macroValues"
+        if (!format.energy) return "$logTitle. $energyValue. $macroValues"
         return "$energyTitle. ${modeLabel(snapshot)}. $energyValue. $macroValues"
     }
 

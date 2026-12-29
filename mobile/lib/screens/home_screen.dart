@@ -288,7 +288,8 @@ class _TableNavBar extends StatelessWidget {
                                 Icons.light_mode_outlined),
                             _tab(context, _leftItems[1], context.l10n.journal,
                                 Icons.menu_book_outlined),
-                            Expanded(
+                            SizedBox(
+                              width: 48,
                               child: Center(
                                 heightFactor: 1,
                                 child: IconButton.filled(
@@ -328,8 +329,13 @@ class _TableNavBar extends StatelessWidget {
     final ink = dark
         ? (selected ? const Color(0xFFFFE1CB) : const Color(0xFFFFF5E5))
         : (selected ? const Color(0xFF872A1C) : const Color(0xFF342018));
-    const radius = BorderRadius.all(Radius.circular(40));
+    const radius = BorderRadius.all(Radius.circular(18));
+    final french = Localizations.localeOf(context).languageCode == 'fr';
+    // Keep the add button centered while giving Aujourd’hui more space.
     return Expanded(
+      flex: french
+          ? switch (item.index) { 1 => 12, 0 => 9, 2 => 11, _ => 10 }
+          : 10,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 2),
         child: Semantics(
@@ -353,7 +359,7 @@ class _TableNavBar extends StatelessWidget {
               onTap: () => onTabSelected(item.index),
               borderRadius: radius,
               child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
+                padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
