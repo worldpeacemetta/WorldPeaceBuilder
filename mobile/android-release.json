@@ -1,6 +1,6 @@
 {
-  "version": "1.0.21",
-  "code": 23,
-  "en": "Track macros on the 2×2 Log food widget and adjust each widget’s transparency. Snack ideas skip foods logged today. Choose English or French at sign-in and reset a forgotten password by email.",
-  "fr": "Suivez vos macros sur le widget 2×2 et réglez la transparence de chaque widget. Les collations proposées évitent les aliments déjà enregistrés aujourd’hui. Choisissez votre langue dès la connexion et réinitialisez votre mot de passe par e-mail."
+  "version": "1.0.22",
+  "code": 24,
+  "en": "The 2×2 Log food widget now shows calories alongside macros. The Daily energy badge sits higher, and 0% transparency gives widgets an opaque background. The selected Today tab fits its French label, and password recovery uses À Table’s light and dark themes.",
+  "fr": "Le widget 2×2 « Enregistrer un aliment » affiche les calories en plus des macros. Le badge d’Énergie du jour est remonté et le fond des widgets est opaque à 0 % de transparence. Le contour de l’onglet Aujourd’hui englobe le texte. La réinitialisation du mot de passe reprend les thèmes clair et sombre d’À Table."
 }
