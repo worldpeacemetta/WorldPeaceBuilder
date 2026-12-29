@@ -76,13 +76,16 @@ Future<AuthResponse> signInWithUsername(String username, String password) async 
 /// Sign up with username, email, and password.
 Future<AuthResponse> signUp({
   required String username,
+  required String language,
   required String email,
   required String password,
 }) async {
   return _supabase.auth.signUp(
     email: email.trim(),
+    emailRedirectTo: 'com.worldpeacemetta.macrotracker://confirm',
     password: password,
     data: {
+      'language': language,
       'username': username.trim().toLowerCase(),
       // display_username is set at the end of the onboarding questionnaire,
       // so _onboardingDone() correctly returns false until onboarding completes.

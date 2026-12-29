@@ -486,6 +486,13 @@ Widget _appearanceOptions(
       ],
     );
 
+Future<void> _saveLanguage(BuildContext context, WidgetRef ref, String language) async {
+  final saved = await ref.read(settingsProvider.notifier).setLanguage(language, syncAccount: true);
+  if (!saved && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(context.l10n.genericSaveError)));
+  }
+}
+
 Widget _languageOptions(BuildContext context, WidgetRef ref,
         AppSettings settings, bool atTable) =>
     _SettingsCard(
@@ -496,9 +503,7 @@ Widget _languageOptions(BuildContext context, WidgetRef ref,
           label: context.l10n.english,
           code: 'en',
           current: settings.language,
-          onTap: () => ref
-              .read(settingsProvider.notifier)
-              .update(settings.copyWith(language: 'en')),
+          onTap: () => _saveLanguage(context, ref, 'en'),
         ),
         const Divider(height: 1, indent: 56),
         _LanguageRow(
@@ -507,9 +512,7 @@ Widget _languageOptions(BuildContext context, WidgetRef ref,
           label: 'Français',
           code: 'fr',
           current: settings.language,
-          onTap: () => ref
-              .read(settingsProvider.notifier)
-              .update(settings.copyWith(language: 'fr')),
+          onTap: () => _saveLanguage(context, ref, 'fr'),
           isLast: true,
         ),
       ],
