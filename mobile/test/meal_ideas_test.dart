@@ -90,11 +90,70 @@ class _Foods extends FoodsNotifier {
 }
 
 void main() {
+  for (final fr in [true, false]) {
+    testWidgets(
+        'integrated navigation keeps its size and recentres add (fr=$fr)',
+        (tester) async {
+      final day = todayISO();
+      final ideas = rankMeals(history, day, [], const AppSettings());
+      final enabled = StateProvider<bool>((_) => false);
+      final container = ProviderContainer(overrides: [
+        dailyIdeasProvider(day).overrideWith(
+            (ref) => ref.watch(enabled) ? ideas : SmartInsightResult.empty),
+      ]);
+      addTearDown(container.dispose);
+      await tester.binding.setSurfaceSize(const Size(320, 740));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          locale: Locale(fr ? 'fr' : 'en'),
+          theme: AtTable.theme(fr ? AppTheme.dark : AppTheme.light),
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          home: Scaffold(
+              bottomNavigationBar: TableNavBar(
+                  currentIndex: fr ? 1 : 3,
+                  onTabSelected: (_) {},
+                  onAddFood: () {})),
+        ),
+      ));
+      await tester.pumpAndSettle();
+      final capsule = find.descendant(
+          of: find.byType(TableNavBar), matching: find.byType(BackdropFilter));
+      final initial = tester.getRect(capsule);
+      double addX() => tester.getCenter(find.byIcon(Icons.add)).dx;
+      final star = find.byTooltip(
+          fr ? 'Idées de repas personnalisées' : 'Personalized meal ideas');
+      expect(star, findsNothing);
+      expect(addX(), closeTo(160, .5));
+      container.read(enabled.notifier).state = true;
+      await tester.pumpAndSettle();
+      expect(star, findsOneWidget);
+      expect(initial.contains(tester.getCenter(star)), isTrue);
+      expect(tester.getRect(capsule), initial);
+      final shifted = addX();
+      expect(shifted, lessThan(160));
+      container.read(enabled.notifier).state = false;
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 125));
+      expect(addX(), inExclusiveRange(shifted, 160));
+      expect(tester.getRect(capsule), initial);
+      await tester.pumpAndSettle();
+      expect(addX(), closeTo(160, .5));
+      expect(star, findsNothing);
+    });
+  }
+
   test('snacks avoid dinner foods and keep other options', () {
-    final result = rankMeals([
-      for (var day = 1; day <= 14; day++)
-        entry(day, day.isEven ? 'Baguette' : 'Pear', 'snack'),
-    ], '2025-01-15', [entry(15, 'Baguette')], const AppSettings());
+    final result = rankMeals(
+        [
+          for (var day = 1; day <= 14; day++)
+            entry(day, day.isEven ? 'Baguette' : 'Pear', 'snack'),
+        ],
+        '2025-01-15',
+        [entry(15, 'Baguette')],
+        const AppSettings());
     expect(result.suggestions['snack']!.single.items.single.food.id, 'Pear');
   });
 

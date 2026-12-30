@@ -201,7 +201,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           ? Theme(
               data: AtTable.theme(Theme.of(context)),
               child: Builder(
-                builder: (context) => _TableNavBar(
+                builder: (context) => TableNavBar(
                   currentIndex: shell.currentIndex,
                   onTabSelected: selectTab,
                   onAddFood: () => addFood(context),
@@ -219,8 +219,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 }
 
-class _TableNavBar extends StatelessWidget {
-  const _TableNavBar({
+class TableNavBar extends StatelessWidget {
+  const TableNavBar({
+    super.key,
     required this.currentIndex,
     required this.onTabSelected,
     required this.onAddFood,
@@ -247,75 +248,70 @@ class _TableNavBar extends StatelessWidget {
         heightFactor: 1,
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 520),
-          child: Row(
-            children: [
-              Expanded(
-                  child: DecoratedBox(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF311B1C)
-                          .withValues(alpha: dark ? 0.42 : 0.23),
-                      blurRadius: 19,
-                      offset: const Offset(0, 6),
-                    ),
-                  ],
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFF311B1C)
+                      .withValues(alpha: dark ? 0.42 : 0.23),
+                  blurRadius: 19,
+                  offset: const Offset(0, 6),
                 ),
-                child: ClipRRect(
-                  borderRadius: radius,
-                  child: BackdropFilter(
-                    filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        borderRadius: radius,
-                        border: Border.all(color: rim),
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          stops: const [0, 0.44, 1],
-                          colors: [
-                            for (final reflection in reflections)
-                              Color.alphaBlend(reflection, glass),
-                          ],
-                        ),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(6),
-                        child: Row(
-                          children: [
-                            _tab(context, _leftItems[0], context.l10n.today,
-                                Icons.light_mode_outlined),
-                            _tab(context, _leftItems[1], context.l10n.journal,
-                                Icons.menu_book_outlined),
-                            SizedBox(
-                              width: 48,
-                              child: Center(
-                                heightFactor: 1,
-                                child: IconButton.filled(
-                                  onPressed: onAddFood,
-                                  tooltip: context.l10n.logFoodForToday,
-                                  icon: const Icon(Icons.add),
-                                  style: IconButton.styleFrom(
-                                    minimumSize: const Size.square(48),
-                                    padding: EdgeInsets.zero,
-                                  ),
-                                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: radius,
+              child: BackdropFilter(
+                filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    borderRadius: radius,
+                    border: Border.all(color: rim),
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      stops: const [0, 0.44, 1],
+                      colors: [
+                        for (final reflection in reflections)
+                          Color.alphaBlend(reflection, glass),
+                      ],
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(6),
+                    child: Row(
+                      children: [
+                        _tab(context, _leftItems[0], context.l10n.today,
+                            Icons.light_mode_outlined),
+                        _tab(context, _leftItems[1], context.l10n.journal,
+                            Icons.menu_book_outlined),
+                        SizedBox(
+                          width: 48,
+                          child: Center(
+                            heightFactor: 1,
+                            child: IconButton.filled(
+                              onPressed: onAddFood,
+                              tooltip: context.l10n.logFoodForToday,
+                              icon: const Icon(Icons.add),
+                              style: IconButton.styleFrom(
+                                minimumSize: const Size.square(48),
+                                padding: EdgeInsets.zero,
                               ),
                             ),
-                            _tab(context, _rightItems[0], context.l10n.foods,
-                                Icons.restaurant_outlined),
-                            _tab(context, _rightItems[1], context.l10n.profile,
-                                Icons.person_outline_rounded),
-                          ],
+                          ),
                         ),
-                      ),
+                        _tab(context, _rightItems[0], context.l10n.foods,
+                            Icons.restaurant_outlined),
+                        _tab(context, _rightItems[1], context.l10n.profile,
+                            Icons.person_outline_rounded),
+                        MealIdeasButton(date: todayISO()),
+                      ],
                     ),
                   ),
                 ),
-              )),
-              MealIdeasButton(date: todayISO()),
-            ],
+              ),
+            ),
           ),
         ),
       ),
@@ -329,7 +325,7 @@ class _TableNavBar extends StatelessWidget {
     final ink = dark
         ? (selected ? const Color(0xFFFFE1CB) : const Color(0xFFFFF5E5))
         : (selected ? const Color(0xFF872A1C) : const Color(0xFF342018));
-    const radius = BorderRadius.all(Radius.circular(18));
+    const radius = BorderRadius.all(Radius.circular(999));
     final french = Localizations.localeOf(context).languageCode == 'fr';
     // Keep the add button centered while giving Aujourd’hui more space.
     return Expanded(
@@ -365,21 +361,24 @@ class _TableNavBar extends StatelessWidget {
                   children: [
                     Icon(icon, size: 20, color: ink),
                     const SizedBox(height: 3),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        label,
-                        maxLines: 1,
-                        softWrap: false,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: ink,
-                          fontSize: 10,
-                          fontWeight:
-                              selected ? FontWeight.w700 : FontWeight.w500,
-                        ),
-                      ),
-                    ),
+                    SizedBox(
+                        height:
+                            MediaQuery.textScalerOf(context).scale(10) * 1.4,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            softWrap: false,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: ink,
+                              fontSize: 10,
+                              fontWeight:
+                                  selected ? FontWeight.w700 : FontWeight.w500,
+                            ),
+                          ),
+                        )),
                   ],
                 ),
               ),
@@ -617,7 +616,42 @@ class MealIdeasButton extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final result = ref.watch(dailyIdeasProvider(date)).asData?.value;
-    if (result == null || !result.available) return const SizedBox.shrink();
+    final visible = result != null && result.available;
+    return TweenAnimationBuilder<double>(
+      tween: Tween(end: visible ? 1.0 : 0.0),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 250),
+      curve: Curves.easeInOut,
+      builder: (context, progress, child) {
+        if (progress == 0) return const SizedBox.shrink();
+        return ClipRect(
+          child: Align(
+            alignment: Alignment.centerRight,
+            widthFactor: progress,
+            heightFactor: 1,
+            child: Opacity(opacity: progress, child: child),
+          ),
+        );
+      },
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+              width: 1,
+              height: 28,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              color: Theme.of(context)
+                  .colorScheme
+                  .onSurface
+                  .withValues(alpha: .28)),
+          _star(context, visible ? () => _open(context, ref, result) : null),
+        ],
+      ),
+    );
+  }
+
+  void _open(BuildContext context, WidgetRef ref, SmartInsightResult result) {
     final preferred = suggestedMeal(typical: result.typicalMinutes);
     final order = switch (preferred) {
       'breakfast' => kSmartInsightMealSlots,
@@ -627,52 +661,47 @@ class MealIdeasButton extends ConsumerWidget {
     };
     final meal = [...order, ...kSmartInsightMealSlots]
         .firstWhere((slot) => result.suggestions[slot]?.isNotEmpty == true);
-    final small = MediaQuery.sizeOf(context).width < 360;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    final radius = BorderRadius.circular(21);
-    final cream = dark ? const Color(0xff352622) : const Color(0xfffff8ee);
-    final accent = Theme.of(context).colorScheme.primary;
-    return Padding(
-        padding: EdgeInsets.only(left: small ? 5 : 9),
-        child: Container(
-            width: small ? 56 : 64,
-            height: 64,
-            decoration: BoxDecoration(borderRadius: radius, boxShadow: const [
-              BoxShadow(
-                  color: Color(0x443c2416),
-                  offset: Offset(0, 5),
-                  blurRadius: 13)
-            ]),
-            child: Material(
-                color: cream,
-                shape: RoundedRectangleBorder(
-                    borderRadius: radius,
-                    side: BorderSide(
-                        color: dark ? Colors.white24 : Colors.white)),
-                clipBehavior: Clip.antiAlias,
-                child: Tooltip(
-                    message: context.l10n.personalizedMealIdeas,
-                    child: InkWell(
-                        onTap: () => showAddEntrySheet(context, ref, date,
-                            initialMeal: meal, ideas: result.suggestions),
-                        child: Center(
-                            child: Ink(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(30),
-                                    gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xffeaaa53), Color(0xffae3627), Color(0xffffbb7b)]),
-                                    boxShadow: [
-                                      BoxShadow(
-                                          color: accent.withValues(alpha: .28),
-                                          blurRadius: 10)
-                                    ]),
-                                child: Container(
-                                    margin: const EdgeInsets.all(1.7),
-                                    decoration:
-                                        BoxDecoration(color: cream, borderRadius: BorderRadius.circular(28)),
-                                    alignment: Alignment.center,
-                                    child: CustomPaint(size: const Size.square(19.2), painter: _IdeaStar(accent))))))))));
+    showAddEntrySheet(context, ref, date,
+        initialMeal: meal, ideas: result.suggestions);
+  }
+
+  Widget _star(BuildContext context, VoidCallback? onTap) {
+    final colors = Theme.of(context).colorScheme;
+    final ring = Ink(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xffeaaa53), Color(0xffae3627), Color(0xffffbb7b)]),
+        boxShadow: [
+          BoxShadow(
+              color: colors.primary.withValues(alpha: .28), blurRadius: 10)
+        ],
+      ),
+      child: Container(
+        margin: const EdgeInsets.all(1.7),
+        decoration:
+            BoxDecoration(color: colors.surface, shape: BoxShape.circle),
+        alignment: Alignment.center,
+        child: CustomPaint(
+            size: const Size.square(19.2), painter: _IdeaStar(colors.primary)),
+      ),
+    );
+    final button = Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox.square(dimension: 48, child: Center(child: ring)),
+      ),
+    );
+    if (onTap == null) {
+      return ExcludeSemantics(child: IgnorePointer(child: button));
+    }
+    return Tooltip(message: context.l10n.personalizedMealIdeas, child: button);
   }
 }
 
