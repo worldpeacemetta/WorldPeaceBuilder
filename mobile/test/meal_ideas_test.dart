@@ -92,7 +92,7 @@ class _Foods extends FoodsNotifier {
 void main() {
   for (final fr in [true, false]) {
     testWidgets(
-        'integrated navigation keeps its size and recentres add (fr=$fr)',
+        'integrated navigation keeps its size and groups actions after Profile (fr=$fr)',
         (tester) async {
       final day = todayISO();
       final ideas = rankMeals(history, day, [], const AppSettings());
@@ -126,21 +126,26 @@ void main() {
       final star = find.byTooltip(
           fr ? 'Idées de repas personnalisées' : 'Personalized meal ideas');
       expect(star, findsNothing);
-      expect(addX(), closeTo(160, .5));
+      expect(addX(), closeTo(initial.right - 30, .5));
       container.read(enabled.notifier).state = true;
       await tester.pumpAndSettle();
       expect(star, findsOneWidget);
       expect(initial.contains(tester.getCenter(star)), isTrue);
       expect(tester.getRect(capsule), initial);
       final shifted = addX();
-      expect(shifted, lessThan(160));
+      expect(shifted, closeTo(initial.right - 84, .5));
+      expect(
+          shifted,
+          greaterThan(
+              tester.getCenter(find.byIcon(Icons.person_outline_rounded)).dx));
+      expect(tester.getCenter(star).dx - shifted, closeTo(54, .5));
       container.read(enabled.notifier).state = false;
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 125));
-      expect(addX(), inExclusiveRange(shifted, 160));
+      expect(addX(), inExclusiveRange(shifted, initial.right - 30));
       expect(tester.getRect(capsule), initial);
       await tester.pumpAndSettle();
-      expect(addX(), closeTo(160, .5));
+      expect(addX(), closeTo(initial.right - 30, .5));
       expect(star, findsNothing);
     });
   }

@@ -286,6 +286,18 @@ class TableNavBar extends StatelessWidget {
                             Icons.light_mode_outlined),
                         _tab(context, _leftItems[1], context.l10n.journal,
                             Icons.menu_book_outlined),
+                        _tab(context, _rightItems[0], context.l10n.foods,
+                            Icons.restaurant_outlined),
+                        _tab(context, _rightItems[1], context.l10n.profile,
+                            Icons.person_outline_rounded),
+                        Container(
+                            width: 1,
+                            height: 28,
+                            margin: const EdgeInsets.only(left: 6, right: 12),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurface
+                                .withValues(alpha: .28)),
                         SizedBox(
                           width: 48,
                           child: Center(
@@ -301,10 +313,6 @@ class TableNavBar extends StatelessWidget {
                             ),
                           ),
                         ),
-                        _tab(context, _rightItems[0], context.l10n.foods,
-                            Icons.restaurant_outlined),
-                        _tab(context, _rightItems[1], context.l10n.profile,
-                            Icons.person_outline_rounded),
                         MealIdeasButton(date: todayISO()),
                       ],
                     ),
@@ -327,7 +335,7 @@ class TableNavBar extends StatelessWidget {
         : (selected ? const Color(0xFF872A1C) : const Color(0xFF342018));
     const radius = BorderRadius.all(Radius.circular(999));
     final french = Localizations.localeOf(context).languageCode == 'fr';
-    // Keep the add button centered while giving Aujourd’hui more space.
+    // Give Aujourd’hui more space in French.
     return Expanded(
       flex: french
           ? switch (item.index) { 1 => 12, 0 => 9, 2 => 11, _ => 10 }
@@ -637,14 +645,7 @@ class MealIdeasButton extends ConsumerWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Container(
-              width: 1,
-              height: 28,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              color: Theme.of(context)
-                  .colorScheme
-                  .onSurface
-                  .withValues(alpha: .28)),
+          const SizedBox(width: 6),
           _star(context, visible ? () => _open(context, ref, result) : null),
         ],
       ),
