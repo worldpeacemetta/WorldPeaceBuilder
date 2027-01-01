@@ -1,3 +1,4 @@
+import '../guided_tour.dart';
 import '../../widgets/language_picker.dart';
 import '../../core/utils.dart';
 import '../../l10n/localization.dart';
@@ -443,7 +444,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       if (mounted) {
         ref.invalidate(settingsProvider);
         ref.invalidate(foodsProvider);
-        context.go('/log');
+        await showGuidedTour(context);
+        if (mounted) context.go('/log');
       }
     } catch (_) {
       if (mounted) {

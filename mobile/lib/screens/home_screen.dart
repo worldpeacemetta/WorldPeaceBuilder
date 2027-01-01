@@ -225,11 +225,13 @@ class TableNavBar extends StatelessWidget {
     required this.currentIndex,
     required this.onTabSelected,
     required this.onAddFood,
+    this.guided = false,
   });
 
   final int currentIndex;
   final ValueChanged<int> onTabSelected;
   final VoidCallback onAddFood;
+  final bool guided;
 
   @override
   Widget build(BuildContext context) {
@@ -307,13 +309,20 @@ class TableNavBar extends StatelessWidget {
                               tooltip: context.l10n.logFoodForToday,
                               icon: const Icon(Icons.add),
                               style: IconButton.styleFrom(
+                                side: guided
+                                    ? BorderSide(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
+                                        width: 2)
+                                    : null,
                                 minimumSize: const Size.square(48),
                                 padding: EdgeInsets.zero,
                               ),
                             ),
                           ),
                         ),
-                        MealIdeasButton(date: todayISO()),
+                        if (!guided) MealIdeasButton(date: todayISO()),
                       ],
                     ),
                   ),
@@ -360,7 +369,7 @@ class TableNavBar extends StatelessWidget {
                   : BorderSide.none,
             ),
             child: InkWell(
-              onTap: () => onTabSelected(item.index),
+              onTap: guided ? null : () => onTabSelected(item.index),
               borderRadius: radius,
               child: Padding(
                 padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 6),
