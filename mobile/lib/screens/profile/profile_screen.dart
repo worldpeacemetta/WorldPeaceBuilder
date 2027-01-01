@@ -1,3 +1,4 @@
+import '../guided_tour.dart';
 import '../../l10n/food_localization.dart';
 import '../../l10n/localization.dart';
 import 'dart:math' as math;
@@ -321,6 +322,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _CategoryCard(
             rows: [
               _CategoryRow(
+                icon: Icons.explore_outlined,
+                iconColor: AppColors.protein,
+                iconBg: AppColors.protein.withValues(alpha: 0.12),
+                title: context.l10n.tour,
+                subtitle: context.l10n.tourAbout,
+                onTap: () => showGuidedTour(context),
+              ),
+              _CategoryRow(
                 icon: Icons.settings_outlined,
                 iconColor: AppColors.protein,
                 iconBg: AppColors.protein.withValues(alpha: 0.12),
@@ -587,6 +596,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           const SizedBox(height: 21),
           ProfileSectionLabel(context.l10n.preferences, atTable: true),
           _CategoryCard(rows: [
+            row(
+              icon: Icons.explore_outlined,
+              ink: colors.kcalColor,
+              title: context.l10n.tour,
+              subtitle: context.l10n.tourAbout,
+              onTap: () => showGuidedTour(context),
+            ),
             row(
               icon: Icons.palette_outlined,
               ink: colors.carbsColor,

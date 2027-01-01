@@ -34,6 +34,23 @@ void main() {
 
   tearDown(() => Supabase.instance.dispose());
 
+  testWidgets('Guided tour can be opened and declined from Profile',
+      (tester) async {
+    await tester.pumpWidget(ProviderScope(
+      child: MaterialApp(theme: AppTheme.light, home: const ProfileScreen()),
+    ));
+    await tester.pumpAndSettle();
+    final tour = find.text('Guided tour');
+    await tester.scrollUntilVisible(tour, 200);
+    await tester.pumpAndSettle();
+    await tester.tap(tour);
+    await tester.pumpAndSettle();
+    expect(find.text('Start the tour'), findsOneWidget);
+    await tester.tap(find.text('Maybe later'));
+    await tester.pumpAndSettle();
+    expect(tour, findsOneWidget);
+  });
+
   testWidgets('Suggestions can be toggled separately and hidden meals restored',
       (tester) async {
     final container = ProviderContainer(overrides: [

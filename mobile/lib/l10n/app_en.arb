@@ -1798,5 +1798,32 @@
       }
     }
   },
-  "scanBarcodeCompact": "Barcode"
+  "scanBarcodeCompact": "Barcode",
+  "tour": "Guided tour",
+  "tourIntro": "Your first meal, together?",
+  "tourAbout": "Learn how to create a food and log it with a meal.",
+  "tourSafe": "Practice only. Your foods and journal stay unchanged.",
+  "tourBegin": "Start the tour",
+  "tourLater": "Maybe later",
+  "tourStart": "Start here",
+  "tourPlus": "Tap + to log a food with a meal.",
+  "tourPick": "Which food?",
+  "tourChoose": "Try New Food with a sample label or pick a banana from the list.",
+  "tourCreate": "Save it for next time",
+  "tourLabel": "Check the sample values per 100 g, then save the food.",
+  "tourScan": "Simulated scan",
+  "tourGranola": "Almond granola",
+  "tourAmount": "How much did you eat?",
+  "tourAdjust": "Change the portion and choose a meal. Your totals adjust as you type.",
+  "tourTotals": "Your daily totals",
+  "tourAdded": "Your portion adds {energy} kcal. The bars show your progress towards your daily goals.",
+  "tourFinish": "Finish tour",
+  "tourReady": "Over to you!",
+  "tourEnd": "You can replay this tour from Profile at any time.",
+  "tourAgain": "Start over",
+  "tourJournal": "Practice journal",
+  "tourView": "View practice journal",
+  "tourInvalid": "Check this value",
+  "tourQty": "Enter a quantity between 0 and 5,000 g (excluding zero).",
+  "tourStep": "Step {step} of 4"
 }
